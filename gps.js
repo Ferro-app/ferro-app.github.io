@@ -120,7 +120,7 @@ async function gpsFinish(){if(!G)return;
   gpsStop();closeSheet();
   S.workouts.unshift(w);S.workouts.sort((a,b)=>b.start-a.start);invalidate();await DB.put('workouts',w);
   toast(`✓ ${esc(w.name)}: ${w.gps.dist?fKm(w.gps.dist):fDur(w.gps.moving)}`);confetti();render();pushView({v:'workout',id:w.id});
-  if(typeof socialAfterSave==='function')try{socialAfterSave(w)}catch(e){}if(typeof badgesAfterSave==='function')try{badgesAfterSave()}catch(e){}
+  if(typeof socialAfterSave==='function')try{socialAfterSave(w)}catch(e){}if(typeof badgesAfterSave==='function')try{badgesAfterSave()}catch(e){}if(typeof remindSync==='function')remindSync();
   stravaAfterSave(w);
 }
 function gpsStop(){FerroGeo.stop();clearInterval(gpsT);G=null;gpsMap=null;DB.del('kv','gps').catch(()=>{});try{gpsWake&&gpsWake.release()}catch(e){}gpsWake=null;renderGpsMini()}

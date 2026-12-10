@@ -143,6 +143,8 @@ VIEWS.home=()=>{
   return `<div class="vhead"><div class="grow"><div class="muted small">${fDate(now)}</div><h1>${hi}${S.settings.name?', '+esc(S.settings.name):''}</h1></div>
     <button class="ibtn" data-a="friends">${ic('users')}</button><button class="ibtn" data-a="settings">${ic('gear')}</button></div>
   ${progState()?programBanner():''}
+  ${typeof remindBanner==='function'?remindBanner():''}
+  ${typeof wrappedBanner==='function'?wrappedBanner():''}
   ${S.active?'':`<div class="hero"><h2>LET'S GO! 🔥</h2><p class="dq" onclick="this.classList.toggle('open')">${esc(dailyQuote())}</p><p style="margin:0 0 14px;opacity:.85">${sug?`Et toca <b>${esc(sug.name)}</b>`:'Comença un entrenament nou o crea la primera rutina.'}</p>
     <div class="row wrap">${sug?`<button class="btn" data-a="startRoutine" data-id="${sug.id}">${ic('play')} Comença</button>`:''}<button class="btn ${sug?'ghost':''}" style="${sug?'background:rgba(29,13,0,.12);color:#1d0d00':''}" data-a="startEmpty">${ic('plus')} Entrenament buit</button><button class="btn ghost" style="background:rgba(29,13,0,.12);color:#1d0d00" data-a="genWorkout">⚡ Genera</button><button class="btn ghost" style="background:rgba(29,13,0,.12);color:#1d0d00" data-a="gpsStart">📍 Activitat</button></div></div>`}
   ${onboardHTML()}
@@ -154,6 +156,7 @@ VIEWS.home=()=>{
       <div class="stat"><b>${fVol(volT)}</b><span>Volum ${volL?`<span style="color:${volT>=volL?'var(--ok)':'var(--tx3)'}">${volT>=volL?'▲':'▼'}${Math.abs(Math.round((volT-volL)/volL*100))}%</span>`:''}</span></div>
       <div class="stat"><b>${fDurLong(thisW.reduce((a,w)=>a+wkStats(w).dur,0))}</b><span>Temps</span></div>
       <div class="stat"><b>${thisW.reduce((a,w)=>a+wkStats(w).sets,0)}</b><span>Sèries</span></div></div></div>
+  ${typeof recoveryCard==='function'?recoveryCard():''}
   <div class="card">${calendarHTML()}</div>
   <div class="sec"><h2>Últimes 12 setmanes</h2></div>
   <div class="card">${weeklyBars(S.ui.homeMetric||'n')}
@@ -377,7 +380,7 @@ VIEWS.workout=({id})=>{
   ${w.notes?`<div class="card small muted">📝 ${esc(w.notes)}</div>`:''}
   ${w.pain&&w.pain.lvl!=null?`<div class="card small">Molèsties: <b style="color:${painCol(w.pain.lvl)}">${w.pain.lvl}/10</b>${w.pain.zone?' · '+esc(w.pain.zone):''}</div>`:''}
   ${prs.length?`<div class="card" style="background:rgba(255,200,61,.1)"><b style="color:var(--gold)">${ic('trophy')} ${prs.length} ${prs.length===1?'rècord':'rècords'}</b>${prs.map(p=>`<div class="small" style="margin-top:4px">${esc(exOf(p.exId).name)}: ${p.txt}</div>`).join('')}</div>`:''}
-  ${w.exercises.map((x,i)=>{const e=exOf(x.exId);return `<div class="card ${groups[i]?'':''}" style="${groups[i]?`border-left:4px solid ${groups[i]}`:''}"><div class="row" style="margin-bottom:8px;cursor:pointer" data-a="openEx" data-id="${e.id}">${avatar(e)}<div class="grow" style="min-width:0"><b class="ell" style="display:block;color:var(--ac)">${esc(e.name)}${prSet.has(e.id)?' 🏆':''}</b><span class="small muted">${groups[i]?'Supersèrie · ':''}${MUSCLES[e.muscle]}</span></div></div>${x.notes?`<div class="small muted" style="margin-bottom:6px">📝 ${esc(x.notes)}</div>`:''}${setLines(x.sets,e.type)}</div>`}).join('')}
+  ${w.exercises.map((x,i)=>{const e=exOf(x.exId);return `<div class="card ${groups[i]?'':''}" style="${groups[i]?`border-left:4px solid ${groups[i]}`:''}"><div class="row" style="margin-bottom:8px;cursor:pointer" data-a="openEx" data-id="${e.id}">${avatar(e)}<div class="grow" style="min-width:0"><b class="ell" style="display:block;color:var(--ac)">${esc(e.name)}${prSet.has(e.id)?' 🏆':''}</b><span class="small muted">${groups[i]?'Supersèrie · ':''}${MUSCLES[e.muscle]}</span></div></div>${x.notes?`<div class="small muted" style="margin-bottom:6px">📝 ${esc(x.notes)}</div>`:''}${x.voice&&x.voice.length&&typeof vnChips==='function'?`<div class="row" style="gap:4px;flex-wrap:wrap;margin-bottom:6px">🎤 ${vnChips(x,false)}</div>`:''}${setLines(x.sets,e.type)}</div>`}).join('')}
   ${hrCard(w)}
   <div class="col"><button class="btn block" data-a="shareCards" data-id="${w.id}">${ic('share')} Comparteix</button><button class="btn block" data-a="strava" data-id="${w.id}">🟧 ${w.strava?'Veure a Strava':'Penja a Strava'}</button><button class="btn pri block" data-a="repeatWorkout" data-id="${w.id}">${ic('replay')} Repeteix aquest entrenament</button></div>`;
 };
@@ -408,9 +411,10 @@ VIEWS.profile=()=>{
   ${typeof badgesCard==='function'?badgesCard():''}
   <div class="sec"><h2>Mesures corporals</h2><button data-a="addMeasure">+ Afegeix</button></div>
   <div class="card">${lastM?`<div class="row between"><div><span class="small muted">Pes actual</span><h2>${fW(lastM.weight)}</h2></div>${S.settings.heightCm?`<span class="pill">IMC ${fmtN(lastM.weight/((S.settings.heightCm/100)**2),1)}</span>`:''}</div>${lineChart(wpts,{fmt:v=>fmtN(v,1)+' '+U()})}`:'<div class="empty small">Registra el pes i les mesures per veure com evolucionen.</div>'}
-    ${S.measures.length?`<button class="btn block sm" style="margin-top:10px" data-a="measures">Totes les mesures</button>`:''}</div>
+    <div class="row" style="gap:8px;margin-top:10px">${S.measures.length?`<button class="btn sm grow" data-a="measures">Totes les mesures</button>`:''}<button class="btn sm grow" data-a="photos">📷 Fotos de progrés</button></div></div>
   <div class="sec"><h2>Eines</h2></div>
   <div class="card menu" style="padding:2px 12px">
+    <button data-a="wrapped">🎁<span class="grow">El teu any (resum per compartir)</span>${ic('right','dim')}</button>
     <button data-a="calc1rm">${ic('calc')}<span class="grow">Calculadora de 1RM</span>${ic('right','dim')}</button>
     <button data-a="plateCalc">${ic('dumb')}<span class="grow">Calculadora de discos</span>${ic('right','dim')}</button>
     <button data-a="warmupCalc">${ic('fire')}<span class="grow">Calculadora d'escalfament</span>${ic('right','dim')}</button>

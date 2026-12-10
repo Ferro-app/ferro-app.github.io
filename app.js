@@ -39,6 +39,8 @@ const ACT={
   musclePer:el=>{S.ui.musclePer=+el.dataset.k;render(true)},
   mField:el=>{S.ui.mField=el.dataset.k;render(true)},
   addMeasure:()=>measureForm(null),
+  photos:()=>photosSheet(),
+  wrapped:el=>{const y=+el.dataset.y||0;if(y){S.settings.wrapSeen=y;saveSettings();render(true)}wrappedSheet(y)},
   editMeasure:el=>measureForm(S.measures.find(m=>m.id===el.dataset.id)),
   measures:()=>pushView({v:'measures'}),
   calc1rm:()=>calc1rm(),
@@ -119,6 +121,7 @@ document.addEventListener('click',async e=>{
 /* ===== inici ===== */
 (async function init(){
   try{await loadAll()}catch(e){document.body.innerHTML='<p style="padding:30px">No es pot obrir la base de dades: '+esc(e.message)+'</p>';return}
+  setTimeout(()=>{if(typeof remindSync==='function')remindSync()},3000);
   // idioma: qui ja feia servir Ferro (en català) es queda en català encara que el mòbil estigui en un altre idioma
   try{if(!localStorage.getItem('ferro-lang')){const want=S.settings.lang||((S.workouts.length||S.routines.length||S.settings.onboarded)?'ca':null);
     if(want){localStorage.setItem('ferro-lang',want);if(want!==LANG){location.reload();return}}}}catch(e){}

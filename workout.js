@@ -40,7 +40,7 @@ function editorHTML(obj,mode){
       <div class="exh">${avatar(e)}<div class="nm" data-a="exInfo" data-xi="${xi}">${esc(e.name)}<small>${cols[xi]?'Supersèrie · ':''}${MUSCLES[e.muscle]}</small></div><button class="ibtn" data-a="exMenu" data-xi="${xi}">${ic('dots')}</button></div>
       ${mode==='live'&&!x.sets.some(s=>s.done)&&!x._noCoach?(()=>{const c=coachFor(x.exId,x.sets);return c?`<div class="coach"><span class="grow">💡 ${c.txt}</span><button class="btn sm" data-a="applyCoach" data-xi="${xi}">Aplica</button><button class="ibtn" data-a="hideCoach" data-xi="${xi}" style="width:30px;height:30px">${ic('x')}</button></div>`:''})():''}
       <textarea class="exnote" rows="1" data-note="${xi}" placeholder="${mode==='routine'?'Nota per a aquest exercici (es veurà durant l\'entrenament)…':'Afegeix una nota…'}">${esc(x.notes||'')}</textarea>
-      ${mode!=='edit'?`<div class="row" style="gap:4px;flex-wrap:wrap"><button class="exrest" data-a="restPick" data-xi="${xi}">${ic('timer')} Descans: ${rest?fDur(rest):'desactivat'}</button>${x.timer?`<button class="exrest tchip" data-a="${mode==='live'?'runExTimer':'exTimer'}" data-xi="${xi}">${ic('play')} ${timerLabel(x.timer)}</button>`:''}</div>`:''}
+      ${mode!=='edit'?`<div class="row" style="gap:4px;flex-wrap:wrap"><button class="exrest" data-a="restPick" data-xi="${xi}">${ic('timer')} Descans: ${rest?fDur(rest):'desactivat'}</button>${x.timer?`<button class="exrest tchip" data-a="${mode==='live'?'runExTimer':'exTimer'}" data-xi="${xi}">${ic('play')} ${timerLabel(x.timer)}</button>`:''}${mode==='live'&&typeof vnOk==='function'&&vnOk()?`<button class="exrest" data-a="voiceNote" data-xi="${xi}" aria-label="Nota de veu">🎤</button>${vnChips(x,true)}`:''}</div>`:''}
       <table class="sets"><tr><th style="width:42px">SÈRIE</th>${mode==='live'?'<th>ANTERIOR</th>':''}${C.map(c=>`<th>${c[1]}</th>`).join('')}${mode==='live'?'<th style="width:44px">✓</th>':''}</tr>
       ${x.sets.map((s,si)=>`<tr class="${mode==='live'&&s.done?'done':''}" data-si="${si}">
         <td><button class="sn ${s.type||''}" data-a="setMenu" data-xi="${xi}" data-si="${si}">${setLabel(x.sets,si)}${s.pr&&s.pr.length?'<span class="prb">🏆</span>':''}</button></td>
@@ -94,6 +94,7 @@ async function editorAction(a,el,ctx){
     const v=await menuSheet('Temps de descans',opts.map(o=>({label:o?fDur(o):'Desactivat',v:'r'+o,right:(x.rest??S.settings.rest)===o?ic('check'):''})));
     if(v){x.rest=+v.slice(1);ctx.rerender();ctx.changed()}return true}
   if(a==='exInfo'){exQuick(x.exId);return true}
+  if(a==='voiceNote'){const v=await vnRecord(exOf(x.exId).name);if(v){(x.voice=x.voice||[]).push(v);ctx.rerender();ctx.changed()}return true}
   if(a==='exTimer'){const tm=await exTimerForm(x.timer);if(tm!==undefined){x.timer=tm;ctx.rerender();ctx.changed()}return true}
   if(a==='runExTimer'){runExTimer(x);return true}
   if(a==='exMenu'){const t=exOf(x.exId).type;const next=obj.exercises[xi+1];const inSS=x.ss!=null&&obj.exercises.filter(y=>y.ss===x.ss).length>1;
@@ -404,12 +405,12 @@ async function finishWorkout(){
   else if(und.length){const v=await menuSheet(`Tens ${und.length} ${und.length===1?'sèrie':'sèries'} sense marcar`,[{label:'Descarta les sèries no fetes',icon:'trash',v:'drop'},{label:'Marca-les com a fetes',icon:'check',v:'all'}]);if(!v)return;if(v==='drop')und.forEach(s=>s._drop=true)}
   w.exercises.forEach(x=>{x.sets.forEach((s,si)=>{if(!s.done&&!s._drop){const p=(x._prev||[])[si];['w','r','t','d'].forEach(f=>{if(s[f]==null&&p&&p[f]!=null)s[f]=p[f]});if(s.r==null&&s.rr)s.r=parseInt(s.rr.split('-')[1]||s.rr);s.done=true}})});
   const out={id:w.id,name:w.name||'Entrenament',start:w.start,end:Date.now(),routineId:w.routineId,notes:w.notes||'',
-    exercises:w.exercises.map(x=>({exId:x.exId,notes:x.notes||'',rest:x.rest??null,ss:x.ss??null,timer:x.timer||null,sets:x.sets.filter(s=>s.done&&!s._drop).map(s=>{const o={type:s.type||'n'};['w','r','t','d','rpe'].forEach(f=>{if(s[f]!=null)o[f]=s[f]});return o})})).filter(x=>x.sets.length)};
+    exercises:w.exercises.map(x=>({exId:x.exId,notes:x.notes||'',...(x.voice&&x.voice.length?{voice:x.voice}:{}),rest:x.rest??null,ss:x.ss??null,timer:x.timer||null,sets:x.sets.filter(s=>s.done&&!s._drop).map(s=>{const o={type:s.type||'n'};['w','r','t','d','rpe'].forEach(f=>{if(s[f]!=null)o[f]=s[f]});return o})})).filter(x=>x.sets.length)};
   if(w.hr&&w.hr.length)out.hr=hrSummary(w.hr);
   S.workouts.unshift(out);S.workouts.sort((a,b)=>b.start-a.start);invalidate();_prCache.delete(out.id);await DB.put('workouts',out);
   if(typeof stravaAfterSave==='function')stravaAfterSave(out);
   S.active=null;await DB.del('kv','active');restEnd=0;swRest();clearInterval(tickT);releaseWake();
-  minimizeWorkout();render();summarySheet(out);socialAfterSave(out);if(typeof badgesAfterSave==='function')badgesAfterSave();
+  minimizeWorkout();render();summarySheet(out);socialAfterSave(out);if(typeof badgesAfterSave==='function')badgesAfterSave();if(typeof remindSync==='function')remindSync();
 }
 function summarySheet(w){
   const st=wkStats(w);const prs=workoutPRs(w);const n=S.workouts.length;

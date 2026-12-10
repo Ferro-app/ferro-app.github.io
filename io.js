@@ -158,6 +158,7 @@ function settingsSheet(){
     <div class="field grow"><label>Sexe (per a les calories)</label><select class="inp" id="ssex"><option value="">Prefereixo no dir-ho</option><option value="m" ${s.sex==='m'?'selected':''}>Home</option><option value="f" ${s.sex==='f'?'selected':''}>Dona</option></select></div></div>
     <div class="field"><label>Freqüència cardíaca màxima (per a les zones)</label><input class="inp" id="shr" inputmode="numeric" value="${s.hrMax||''}" placeholder="190 (o 220 menys l'edat)"></div>
     <div class="card list" style="padding:0 12px">${sw('sound','So en acabar el descans')}${sw('vibrate','Vibració')}${sw('wake','Pantalla sempre encesa','Mentre entrenes')}${sw('notify','Notificació de descans','Avisa encara que el mòbil estigui bloquejat')}${sw('rpe','Columna RPE','Esforç percebut (1-10)')}</div>
+    ${typeof remindSettingsHTML==='function'?remindSettingsHTML():''}
     <div class="sec"><h2>Sense connexió</h2></div>
     <div class="card" style="margin-bottom:12px"><div class="small muted" style="margin-bottom:8px">L'app ja funciona sense cobertura. Les imatges dels exercicis es guarden quan les veus; si vols, descarrega-les totes ara (uns 15 MB).</div>
       <button class="btn block" id="soff">📥 Descarrega totes les imatges</button><div class="tiny dim" id="soffst" style="margin-top:6px"></div></div>
@@ -166,7 +167,7 @@ function settingsSheet(){
     <p class="tiny dim center" style="margin-top:16px">Ferro ${APP_VERSION}</p>
     <button class="btn sm block" id="sob" style="margin-top:6px">Torna a veure la benvinguda</button>
     <button class="btn sm block" id="serr" style="margin-top:6px">Registre d'errors (${errLog().length})</button>`,onClose:()=>render(true)});
-  const B=L.body;const save=()=>saveSettings();
+  const B=L.body;const save=()=>saveSettings();if(typeof bindRemind==='function')bindRemind(B);
   B.querySelector('#slang').onclick=e=>{const b=e.target.closest('[data-l]');if(b&&b.dataset.l!==LANG)setLang(b.dataset.l)};
   B.querySelector('#sn').onchange=e=>{s.name=e.target.value.trim();save()};
   B.querySelector('#su').onclick=e=>{const b=e.target.closest('[data-u]');if(!b)return;s.unit=b.dataset.u;$$('#su button',B).forEach(z=>z.classList.toggle('on',z===b));B.querySelector('#sb').value=fmtN(toDisp(s.bar),1);save()};
@@ -189,7 +190,7 @@ function settingsSheet(){
     save()});
   B.querySelector('#swipe').onclick=async()=>{if(!await confirmSheet('Esborrar-ho tot?','S\'esborraran tots els entrenaments, rutines i mesures d\'aquest mòbil. Fes abans una còpia de seguretat!','Esborra-ho tot',true))return;
     if(!await confirmSheet('N\'estàs segur del tot?','Aquesta acció no es pot desfer.','Sí, esborra-ho',true))return;
-    for(const st of STORES)await DB.clear(st);location.reload()};
+    for(const st of STORES)await DB.clear(st);try{await PH.clear()}catch(e){}try{await VN.clear()}catch(e){}location.reload()};
 }
 function applyTheme(){const t=S.settings.theme;const light=t==='light'||(t==='auto'&&matchMedia('(prefers-color-scheme: light)').matches);
   document.documentElement.classList.toggle('light',light);const m=$('meta[name=theme-color]');if(m)m.content=light?'#f3f4f7':'#0e0f12'}
