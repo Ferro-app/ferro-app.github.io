@@ -1,0 +1,38 @@
+'use strict';
+/* ===== Banda de pulsacions per Bluetooth (servei estàndard Heart Rate 0x180D) ===== */
+const HR={dev:null,ch:null,bpm:0,on:false,lastT:0,
+  supported(){return !!(navigator.bluetooth&&navigator.bluetooth.requestDevice)},
+  async connect(){
+    if(!this.supported()){toast('Aquest navegador no permet Bluetooth. Fes servir Chrome a Android.');return false}
+    try{
+      const dev=await navigator.bluetooth.requestDevice({filters:[{services:['heart_rate']}]});
+      this.dev=dev;dev.addEventListener('gattserverdisconnected',()=>this._lost());
+      await this._link();toast(`❤ Connectat a ${esc(dev.name||'la banda')}`);return true
+    }catch(e){if(e&&e.name!=='NotFoundError')toast('No s\'ha pogut connectar: '+(e.message||e));return false}},
+  async _link(){const srv=await this.dev.gatt.connect();const s=await srv.getPrimaryService('heart_rate');this.ch=await s.getCharacteristic('heart_rate_measurement');
+    await this.ch.startNotifications();this.ch.addEventListener('characteristicvaluechanged',e=>this._val(e.target.value));this.on=true;hrPill()},
+  _val(v){const f=v.getUint8(0);const bpm=f&1?v.getUint16(1,true):v.getUint8(1);if(!bpm)return;this.bpm=bpm;const now=Date.now();
+    if(now-this.lastT>=5000){this.lastT=now;hrRecord(bpm)}hrPill();if(typeof gpsRender==='function')gpsRender();
+    const el=document.querySelector('[data-hrlive]');if(el)el.textContent=bpm},
+  async _lost(){this.on=false;this.bpm=0;hrPill();if(!this.dev||this._manual)return;
+    for(let i=0;i<5;i++){await new Promise(r=>setTimeout(r,2000+i*2000));try{await this._link();toast('❤ Banda reconnectada');return}catch(e){}}
+    toast('S\'ha perdut la connexió amb la banda')},
+  disconnect(){this._manual=true;try{this.dev&&this.dev.gatt.disconnect()}catch(e){}this.dev=null;this.on=false;this.bpm=0;this._manual=false;hrPill()}
+};
+function hrRecord(bpm){
+  if(typeof G!=='undefined'&&G&&!G.paused){(G.hr=G.hr||[]).push([Math.round(gpsElapsed()),bpm]);gpsSave();return}
+  if(S.active){(S.active.hr=S.active.hr||[]).push([Math.round((Date.now()-S.active.start)/1000),bpm]);saveActiveSoon()}}
+function hrSummary(arr){if(!arr||!arr.length)return null;const v=arr.map(x=>x[1]);
+  const step=Math.max(1,Math.ceil(arr.length/400));return {avg:Math.round(v.reduce((a,b)=>a+b,0)/v.length),max:Math.max(...v),min:Math.min(...v),s:arr.filter((_,i)=>i%step===0)}}
+function hrZones(h){const mx=S.settings.hrMax||190;const z=[0,0,0,0,0];if(!h||!h.s)return z;h.s.forEach(([,b])=>{const p=b/mx;z[p<.6?0:p<.7?1:p<.8?2:p<.9?3:4]++});return z}
+function hrCard(w){const h=w.hr;if(!h||!h.s||!h.s.length)return'';
+  const W=320,H=90,t1=h.s[h.s.length-1][0]||1,lo=Math.max(40,h.min-5),hi=h.max+5;
+  const P=h.s.map(([t,b])=>`${(t/t1*W).toFixed(1)},${(H-(b-lo)/(hi-lo)*H).toFixed(1)}`).join(' ');
+  const z=hrZones(h),tot=z.reduce((a,b)=>a+b,0)||1,zc=['#64748b','#3b82f6','#22c55e','#eab308','#ef4444'],zn=['Z1 Suau','Z2 Base','Z3 Aeròbic','Z4 Llindar','Z5 Màxim'];
+  return `<div class="card"><div class="row between"><h3>❤ Pulsacions</h3><span class="small muted">mitjana <b>${h.avg}</b> · màx <b>${h.max}</b></span></div>
+  <svg viewBox="0 0 ${W} ${H}" style="width:100%;height:90px;margin:8px 0" preserveAspectRatio="none"><polyline points="${P}" fill="none" stroke="#ef4444" stroke-width="2" vector-effect="non-scaling-stroke"/></svg>
+  ${z.map((n,i)=>`<div class="row small" style="gap:8px;margin:3px 0"><span style="width:84px" class="muted">${zn[i]}</span><div class="grow"><div style="height:8px;border-radius:4px;background:${zc[i]};width:${Math.round(n/tot*100)}%"></div></div><span style="width:36px;text-align:right">${Math.round(n/tot*100)}%</span></div>`).join('')}
+  <div class="small dim" style="margin-top:6px">Zones calculades amb una freqüència màxima de ${S.settings.hrMax||190} (la pots canviar a Configuració).</div></div>`}
+function hrPill(){let p=document.getElementById('hrPill');if(!HR.on){p&&p.remove();return}
+  if(!p){p=document.createElement('button');p.id='hrPill';p.className='hrpill';p.onclick=async()=>{const v=await menuSheet('Banda de pulsacions',[{label:'Desconnecta',icon:'trash',v:'off',bad:true}]);if(v==='off')HR.disconnect()};document.body.appendChild(p)}
+  p.innerHTML=`❤ <b data-hrlive>${HR.bpm||'…'}</b>`}

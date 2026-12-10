@@ -144,7 +144,7 @@ VIEWS.home=()=>{
     <button class="ibtn" data-a="friends">${ic('users')}</button><button class="ibtn" data-a="settings">${ic('gear')}</button></div>
   ${progState()?programBanner():''}
   ${S.active?'':`<div class="hero"><h2>Som-hi?</h2><p style="margin:4px 0 14px;opacity:.85">${sug?`Et toca <b>${esc(sug.name)}</b>`:'Comença un entrenament nou o crea la primera rutina.'}</p>
-    <div class="row wrap">${sug?`<button class="btn" data-a="startRoutine" data-id="${sug.id}">${ic('play')} Comença</button>`:''}<button class="btn ${sug?'ghost':''}" style="${sug?'background:rgba(29,13,0,.12);color:#1d0d00':''}" data-a="startEmpty">${ic('plus')} Entrenament buit</button></div></div>`}
+    <div class="row wrap">${sug?`<button class="btn" data-a="startRoutine" data-id="${sug.id}">${ic('play')} Comença</button>`:''}<button class="btn ${sug?'ghost':''}" style="${sug?'background:rgba(29,13,0,.12);color:#1d0d00':''}" data-a="startEmpty">${ic('plus')} Entrenament buit</button><button class="btn ghost" style="background:rgba(29,13,0,.12);color:#1d0d00" data-a="gpsStart">📍 Activitat</button></div></div>`}
   <div class="card"><div class="row">
     <div class="ring"><svg width="78" height="78"><circle cx="39" cy="39" r="33" stroke="var(--card2)" stroke-width="8" fill="none"/><circle cx="39" cy="39" r="33" stroke="var(--ac)" stroke-width="8" fill="none" stroke-linecap="round" stroke-dasharray="${C}" stroke-dashoffset="${C*(1-pct)}"/></svg><b>${thisW.length}/${goal}</b></div>
     <div class="grow"><h3>Aquesta setmana</h3><div class="muted small">${thisW.length>=goal?'Objectiu complert! 💪':`Et falten ${goal-thisW.length} entrenaments`}</div>
@@ -209,6 +209,7 @@ function workoutPRs(w){
 }
 function recentPRs(days){const from=Date.now()-days*DAY;return S.workouts.filter(w=>w.start>=from).flatMap(workoutPRs)}
 function workoutCard(w){
+  if(w.gps)return gpsCard(w);
   const st=wkStats(w);const prs=workoutPRs(w).length;
   const exs=w.exercises.slice(0,4).map(x=>{const e=exOf(x.exId);const n=x.sets.length;return `<div class="row small" style="gap:8px;margin:3px 0"><span class="dim" style="width:26px">${n}×</span><span class="ell">${esc(e.name)}</span></div>`}).join('');
   return `<div class="card tap" data-a="openWorkout" data-id="${w.id}"><div class="row between"><div class="grow"><h3 class="ell">${esc(w.name||'Entrenament')}</h3><div class="small muted">${fDate(w.start)} · ${fTime(w.start)}</div></div>${prs?`<span class="pill gold">${ic('trophy')} ${prs}</span>`:''}</div>
@@ -347,6 +348,7 @@ VIEWS.history=()=>{
 };
 VIEWS.workout=({id})=>{
   const w=S.workouts.find(x=>x.id===id);if(!w)return `<div class="vhead">${backBtn()}<h1>No trobat</h1></div>`;
+  if(w.gps)return gpsDetail(w);
   const st=wkStats(w);const prs=workoutPRs(w);const prSet=new Set(prs.map(p=>p.exId));
   const groups=ssColors(w.exercises);
   return `<div class="vhead">${backBtn()}<div class="grow" style="min-width:0"><h1 style="font-size:21px" class="ell">${esc(w.name||'Entrenament')}</h1><div class="small muted">${fDate(w.start)} · ${fTime(w.start)}</div></div><button class="ibtn" data-a="workoutMenu" data-id="${w.id}">${ic('dots')}</button></div>
@@ -355,6 +357,7 @@ VIEWS.workout=({id})=>{
   ${w.pain&&w.pain.lvl!=null?`<div class="card small">Molèsties: <b style="color:${painCol(w.pain.lvl)}">${w.pain.lvl}/10</b>${w.pain.zone?' · '+esc(w.pain.zone):''}</div>`:''}
   ${prs.length?`<div class="card" style="background:rgba(255,200,61,.1)"><b style="color:var(--gold)">${ic('trophy')} ${prs.length} ${prs.length===1?'rècord':'rècords'}</b>${prs.map(p=>`<div class="small" style="margin-top:4px">${esc(exOf(p.exId).name)}: ${p.txt}</div>`).join('')}</div>`:''}
   ${w.exercises.map((x,i)=>{const e=exOf(x.exId);return `<div class="card ${groups[i]?'':''}" style="${groups[i]?`border-left:4px solid ${groups[i]}`:''}"><div class="row" style="margin-bottom:8px;cursor:pointer" data-a="openEx" data-id="${e.id}">${avatar(e)}<div class="grow" style="min-width:0"><b class="ell" style="display:block;color:var(--ac)">${esc(e.name)}${prSet.has(e.id)?' 🏆':''}</b><span class="small muted">${groups[i]?'Supersèrie · ':''}${MUSCLES[e.muscle]}</span></div></div>${x.notes?`<div class="small muted" style="margin-bottom:6px">📝 ${esc(x.notes)}</div>`:''}${setLines(x.sets,e.type)}</div>`}).join('')}
+  ${hrCard(w)}
   <div class="col"><button class="btn pri block" data-a="repeatWorkout" data-id="${w.id}">${ic('replay')} Repeteix aquest entrenament</button></div>`;
 };
 function ssColors(exs){const cols=['#3b82f6','#ec4899','#22c55e','#a855f7','#eab308','#06b6d4'];const map={};let n=0;
@@ -393,6 +396,8 @@ VIEWS.profile=()=>{
   <div class="card menu" style="padding:2px 12px">
     <button data-a="friends">${ic('users')}<span class="grow">Amics i còpia automàtica al núvol</span>${ic('right','dim')}</button>
     <button data-a="importHevy">${ic('upload')}<span class="grow">Importa l'historial de Hevy (CSV)</span>${ic('right','dim')}</button>
+    <button data-a="importGPX">${ic('upload')}<span class="grow">Importa una activitat GPX (rellotge)</span>${ic('right','dim')}</button>
+    <button data-a="hrConnect">❤<span class="grow">Connecta la banda de pulsacions</span>${ic('right','dim')}</button>
     <button data-a="exportJSON">${ic('download')}<span class="grow">Desa una còpia de seguretat</span>${ic('right','dim')}</button>
     <button data-a="importJSON">${ic('upload')}<span class="grow">Restaura una còpia</span>${ic('right','dim')}</button>
     <button data-a="exportCSV">${ic('share')}<span class="grow">Exporta a CSV (Excel)</span>${ic('right','dim')}</button>

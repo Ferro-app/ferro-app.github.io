@@ -65,6 +65,7 @@ const DB={
   all(s){return new Promise((res,rej)=>{const r=DB.tx(s,'readonly').getAll();r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)})},
   put(s,o){return new Promise((res,rej)=>{const r=DB.tx(s,'readwrite').put(clone(o));r.onsuccess=()=>res();r.onerror=()=>rej(r.error)})},
   putMany(s,arr){return new Promise((res,rej)=>{const t=DB.db.transaction(s,'readwrite');const st=t.objectStore(s);arr.forEach(o=>st.put(clone(o)));t.oncomplete=()=>res();t.onerror=()=>rej(t.error)})},
+  get(s,id){return new Promise((res,rej)=>{const r=DB.tx(s,'readonly').get(id);r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)})},
   del(s,id){return new Promise((res,rej)=>{const r=DB.tx(s,'readwrite').delete(id);r.onsuccess=()=>res();r.onerror=()=>rej(r.error)})},
   clear(s){return new Promise((res,rej)=>{const r=DB.tx(s,'readwrite').clear();r.onsuccess=()=>res();r.onerror=()=>rej(r.error)})},
 };

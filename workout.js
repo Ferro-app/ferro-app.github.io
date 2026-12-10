@@ -221,7 +221,7 @@ function renderWorkout(){
   const w=S.active;if(!w)return;
   $('#wk').innerHTML=`<div class="wk-top"><button class="ibtn" data-a="wkMin">${ic('min')}</button>
     <div class="t" data-a="wkRename"><b class="ell">${esc(w.name||'Entrenament')}</b><span data-elapsed>0:00</span></div>
-    <button class="ibtn" data-a="wkTimer" title="Temporitzador">${ic('timer')}</button><button class="btn ok sm" data-a="wkFinish">Acaba</button></div>
+    <button class="ibtn" data-a="hrConnect" title="Pulsòmetre">❤</button><button class="ibtn" data-a="wkTimer" title="Temporitzador">${ic('timer')}</button><button class="btn ok sm" data-a="wkFinish">Acaba</button></div>
     <div id="wkbody"></div><div id="rest" class="hide"></div>`;
   renderWorkoutBody();renderRest();tick();
 }
@@ -390,6 +390,7 @@ async function finishWorkout(){
   w.exercises.forEach(x=>{x.sets.forEach((s,si)=>{if(!s.done&&!s._drop){const p=(x._prev||[])[si];['w','r','t','d'].forEach(f=>{if(s[f]==null&&p&&p[f]!=null)s[f]=p[f]});if(s.r==null&&s.rr)s.r=parseInt(s.rr.split('-')[1]||s.rr);s.done=true}})});
   const out={id:w.id,name:w.name||'Entrenament',start:w.start,end:Date.now(),routineId:w.routineId,notes:w.notes||'',
     exercises:w.exercises.map(x=>({exId:x.exId,notes:x.notes||'',rest:x.rest??null,ss:x.ss??null,timer:x.timer||null,sets:x.sets.filter(s=>s.done&&!s._drop).map(s=>{const o={type:s.type||'n'};['w','r','t','d','rpe'].forEach(f=>{if(s[f]!=null)o[f]=s[f]});return o})})).filter(x=>x.sets.length)};
+  if(w.hr&&w.hr.length)out.hr=hrSummary(w.hr);
   S.workouts.unshift(out);S.workouts.sort((a,b)=>b.start-a.start);invalidate();_prCache.delete(out.id);await DB.put('workouts',out);
   S.active=null;await DB.del('kv','active');restEnd=0;clearInterval(tickT);releaseWake();
   minimizeWorkout();render();summarySheet(out);socialAfterSave(out);

@@ -8,6 +8,15 @@ const ACT={
   calNav:el=>{const d=new Date(S.ui.calRef||Date.now());d.setDate(1);d.setMonth(d.getMonth()+ +el.dataset.d);S.ui.calRef=d.getTime();render(true)},
   calDay:el=>{const k=+el.dataset.k;const ws=S.workouts.filter(w=>dayKey(w.start)===k);if(ws.length===1)pushView({v:'workout',id:ws[0].id});else menuSheet('Entrenaments del dia',ws.map(w=>({label:esc(w.name),icon:'dumb',v:w.id}))).then(id=>id&&pushView({v:'workout',id}))},
   startEmpty:()=>startWorkout(null),
+  gpsStart:()=>gpsPickSport(),
+  hrConnect:()=>HR.on?menuSheet('Banda de pulsacions',[{label:'Desconnecta',icon:'trash',v:'off',bad:true}]).then(v=>{if(v==='off')HR.disconnect()}):HR.connect(),
+  importGPX:()=>importGPX(),
+  gpsMenu:async el=>{const w=S.workouts.find(x=>x.id===el.dataset.id);if(!w)return;
+    const v=await menuSheet(esc(w.name),[{label:'Canvia el nom',icon:'edit',v:'name'},{label:'Notes',icon:'edit',v:'notes'},...(w.gps.tr&&w.gps.tr.length>1?[{label:'Exporta GPX',icon:'share',v:'gpx'}]:[]),{label:'Elimina',icon:'trash',v:'del',bad:true}]);
+    if(v==='name'){const n=await promptSheet('Nom de l\'activitat',w.name);if(n){w.name=n;await DB.put('workouts',w);render()}}
+    else if(v==='notes'){const n=await promptSheet('Notes',w.notes||'','Com ha anat?');if(n!=null){w.notes=n;await DB.put('workouts',w);render()}}
+    else if(v==='gpx')await saveFile(`ferro-${w.gps.sport}-${new Date(w.start).toISOString().slice(0,10)}.gpx`,toGPX(w),'application/gpx+xml');
+    else if(v==='del'){if(await confirmSheet('Eliminar l\'activitat?','No es pot desfer.','Elimina',true)){S.workouts=S.workouts.filter(x=>x!==w);invalidate();await DB.del('workouts',w.id);history.back();toast('Activitat eliminada')}}},
   startRoutine:el=>{const r=S.routines.find(x=>x.id===el.dataset.id);if(r)startWorkout({kind:'routine',r})},
   repeatWorkout:el=>{const w=S.workouts.find(x=>x.id===el.dataset.id);if(w)startWorkout({kind:'workout',w})},
   openWorkout:el=>pushView({v:'workout',id:el.dataset.id}),
@@ -109,6 +118,7 @@ window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();installEvt=
   applyTheme();matchMedia('(prefers-color-scheme: light)').addEventListener('change',applyTheme);
   render();
   checkIncomingRoutine();
+  gpsBoot();
   if(typeof socialBoot==='function')socialBoot();
   const qa=new URLSearchParams(location.search).get('a');if(qa){history.replaceState(null,'',location.pathname);if(qa==='empty')setTimeout(()=>startWorkout(null),300);else if(qa==='timer')setTimeout(timerTool,300);else if(qa==='routines')goTab('routines')}
   if(S.active){S.active.exercises.forEach(x=>{if(!x._prev)x._prev=lastSets(x.exId,S.active.id)});renderMini();startTick()}
