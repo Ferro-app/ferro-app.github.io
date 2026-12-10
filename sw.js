@@ -1,5 +1,5 @@
-const C='ferro-v1';
-const FILES=['./','index.html','app.css','exercises.js','core.js','ui.js','workout.js','io.js','app.js','manifest.webmanifest','icon-192.png','icon-512.png'];
+const C='ferro-v3';
+const FILES=['./','index.html','app.css','exercises.js','core.js','ui.js','workout.js','io.js','extra.js','media.js','instr.json','app.js','manifest.webmanifest','icon-192.png','icon-512.png'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(C).then(c=>c.addAll(FILES)).catch(()=>{}));self.skipWaiting();});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x!==C).map(x=>caches.delete(x)))));self.clients.claim();});
 self.addEventListener('fetch',e=>{if(e.request.method!=='GET')return;

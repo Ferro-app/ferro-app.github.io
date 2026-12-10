@@ -142,6 +142,7 @@ VIEWS.home=()=>{
   const rec=recentPRs(30).slice(0,5);
   return `<div class="vhead"><div class="grow"><div class="muted small">${fDate(now)}</div><h1>${hi}${S.settings.name?', '+esc(S.settings.name):''}</h1></div>
     <button class="ibtn" data-a="settings">${ic('gear')}</button></div>
+  ${progState()?programBanner():''}
   ${S.active?'':`<div class="hero"><h2>Som-hi?</h2><p style="margin:4px 0 14px;opacity:.85">${sug?`Et toca <b>${esc(sug.name)}</b>`:'Comença un entrenament nou o crea la primera rutina.'}</p>
     <div class="row wrap">${sug?`<button class="btn" data-a="startRoutine" data-id="${sug.id}">${ic('play')} Comença</button>`:''}<button class="btn ${sug?'ghost':''}" style="${sug?'background:rgba(29,13,0,.12);color:#1d0d00':''}" data-a="startEmpty">${ic('plus')} Entrenament buit</button></div></div>`}
   <div class="card"><div class="row">
@@ -219,6 +220,7 @@ VIEWS.routines=()=>{
   const groups=[...S.folders.map(f=>({f,rs:S.routines.filter(r=>r.folderId===f.id)})),{f:null,rs:S.routines.filter(r=>!r.folderId||!S.folders.some(f=>f.id===r.folderId))}];
   const closed=S.ui.closedF||{};
   return `<div class="vhead"><h1>Rutines</h1><button class="ibtn" data-a="newFolder" title="Nova carpeta">${ic('folder')}</button></div>
+  ${programBanner()}
   <div class="row" style="margin-bottom:14px"><button class="btn pri grow" data-a="newRoutine">${ic('plus')} Nova rutina</button><button class="btn grow" data-a="startEmpty">${ic('play')} Entrenament buit</button></div>
   ${!S.routines.length?`<div class="card empty"><div class="big">📋</div><b>Encara no tens rutines</b><p class="small">Crea'n tantes com vulguis, organitzades en carpetes. Aquí no hi ha límits.</p></div>`:''}
   ${groups.map(({f,rs})=>(!f&&!rs.length)?'':`<div class="folder ${closed[f?f.id:'_']?'closed':''}">
@@ -235,7 +237,7 @@ function routineCard(r){
 /* --- Exercicis --- */
 VIEWS.exercises=()=>{
   return `<div class="vhead"><h1>Exercicis</h1><button class="ibtn" data-a="newExercise">${ic('plus')}</button></div>
-  <div class="search">${ic('search')}<input class="inp" id="exq" placeholder="Cerca en català o anglès…" value="${esc(S.ui.exq||'')}" autocomplete="off"></div>
+  <div class="search">${ic('search')}<input class="inp" id="exq" placeholder="Cerca en català, castellà o anglès…" value="${esc(S.ui.exq||'')}" autocomplete="off"></div>
   <div class="chips" style="margin-top:10px" id="exm">${['',...Object.keys(MUSCLES)].map(k=>`<button class="chip ${(S.ui.exm||'')===k?'on':''}" data-a="exMuscle" data-k="${k}">${k?MUSCLES[k]:'Tots'}</button>`).join('')}</div>
   <div class="chips" id="exe">${['',...Object.keys(EQUIP)].map(k=>`<button class="chip ${(S.ui.exe||'')===k?'on':''}" data-a="exEquip" data-k="${k}">${k?EQUIP[k]:'Tot el material'}</button>`).join('')}</div>
   <div class="card list" id="exlist" style="padding:4px 12px"></div>`;
@@ -243,7 +245,7 @@ VIEWS.exercises=()=>{
 AFTER.exercises=()=>{const i=$('#exq');i.oninput=()=>{S.ui.exq=i.value;fillExList()};fillExList()};
 function filterEx(q,m,e){
   const qs=norm(q).split(' ').filter(Boolean);const cnt=usageCount();
-  return [...S.ex.values()].filter(x=>!x.hidden&&(!m||x.muscle===m||(x.sec||[]).includes(m)&&false)&&(!e||x.equip===e)&&(!qs.length||qs.every(w=>norm(x.name+' '+(x.en||'')).includes(w))))
+  return [...S.ex.values()].filter(x=>!x.hidden&&(!m||x.muscle===m||(x.sec||[]).includes(m)&&false)&&(!e||x.equip===e)&&(!qs.length||qs.every(w=>norm(x.name+' '+(x.en||'')+' '+(x.es||'')).includes(w))))
     .sort((a,b)=>(cnt[b.id]||0)-(cnt[a.id]||0)||a.name.localeCompare(b.name,'ca'));
 }
 let _cnt=null;function usageCount(){if(_cnt&&_cnt.n===S.workouts.length)return _cnt.c;const c={};hist().forEach((v,k)=>c[k]=v.length);_cnt={n:S.workouts.length,c};return c}
@@ -263,7 +265,7 @@ VIEWS.exercise=({id,tab='sum',metric,range})=>{
     const from=range==='all'?0:Date.now()-{'3m':91,'6m':182,'1y':365}[range]*DAY;
     const pts=H.filter(h=>h.w.start>=from).map(h=>({x:h.w.start,y:metricVal(metric,h.x.sets,t),lbl:h.w.name})).filter(p=>p.y).reverse();
     const mm=M.find(m=>m[0]===metric)||M[0];
-    body=`<div class="card"><div class="chips">${M.map(([k,l])=>`<button class="chip ${k===metric?'on':''}" data-a="exMetric" data-k="${k}">${l}</button>`).join('')}</div>
+    body=`${exMediaCard(e)}<div class="card"><div class="chips">${M.map(([k,l])=>`<button class="chip ${k===metric?'on':''}" data-a="exMetric" data-k="${k}">${l}</button>`).join('')}</div>
       ${lineChart(pts,{fmt:mm[2]})}
       <div class="seg" style="margin-top:10px">${[['3m','3 mesos'],['6m','6 mesos'],['1y','1 any'],['all','Tot']].map(([k,l])=>`<button class="${k===range?'on':''}" data-a="exRange" data-k="${k}">${l}</button>`).join('')}</div></div>
       <div class="rec">${recTiles(R,t)}</div>
@@ -350,6 +352,7 @@ VIEWS.workout=({id})=>{
   return `<div class="vhead">${backBtn()}<div class="grow" style="min-width:0"><h1 style="font-size:21px" class="ell">${esc(w.name||'Entrenament')}</h1><div class="small muted">${fDate(w.start)} · ${fTime(w.start)}</div></div><button class="ibtn" data-a="workoutMenu" data-id="${w.id}">${ic('dots')}</button></div>
   <div class="stats" style="margin-bottom:12px"><div class="stat"><b>${fDurLong(st.dur)}</b><span>Durada</span></div><div class="stat"><b>${fVol(st.vol)}</b><span>Volum</span></div><div class="stat"><b>${st.sets}</b><span>Sèries</span></div></div>
   ${w.notes?`<div class="card small muted">📝 ${esc(w.notes)}</div>`:''}
+  ${w.pain&&w.pain.lvl!=null?`<div class="card small">Molèsties: <b style="color:${painCol(w.pain.lvl)}">${w.pain.lvl}/10</b>${w.pain.zone?' · '+esc(w.pain.zone):''}</div>`:''}
   ${prs.length?`<div class="card" style="background:rgba(255,200,61,.1)"><b style="color:var(--gold)">${ic('trophy')} ${prs.length} ${prs.length===1?'rècord':'rècords'}</b>${prs.map(p=>`<div class="small" style="margin-top:4px">${esc(exOf(p.exId).name)}: ${p.txt}</div>`).join('')}</div>`:''}
   ${w.exercises.map((x,i)=>{const e=exOf(x.exId);return `<div class="card ${groups[i]?'':''}" style="${groups[i]?`border-left:4px solid ${groups[i]}`:''}"><div class="row" style="margin-bottom:8px;cursor:pointer" data-a="openEx" data-id="${e.id}">${avatar(e)}<div class="grow" style="min-width:0"><b class="ell" style="display:block;color:var(--ac)">${esc(e.name)}${prSet.has(e.id)?' 🏆':''}</b><span class="small muted">${groups[i]?'Supersèrie · ':''}${MUSCLES[e.muscle]}</span></div></div>${x.notes?`<div class="small muted" style="margin-bottom:6px">📝 ${esc(x.notes)}</div>`:''}${setLines(x.sets,e.type)}</div>`}).join('')}
   <div class="col"><button class="btn pri block" data-a="repeatWorkout" data-id="${w.id}">${ic('replay')} Repeteix aquest entrenament</button></div>`;
@@ -366,10 +369,17 @@ VIEWS.profile=()=>{
   return `<div class="vhead"><h1>Progrés</h1><button class="ibtn" data-a="settings">${ic('gear')}</button></div>
   <div class="stats" style="margin-bottom:12px"><div class="stat"><b>${tot}</b><span>Entrenaments</span></div><div class="stat"><b>${fVol(vol)}</b><span>Volum total</span></div><div class="stat"><b>${Math.round(dur/3600)} h</b><span>Temps total</span></div></div>
   ${bkOld?`<div class="card row" style="background:var(--acbg)"><div class="grow small"><b>Fes una còpia de seguretat</b><br><span class="muted">${bk?'L\'última és de fa '+Math.round((Date.now()-bk)/DAY)+' dies':'Encara no n\'has fet cap'}. Les dades només viuen en aquest mòbil.</span></div><button class="btn pri sm" data-a="exportJSON">Desa</button></div>`:''}
+  ${coachCard()}
+  <div class="row" style="margin:4px 0 0"><button class="btn block" data-a="monthReport">${ic('chart')} Informe mensual</button></div>
   <div class="sec"><h2>Volum setmanal</h2></div><div class="card">${weeklyBars('v',16)}</div>
   <div class="sec"><h2>Distribució muscular</h2></div>
   <div class="seg" style="margin-bottom:10px">${[[7,'7 dies'],[30,'30 dies'],[90,'3 mesos'],[365,'1 any']].map(([k,l])=>`<button class="${per===k?'on':''}" data-a="musclePer" data-k="${k}">${l}</button>`).join('')}</div>
+  <div class="card">${heatBody(muscleSets(Date.now()-per*DAY))}</div>
   ${muscleCard(per).replace(/<div class="sec">.*?<\/div>/,'')||'<div class="card empty small">Sense dades en aquest període</div>'}
+  <div class="sec"><h2>Sèries per múscul i setmana</h2></div><div class="card">${weeklyMuscleTable(6)}</div>
+  ${(()=>{const T=topExercises(Date.now()-per*DAY);return T.length?`<div class="sec"><h2>Exercicis principals</h2></div><div class="card list">${T.map(([id,n],i)=>`<div class="li" data-a="openEx" data-id="${id}" style="cursor:pointer"><b class="dim" style="width:18px">${i+1}</b>${avatar(exOf(id))}<span class="grow ell">${esc(exOf(id).name)}</span><span class="pill">${n} sèries</span></div>`).join('')}</div>`:''})()}
+  ${(()=>{const R=progressRanking(Date.now()-Math.max(per,30)*DAY);return R.length?`<div class="sec"><h2>Rànquing de progrés</h2><span class="small muted">1RM estimat</span></div><div class="card list">${R.map((r,i)=>`<div class="li" data-a="openEx" data-id="${r.id}" style="cursor:pointer"><b class="dim" style="width:18px">${i+1}</b>${avatar(exOf(r.id))}<div class="grow" style="min-width:0"><b class="ell" style="display:block">${esc(exOf(r.id).name)}</b><span class="small muted">${fW(r.now)}</span></div><span class="pill ${r.pct>0?'ok':''}">${r.pct>0?'+':''}${fmtN(r.pct,1)}%</span></div>`).join('')}</div>`:''})()}
+  ${painCard()}
   <div class="sec"><h2>Mesures corporals</h2><button data-a="addMeasure">+ Afegeix</button></div>
   <div class="card">${lastM?`<div class="row between"><div><span class="small muted">Pes actual</span><h2>${fW(lastM.weight)}</h2></div>${S.settings.heightCm?`<span class="pill">IMC ${fmtN(lastM.weight/((S.settings.heightCm/100)**2),1)}</span>`:''}</div>${lineChart(wpts,{fmt:v=>fmtN(v,1)+' '+U()})}`:'<div class="empty small">Registra el pes i les mesures per veure com evolucionen.</div>'}
     ${S.measures.length?`<button class="btn block sm" style="margin-top:10px" data-a="measures">Totes les mesures</button>`:''}</div>
@@ -377,6 +387,7 @@ VIEWS.profile=()=>{
   <div class="card menu" style="padding:2px 12px">
     <button data-a="calc1rm">${ic('calc')}<span class="grow">Calculadora de 1RM</span>${ic('right','dim')}</button>
     <button data-a="plateCalc">${ic('dumb')}<span class="grow">Calculadora de discos</span>${ic('right','dim')}</button>
+    <button data-a="warmupCalc">${ic('fire')}<span class="grow">Calculadora d'escalfament</span>${ic('right','dim')}</button>
     <button data-a="timerTool">${ic('timer')}<span class="grow">Temporitzadors (compte enrere, intervals)</span>${ic('right','dim')}</button></div>
   <div class="sec"><h2>Dades</h2></div>
   <div class="card menu" style="padding:2px 12px">
@@ -398,3 +409,5 @@ VIEWS.measures=()=>{
   <div class="card list">${S.measures.map(m=>`<div class="li" data-a="editMeasure" data-id="${m.id}" style="cursor:pointer"><div class="grow"><b>${fDate(m.date)}</b><div class="small muted">${F.filter(x=>m[x[0]]!=null).map(x=>`${x[1]} ${x[2]==='kg'?fW(m[x[0]]):fmtN(m[x[0]],1)+' '+x[2]}`).join(' · ')}</div></div>${ic('right','dim')}</div>`).join('')||'<div class="empty small">Sense mesures</div>'}</div>`;
 };
 const MEASURE_FIELDS=[['weight','Pes','kg'],['fat','Greix','%'],['waist','Cintura','cm'],['chest','Pit','cm'],['arm','Braç','cm'],['thigh','Cuixa','cm'],['hips','Maluc','cm'],['neck','Coll','cm'],['calf','Bessó','cm'],['shoulders','Espatlles','cm']];
+
+function coachCard(){const t=coachWeek();if(!t.length)return'';return `<div class="card coachc"><div class="row" style="margin-bottom:6px"><span style="font-size:22px">🧠</span><h3 class="grow">Entrenador</h3><span class="small muted">últims 7 dies</span></div>${t.map(x=>`<div class="small" style="margin:6px 0">• ${x}</div>`).join('')}</div>`}

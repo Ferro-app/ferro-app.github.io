@@ -40,7 +40,8 @@ const ACT={
   newFolder:async()=>{const n=await promptSheet('Nova carpeta','','Ex: Bloc d\'hivern','Crea');if(!n)return;const f={id:'f_'+uid(),name:n,order:S.folders.length};S.folders.push(f);await DB.put('folders',f);render(true)},
   toggleFolder:(el,ev)=>{if(ev.target.closest('[data-a="folderMenu"]'))return;S.ui.closedF=S.ui.closedF||{};S.ui.closedF[el.dataset.id]=!S.ui.closedF[el.dataset.id];render(true)},
   folderMenu:async el=>{const f=S.folders.find(x=>x.id===el.dataset.id);const i=S.folders.indexOf(f);
-    const v=await menuSheet(esc(f.name),[{label:'Canvia el nom',icon:'edit',v:'ren'},i>0?{label:'Mou amunt',icon:'up',v:'up'}:null,i<S.folders.length-1?{label:'Mou avall',icon:'down',v:'down'}:null,{label:'Elimina la carpeta',icon:'trash',v:'del',bad:true}]);
+    const v=await menuSheet(esc(f.name),[{label:'Fes-ne un programa de setmanes',icon:'calc',v:'prog'},{label:'Canvia el nom',icon:'edit',v:'ren'},i>0?{label:'Mou amunt',icon:'up',v:'up'}:null,i<S.folders.length-1?{label:'Mou avall',icon:'down',v:'down'}:null,{label:'Elimina la carpeta',icon:'trash',v:'del',bad:true}]);
+    if(v==='prog'){programForm(f.id);return}
     if(v==='ren'){const n=await promptSheet('Nom de la carpeta',f.name);if(n){f.name=n;await DB.put('folders',f)}}
     else if(v==='up'||v==='down'){S.folders.splice(i,1);S.folders.splice(v==='up'?i-1:i+1,0,f);S.folders.forEach((x,k)=>x.order=k);await DB.putMany('folders',S.folders)}
     else if(v==='del'){if(!await confirmSheet('Eliminar la carpeta?','Les rutines de dins no s\'esborren: passen a "Sense carpeta".','Elimina',true))return;
@@ -48,13 +49,13 @@ const ACT={
     render(true)},
   routineMenu:async el=>{const r=S.routines.find(x=>x.id===el.dataset.id);
     const v=await menuSheet(esc(r.name),[{label:'Comença',icon:'play',v:'go'},{label:'Edita',icon:'edit',v:'edit'},{label:'Duplica',icon:'copy',v:'dup'},S.folders.length?{label:'Mou a una carpeta',icon:'folder',v:'move'}:null,
-      {label:'Mou amunt',icon:'up',v:'up'},{label:'Mou avall',icon:'down',v:'down'},{label:'Comparteix (fitxer)',icon:'share',v:'share'},{label:'Elimina',icon:'trash',v:'del',bad:true}]);
+      {label:'Mou amunt',icon:'up',v:'up'},{label:'Mou avall',icon:'down',v:'down'},{label:'Comparteix amb enllaç o QR',icon:'share',v:'share'},{label:'Elimina',icon:'trash',v:'del',bad:true}]);
     if(v==='go')startWorkout({kind:'routine',r});
     else if(v==='edit')openRoutineEditor(r);
     else if(v==='dup'){const c={...clone(r),id:'r_'+uid(),name:r.name+' (còpia)'};S.routines.splice(S.routines.indexOf(r)+1,0,c);S.routines.forEach((x,k)=>x.order=k);await DB.putMany('routines',S.routines)}
     else if(v==='move'){const f=await menuSheet('Mou a…',[{label:'Sense carpeta',icon:'folder',v:'_'},...S.folders.map(f=>({label:esc(f.name),icon:'folder',v:f.id}))]);if(f){r.folderId=f==='_'?null:f;await DB.put('routines',r)}}
     else if(v==='up'||v==='down'){const same=S.routines.filter(x=>(x.folderId||null)===(r.folderId||null));const k=same.indexOf(r);const o=same[v==='up'?k-1:k+1];if(o){const a=S.routines.indexOf(r),b=S.routines.indexOf(o);S.routines[a]=o;S.routines[b]=r;S.routines.forEach((x,j)=>x.order=j);await DB.putMany('routines',S.routines)}}
-    else if(v==='share'){const ex=[...new Set(r.exercises.map(x=>x.exId))].map(exOf).filter(e=>e.custom);await saveFile(`rutina-${norm(r.name).replace(/ /g,'-')}.json`,JSON.stringify({app:'ferro',version:1,exported:Date.now(),routines:[r],exercises:ex,folders:[],workouts:[],measures:[]}),'application/json')}
+    else if(v==='share'){shareRoutine(r);return}
     else if(v==='del'){if(await confirmSheet('Eliminar la rutina?',`"${esc(r.name)}" s'eliminarà. L'historial d'entrenaments es manté.`,'Elimina',true)){S.routines=S.routines.filter(x=>x!==r);await DB.del('routines',r.id)}}
     render(true)},
   workoutMenu:async el=>{const w=S.workouts.find(x=>x.id===el.dataset.id);
@@ -78,6 +79,12 @@ const ACT={
   restAdj:el=>{restEnd+=(+el.dataset.d)*1000;restTotal=Math.max(1,restTotal+ +el.dataset.d);if(restEnd<=Date.now())restDone();else{scheduleRestNotif();tick()}},
   restSkip:()=>{restEnd=0;renderRest();renderMini()},
   mini:()=>openWorkout(),
+  programMenu:async()=>{const p=S.settings.program;const v=await menuSheet(esc(p.name),[{label:'Edita el programa',icon:'edit',v:'e'},{label:'Reinicia (setmana 1)',icon:'replay',v:'r'},{label:'Acaba el programa',icon:'x',v:'x',bad:true}]);
+    if(v==='e')programForm(p.folderId);else if(v==='r'){p.start=Date.now();await saveSettings();render(true)}else if(v==='x'){S.settings.program=null;await saveSettings();render(true)}},
+  applyCoach:el=>applyCoach(+el.dataset.xi),
+  hideCoach:el=>{S.active.exercises[+el.dataset.xi]._noCoach=true;renderWorkoutBody()},
+  monthReport:()=>monthReportSheet(),
+  warmupCalc:()=>warmupCalc(0),
   enableNotif:async()=>{const p=await Notification.requestPermission();if(p==='granted'){S.settings.notify=true;saveSettings();toast('Avisos activats ✓ T\'avisaré encara que bloquegis el mòbil')}else toast('Sense permís no puc avisar amb el mòbil bloquejat');renderRest()},
 };
 document.addEventListener('click',async e=>{
@@ -101,6 +108,8 @@ window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();installEvt=
   try{await loadAll()}catch(e){document.body.innerHTML='<p style="padding:30px">No es pot obrir la base de dades: '+esc(e.message)+'</p>';return}
   applyTheme();matchMedia('(prefers-color-scheme: light)').addEventListener('change',applyTheme);
   render();
+  checkIncomingRoutine();
+  const qa=new URLSearchParams(location.search).get('a');if(qa){history.replaceState(null,'',location.pathname);if(qa==='empty')setTimeout(()=>startWorkout(null),300);else if(qa==='timer')setTimeout(timerTool,300);else if(qa==='routines')goTab('routines')}
   if(S.active){S.active.exercises.forEach(x=>{if(!x._prev)x._prev=lastSets(x.exId,S.active.id)});renderMini();startTick()}
   try{if(navigator.storage&&navigator.storage.persist&&S.workouts.length)navigator.storage.persist()}catch(e){}
   if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});

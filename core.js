@@ -75,7 +75,7 @@ const S={ex:new Map(),routines:[],folders:[],workouts:[],measures:[],settings:{.
 function buildLibrary(){
   const lib=[];
   EX_RAW.trim().split('\n').forEach(l=>{const [en,ca,m,e,t,sec]=l.split('|');
-    lib.push({id:'x_'+norm(en).replace(/ /g,'_'),en,name:ca,muscle:m,equip:e,type:t,sec:sec?sec.split(',').filter(Boolean):[],custom:false})});
+    lib.push({id:'x_'+norm(en).replace(/ /g,'_'),en,name:ca,es:(typeof EX_ES!=='undefined'&&EX_ES[en])||'',img:(typeof EX_IMG!=='undefined'&&EX_IMG[en])||null,muscle:m,equip:e,type:t,sec:sec?sec.split(',').filter(Boolean):[],custom:false})});
   return lib;
 }
 async function loadAll(){
@@ -84,7 +84,7 @@ async function loadAll(){
   const lib=buildLibrary();
   const stored=new Map(ex.map(e=>[e.id,e]));
   // biblioteca base + modificacions guardades + personalitzats
-  lib.forEach(e=>{const s=stored.get(e.id);S.ex.set(e.id,s?{...e,...s,custom:false}:e)});
+  lib.forEach(e=>{const s=stored.get(e.id);S.ex.set(e.id,s?{...e,...s,img:e.img,es:e.es,custom:false}:e)});
   ex.forEach(e=>{if(!S.ex.has(e.id))S.ex.set(e.id,e)});
   S.routines=ro.sort((a,b)=>(a.order??0)-(b.order??0));
   S.folders=fo.sort((a,b)=>(a.order??0)-(b.order??0));
@@ -131,7 +131,7 @@ const usesR=t=>['wr','bw','wbw','abw'].includes(t);
 const usesT=t=>['dur','dist','wt'].includes(t);
 const usesD=t=>['dist','wd'].includes(t);
 const initials=n=>{const w=n.replace(/\(.*?\)/g,'').split(/\s+/).filter(x=>x.length>2||/^[A-Z]/.test(x));return ((w[0]||n)[0]+(w[1]?w[1][0]:'')).toUpperCase()};
-const avatar=e=>`<div class="av" style="background:${MUSCLE_COL[e.muscle]||'#64748b'}">${esc(initials(e.name))}</div>`;
+const avatar=e=>e.img?`<div class="av img"><img src="img/${e.img}_0.jpg" loading="lazy" alt=""></div>`:`<div class="av" style="background:${MUSCLE_COL[e.muscle]||'#64748b'}">${esc(initials(e.name))}</div>`;
 
 /* ===== càlculs ===== */
 const e1rm=(w,r)=>(!w||!r)?0:r===1?w:w*(1+r/30);
