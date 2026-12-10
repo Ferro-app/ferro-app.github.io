@@ -63,8 +63,19 @@ const TIPS_MUSCLE={
 };
 const TIPS_GEN={how:['Fes el moviment controlat, sense estrebades.','Recorregut complet que puguis fer sense dolor.'],care:['Escalfa amb una o dues sèries lleugeres.','Si hi ha dolor (no esforç), atura\'t.']};
 const SHOULDER_RISK=/dip|overhead|shoulder press|push press|arnold|upright|pike|handstand|pullover|snatch|jerk|lateral raise|front raise|bench press|chest press|fly|pull ?up|chin ?up|skullcrusher|triceps extension|wall ball|thruster|turkish/i;
+const MOB_CARE={
+  stretch:['Entra a la postura a poc a poc i respira lent; has de notar tensió, mai dolor punxant.','Aguanta 20-40 s (o 5-10 respiracions) per costat, sense rebots.','Millor en calent: al final de l\'entrenament o després d\'escalfar.'],
+  dyn:['Moviment controlat, amplitud creixent repetició a repetició.','Ideal per escalfar abans d\'entrenar: 8-12 repeticions per costat.','Si una zona fa mal (no simple tensió), redueix el recorregut.'],
+  roll:['Roda lent (2-3 cm per segon) i atura\'t 20-30 s als punts tensos.','Evita ossos, articulacions i la columna; pressió tolerable.','No ho facis sobre una lesió recent o una zona inflamada.'],
+  partner:['Comunica\'t amb el company: ha d\'aturar-se quan diguis prou.','Contracció suau (20-30 % de força) 6-10 s, relaxa i guanya recorregut a poc a poc.','No ho facis si la zona està lesionada.']};
 function tipsFor(e){
   const n=e.en||e.name||'';
+  if(typeof EX_HOW!=='undefined'&&EX_HOW[n]){
+    const k=/Partner/.test(n)?'partner':/Foam Roll|Roller|Release|Lacrosse/.test(n)?'roll':e.type==='dur'?'stretch':'dyn';
+    const how=[EX_HOW[n]],care=[...MOB_CARE[k]];
+    if(e.muscle==='shoulders'||/Shoulder|Codman|Wall Crawl|Sleeper|Pec|Chest|Dislocat|Lat |Overhead|Y T W|Rotation \(Stick\)/.test(n))care.push('Espatlla lesionada: fes-ho sense dolor i dins del recorregut que t\'hagi pautat el fisio. Si fa mal, para.');
+    return {how,care,shoulder:false};
+  }
   let t=null;
   for(const [re,v] of TIPS){if(re.test(n)&&!(v.skip&&v.skip.test(n))){t=v;break}}
   if(!t)t=TIPS_MUSCLE[e.muscle]||TIPS_GEN;

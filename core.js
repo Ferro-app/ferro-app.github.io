@@ -78,6 +78,8 @@ function buildLibrary(){
   const lib=[];
   EX_RAW.trim().split('\n').forEach(l=>{const [en,ca,m,e,t,sec]=l.split('|');
     lib.push({id:'x_'+norm(en).replace(/ /g,'_'),en,name:ca,es:(typeof EX_ES!=='undefined'&&EX_ES[en])||'',img:(typeof EX_IMG!=='undefined'&&EX_IMG[en])||null,muscle:m,equip:e,type:t,sec:sec?sec.split(',').filter(Boolean):[],custom:false})});
+  if(typeof EX_MOB_RAW!=='undefined')EX_MOB_RAW.trim().split('\n').forEach(l=>{const [en,ca,m,e,t]=l.split('|');
+    lib.push({id:'x_'+norm(en).replace(/ /g,'_'),en,name:ca,es:EX_ES[en]||'',img:EX_IMG[en]||null,muscle:m,equip:e,type:t,sec:[],cat:'mob',custom:false})});
   return lib;
 }
 async function loadAll(){
@@ -86,7 +88,7 @@ async function loadAll(){
   const lib=buildLibrary();
   const stored=new Map(ex.map(e=>[e.id,e]));
   // biblioteca base + modificacions guardades + personalitzats
-  lib.forEach(e=>{const s=stored.get(e.id);S.ex.set(e.id,s?{...e,...s,img:e.img,es:e.es,custom:false}:e)});
+  lib.forEach(e=>{const s=stored.get(e.id);S.ex.set(e.id,s?{...e,...s,img:e.img,es:e.es,cat:e.cat,custom:false}:e)});
   ex.forEach(e=>{if(!S.ex.has(e.id))S.ex.set(e.id,e)});
   S.routines=ro.sort((a,b)=>(a.order??0)-(b.order??0));
   S.folders=fo.sort((a,b)=>(a.order??0)-(b.order??0));

@@ -49,6 +49,7 @@ const ACT={
   /* rutines */
   newRoutine:()=>openRoutineEditor(null),
   editRoutine:el=>openRoutineEditor(S.routines.find(r=>r.id===el.dataset.id)),
+  routineTemplates:()=>routineTemplates(),
   newFolder:async()=>{const n=await promptSheet('Nova carpeta','','Ex: Bloc d\'hivern','Crea');if(!n)return;const f={id:'f_'+uid(),name:n,order:S.folders.length};S.folders.push(f);await DB.put('folders',f);render(true)},
   toggleFolder:(el,ev)=>{if(ev.target.closest('[data-a="folderMenu"]'))return;S.ui.closedF=S.ui.closedF||{};S.ui.closedF[el.dataset.id]=!S.ui.closedF[el.dataset.id];render(true)},
   folderMenu:async el=>{const f=S.folders.find(x=>x.id===el.dataset.id);const i=S.folders.indexOf(f);

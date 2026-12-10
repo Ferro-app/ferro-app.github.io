@@ -223,6 +223,7 @@ VIEWS.routines=()=>{
   return `<div class="vhead"><h1>Rutines</h1><button class="ibtn" data-a="newFolder" title="Nova carpeta">${ic('folder')}</button></div>
   ${programBanner()}
   <div class="row" style="margin-bottom:14px"><button class="btn pri grow" data-a="newRoutine">${ic('plus')} Nova rutina</button><button class="btn grow" data-a="startEmpty">${ic('play')} Entrenament buit</button></div>
+  <button class="btn" style="width:100%;margin:-4px 0 14px" data-a="routineTemplates">🧘 Rutines fetes: escalfament, mobilitat i estiraments</button>
   ${!S.routines.length?`<div class="card empty"><div class="big">📋</div><b>Encara no tens rutines</b><p class="small">Crea'n tantes com vulguis, organitzades en carpetes. Aquí no hi ha límits.</p></div>`:''}
   ${groups.map(({f,rs})=>(!f&&!rs.length)?'':`<div class="folder ${closed[f?f.id:'_']?'closed':''}">
     <div class="fhead" data-a="toggleFolder" data-id="${f?f.id:'_'}">${ic('chev','chev')}<span class="grow">${f?esc(f.name):(S.folders.length?'Sense carpeta':'Les meves rutines')} <span class="dim">(${rs.length})</span></span>${f?`<button class="ibtn" data-a="folderMenu" data-id="${f.id}">${ic('dots')}</button>`:''}</div>
@@ -241,7 +242,7 @@ VIEWS.exercises=()=>{
   <div class="search">${ic('search')}<input class="inp" id="exq" placeholder="Cerca en català, castellà o anglès…" value="${esc(S.ui.exq||'')}" autocomplete="off"></div>
   <div class="chips" style="margin-top:10px" id="exm">${['',...Object.keys(MUSCLES)].map(k=>`<button class="chip ${(S.ui.exm||'')===k?'on':''}" data-a="exMuscle" data-k="${k}">${k?MUSCLES[k]:'Tots'}</button>`).join('')}</div>
   <div class="chips" id="exe">${['',...Object.keys(EQUIP)].map(k=>`<button class="chip ${(S.ui.exe||'')===k?'on':''}" data-a="exEquip" data-k="${k}">${k?EQUIP[k]:'Tot el material'}</button>`).join('')}</div>
-  <div class="chips" id="exo">${[['','Tots'],['custom','Personalitzats'],['used','Els que he fet'],['lib','De la biblioteca']].map(([k,l])=>`<button class="chip ${(S.ui.exo||'')===k?'on':''}" data-a="exOrigin" data-k="${k}">${l}</button>`).join('')}</div>
+  <div class="chips" id="exo">${[['','Tots'],['custom','Personalitzats'],['used','Els que he fet'],['lib','De la biblioteca'],['mob','🧘 Mobilitat i estiraments']].map(([k,l])=>`<button class="chip ${(S.ui.exo||'')===k?'on':''}" data-a="exOrigin" data-k="${k}">${l}</button>`).join('')}</div>
   <div class="small muted" id="excount" style="margin:8px 4px 0"></div>
   <div class="card list" id="exlist" style="padding:4px 12px"></div>`;
 };
@@ -252,12 +253,12 @@ function filterEx(q,m,e){
     .sort((a,b)=>(cnt[b.id]||0)-(cnt[a.id]||0)||a.name.localeCompare(b.name,'ca'));
 }
 let _cnt=null;function usageCount(){if(_cnt&&_cnt.n===S.workouts.length)return _cnt.c;const c={};hist().forEach((v,k)=>c[k]=v.length);_cnt={n:S.workouts.length,c};return c}
-function exRow(x,extra=''){const c=usageCount()[x.id];return `${avatar(x)}<div class="grow" style="min-width:0"><b class="ell" style="display:block">${esc(x.name)}</b><span class="small muted ell" style="display:block">${MUSCLES[x.muscle]||''} · ${EQUIP[x.equip]||''}${c?` · ${c}×`:''}${x.custom?' · personalitzat':''}</span></div>${extra}`}
+function exRow(x,extra=''){const c=usageCount()[x.id];return `${avatar(x)}<div class="grow" style="min-width:0"><b class="ell" style="display:block">${esc(x.name)}</b><span class="small muted ell" style="display:block">${MUSCLES[x.muscle]||''} · ${EQUIP[x.equip]||''}${c?` · ${c}×`:''}${x.custom?' · personalitzat':''}${x.cat==='mob'?' · mobilitat':''}</span></div>${extra}`}
 function fillExList(){
   const o=S.ui.exo||'',cnt=usageCount();
-  const L=filterEx(S.ui.exq,S.ui.exm,S.ui.exe).filter(x=>!o||(o==='custom'?x.custom:o==='lib'?!x.custom:!!cnt[x.id]));
+  const L=filterEx(S.ui.exq,S.ui.exm,S.ui.exe).filter(x=>!o||(o==='custom'?x.custom:o==='lib'?!x.custom:o==='mob'?x.cat==='mob':!!cnt[x.id]));
   const c=$('#excount');if(c)c.textContent=`${L.length} ${L.length===1?'exercici':'exercicis'}`;
-  $('#exlist').innerHTML=L.length?L.slice(0,400).map(x=>`<div class="li" data-a="openEx" data-id="${x.id}" style="cursor:pointer">${exRow(x,ic('right','dim'))}</div>`).join(''):S.ui.exo==='custom'&&!S.ui.exq?`<div class="empty">No tens cap exercici personalitzat.<br><button class="btn sm pri" style="margin-top:10px" data-a="newExercise">Crea'n un</button></div>`:`<div class="empty">Cap resultat.<br><button class="btn sm pri" style="margin-top:10px" data-a="newExercise">Crea "${esc(S.ui.exq||'')}"</button></div>`;
+  $('#exlist').innerHTML=L.length?L.slice(0,1000).map(x=>`<div class="li" data-a="openEx" data-id="${x.id}" style="cursor:pointer">${exRow(x,ic('right','dim'))}</div>`).join(''):S.ui.exo==='custom'&&!S.ui.exq?`<div class="empty">No tens cap exercici personalitzat.<br><button class="btn sm pri" style="margin-top:10px" data-a="newExercise">Crea'n un</button></div>`:`<div class="empty">Cap resultat.<br><button class="btn sm pri" style="margin-top:10px" data-a="newExercise">Crea "${esc(S.ui.exq||'')}"</button></div>`;
 }
 
 /* --- Detall d'exercici --- */
