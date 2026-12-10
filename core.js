@@ -1,0 +1,209 @@
+'use strict';
+/* ===== utilitats ===== */
+const $=(s,el=document)=>el.querySelector(s);
+const $$=(s,el=document)=>[...el.querySelectorAll(s)];
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const clone=o=>JSON.parse(JSON.stringify(o));
+const norm=s=>String(s||'').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^a-z0-9]+/g,' ').trim();
+const num=v=>{if(v===''||v==null)return null;const n=parseFloat(String(v).replace(',','.'));return isFinite(n)?n:null};
+const round=(n,d=1)=>{const p=10**d;return Math.round(n*p)/p};
+const fmtN=(n,d=1)=>n==null?'':(Math.round(n*10**d)/10**d).toLocaleString('ca-ES',{maximumFractionDigits:d});
+const DAY=864e5;
+
+/* ===== icones (traç) ===== */
+const IC={
+home:'<path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/>',
+list:'<path d="M8 6h13M8 12h13M8 18h13M3.5 6h.01M3.5 12h.01M3.5 18h.01"/>',
+dumb:'<path d="M6.5 6.5v11M17.5 6.5v11M3 9v6M21 9v6M6.5 12h11"/>',
+clock:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+user:'<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>',
+plus:'<path d="M12 5v14M5 12h14"/>',
+check:'<path d="M5 12.5l4.5 4.5L19 7.5"/>',
+x:'<path d="M6 6l12 12M18 6L6 18"/>',
+dots:'<circle cx="5" cy="12" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="19" cy="12" r="1.3"/>',
+back:'<path d="M15 5l-7 7 7 7"/>',
+chev:'<path d="M6 9l6 6 6-6"/>',
+right:'<path d="M9 5l7 7-7 7"/>',
+search:'<circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/>',
+play:'<path d="M7 4.5v15l12-7.5z"/>',
+trash:'<path d="M4 7h16M10 11v6M14 11v6M5 7l1 13h12l1-13M9 7V4h6v3"/>',
+edit:'<path d="M4 20h4L19 9l-4-4L4 16z"/>',
+copy:'<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3"/>',
+folder:'<path d="M3 6a1 1 0 0 1 1-1h5l2 2h9a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1z"/>',
+up:'<path d="M12 19V5M5 12l7-7 7 7"/>',
+down:'<path d="M12 5v14M19 12l-7 7-7-7"/>',
+link:'<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/>',
+swap:'<path d="M7 4L3 8l4 4M3 8h14M17 20l4-4-4-4M21 16H7"/>',
+timer:'<circle cx="12" cy="13" r="8"/><path d="M12 9v4l2 2M9 2h6"/>',
+trophy:'<path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0zM7 6H4v2a3 3 0 0 0 3 3M17 6h3v2a3 3 0 0 1-3 3"/>',
+chart:'<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>',
+note:'<path d="M5 4h14v16H5zM9 9h6M9 13h6M9 17h3"/>',
+download:'<path d="M12 4v12M6 11l6 6 6-6M4 20h16"/>',
+upload:'<path d="M12 20V8M6 13l6-6 6 6M4 4h16"/>',
+gear:'<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>',
+ruler:'<path d="M3 17L17 3l4 4L7 21zM7 13l2 2M10 10l2 2M13 7l2 2"/>',
+calc:'<rect x="5" y="3" width="14" height="18" rx="2"/><path d="M8 7h8M8 12h.01M12 12h.01M16 12h.01M8 16h.01M12 16h.01M16 16h.01"/>',
+fire:'<path d="M12 22a7 7 0 0 0 7-7c0-4-3-6-4-10-2 2-3 4-3 6-1-1-2-2-2-4-2 2-5 5-5 8a7 7 0 0 0 7 7z"/>',
+share:'<path d="M4 12v7a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-7M16 6l-4-4-4 4M12 2v13"/>',
+minus:'<path d="M5 12h14"/>',
+min:'<path d="M6 9l6 6 6-6"/>',
+replay:'<path d="M3 12a9 9 0 1 0 3-6.7L3 8M3 3v5h5"/>',
+bolt:'<path d="M13 2L4 14h7l-1 8 9-12h-7z"/>',
+};
+const ic=(n,cls='')=>`<svg class="i ${cls}" viewBox="0 0 24 24">${IC[n]||''}</svg>`;
+
+/* ===== base de dades (IndexedDB) ===== */
+const STORES=['ex','routines','folders','workouts','measures','kv'];
+const DB={
+  db:null,
+  open(){return new Promise((res,rej)=>{const r=indexedDB.open('ferro',1);
+    r.onupgradeneeded=()=>{const d=r.result;STORES.forEach(s=>{if(!d.objectStoreNames.contains(s))d.createObjectStore(s,{keyPath:'id'})})};
+    r.onsuccess=()=>{DB.db=r.result;res()};r.onerror=()=>rej(r.error)})},
+  tx(s,m){return DB.db.transaction(s,m).objectStore(s)},
+  all(s){return new Promise((res,rej)=>{const r=DB.tx(s,'readonly').getAll();r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)})},
+  put(s,o){return new Promise((res,rej)=>{const r=DB.tx(s,'readwrite').put(clone(o));r.onsuccess=()=>res();r.onerror=()=>rej(r.error)})},
+  putMany(s,arr){return new Promise((res,rej)=>{const t=DB.db.transaction(s,'readwrite');const st=t.objectStore(s);arr.forEach(o=>st.put(clone(o)));t.oncomplete=()=>res();t.onerror=()=>rej(t.error)})},
+  del(s,id){return new Promise((res,rej)=>{const r=DB.tx(s,'readwrite').delete(id);r.onsuccess=()=>res();r.onerror=()=>rej(r.error)})},
+  clear(s){return new Promise((res,rej)=>{const r=DB.tx(s,'readwrite').clear();r.onsuccess=()=>res();r.onerror=()=>rej(r.error)})},
+};
+
+/* ===== estat ===== */
+const DEF_SETTINGS={id:'settings',unit:'kg',rest:90,sound:true,vibrate:true,wake:true,notify:false,weekGoal:3,theme:'dark',rpe:false,bar:20,plates:[25,20,15,10,5,2.5,1.25],lastBackup:0,name:'',heightCm:null,inc:2.5};
+const S={ex:new Map(),routines:[],folders:[],workouts:[],measures:[],settings:{...DEF_SETTINGS},active:null,ui:{tab:'home',stack:[]}};
+
+function buildLibrary(){
+  const lib=[];
+  EX_RAW.trim().split('\n').forEach(l=>{const [en,ca,m,e,t,sec]=l.split('|');
+    lib.push({id:'x_'+norm(en).replace(/ /g,'_'),en,name:ca,muscle:m,equip:e,type:t,sec:sec?sec.split(',').filter(Boolean):[],custom:false})});
+  return lib;
+}
+async function loadAll(){
+  await DB.open();
+  const [ex,ro,fo,wo,me,kv]=await Promise.all(STORES.map(s=>DB.all(s)));
+  const lib=buildLibrary();
+  const stored=new Map(ex.map(e=>[e.id,e]));
+  // biblioteca base + modificacions guardades + personalitzats
+  lib.forEach(e=>{const s=stored.get(e.id);S.ex.set(e.id,s?{...e,...s,custom:false}:e)});
+  ex.forEach(e=>{if(!S.ex.has(e.id))S.ex.set(e.id,e)});
+  S.routines=ro.sort((a,b)=>(a.order??0)-(b.order??0));
+  S.folders=fo.sort((a,b)=>(a.order??0)-(b.order??0));
+  S.workouts=wo.sort((a,b)=>b.start-a.start);
+  S.measures=me.sort((a,b)=>b.date-a.date);
+  const st=kv.find(k=>k.id==='settings');if(st)S.settings={...DEF_SETTINGS,...st};
+  const act=kv.find(k=>k.id==='active');if(act&&act.w)S.active=act.w;
+  invalidate();
+}
+const saveSettings=()=>DB.put('kv',S.settings);
+const saveActive=()=>DB.put('kv',{id:'active',w:S.active});
+let _saveT=null;
+function saveActiveSoon(){clearTimeout(_saveT);_saveT=setTimeout(saveActive,400)}
+
+/* ===== unitats ===== */
+const LB=2.20462;
+const U=()=>S.settings.unit;
+const toDisp=kg=>kg==null?null:(U()==='lb'?round(kg*LB,1):round(kg,2));
+const fromDisp=v=>v==null?null:(U()==='lb'?v/LB:v);
+const fW=(kg,d=1)=>kg==null?'–':fmtN(toDisp(kg),d)+' '+U();
+const fVol=kg=>{const v=toDisp(kg)||0;return v>=10000?fmtN(v/1000,1)+' t':fmtN(v,0)+' '+U()};
+const fDur=s=>{if(s==null)return'';s=Math.round(s);const h=Math.floor(s/3600),m=Math.floor(s%3600/60),x=s%60;return h?`${h}:${String(m).padStart(2,'0')}:${String(x).padStart(2,'0')}`:`${m}:${String(x).padStart(2,'0')}`};
+const fDurLong=s=>{s=Math.round(s/60);const h=Math.floor(s/60),m=s%60;return h?`${h} h ${m} min`:`${m} min`};
+const parseDur=v=>{if(v==null||v==='')return null;v=String(v).trim();if(v.includes(':')){const p=v.split(':').map(x=>parseInt(x)||0);return p.length===3?p[0]*3600+p[1]*60+p[2]:p[0]*60+p[1]}const n=num(v);return n==null?null:Math.round(n)};
+const fDist=m=>m==null?'–':(m>=1000?fmtN(m/1000,2)+' km':fmtN(m,0)+' m');
+
+/* ===== dates ===== */
+const MES=['gener','febrer','març','abril','maig','juny','juliol','agost','setembre','octubre','novembre','desembre'];
+const MESC=['gen','febr','març','abr','maig','juny','jul','ag','set','oct','nov','des'];
+const DIES=['diumenge','dilluns','dimarts','dimecres','dijous','divendres','dissabte'];
+const deMes=m=>(/^[aeiou]/.test(MES[m])?"d'":'de ')+MES[m];
+const cap=s=>s.charAt(0).toUpperCase()+s.slice(1);
+const fDate=t=>{const d=new Date(t);return cap(`${DIES[d.getDay()]} ${d.getDate()} ${deMes(d.getMonth())}${d.getFullYear()!==new Date().getFullYear()?' '+d.getFullYear():''}`)};
+const fDateS=t=>{const d=new Date(t);return `${d.getDate()} ${MESC[d.getMonth()]}${d.getFullYear()!==new Date().getFullYear()?' '+String(d.getFullYear()).slice(2):''}`};
+const fTime=t=>new Date(t).toLocaleTimeString('ca-ES',{hour:'2-digit',minute:'2-digit'});
+const weekStart=t=>{const d=new Date(t);d.setHours(0,0,0,0);const w=(d.getDay()+6)%7;return d.getTime()-w*DAY};
+const dayKey=t=>{const d=new Date(t);return d.getFullYear()*10000+(d.getMonth()+1)*100+d.getDate()};
+const relDay=t=>{const a=new Date();a.setHours(0,0,0,0);const b=new Date(t);b.setHours(0,0,0,0);const n=Math.round((a-b)/DAY);return n===0?'avui':n===1?'ahir':n<7?`fa ${n} dies`:fDateS(t)};
+
+/* ===== exercicis ===== */
+const exOf=id=>S.ex.get(id)||{id,name:'Exercici eliminat',muscle:'other',equip:'other',type:'wr',sec:[]};
+const usesW=t=>['wr','wbw','abw','wd','wt'].includes(t);
+const usesR=t=>['wr','bw','wbw','abw'].includes(t);
+const usesT=t=>['dur','dist','wt'].includes(t);
+const usesD=t=>['dist','wd'].includes(t);
+const initials=n=>{const w=n.replace(/\(.*?\)/g,'').split(/\s+/).filter(x=>x.length>2||/^[A-Z]/.test(x));return ((w[0]||n)[0]+(w[1]?w[1][0]:'')).toUpperCase()};
+const avatar=e=>`<div class="av" style="background:${MUSCLE_COL[e.muscle]||'#64748b'}">${esc(initials(e.name))}</div>`;
+
+/* ===== càlculs ===== */
+const e1rm=(w,r)=>(!w||!r)?0:r===1?w:w*(1+r/30);
+const isWork=s=>s.done!==false&&s.type!=='w';
+function setVol(s,t){if(!['wr','wbw'].includes(t))return 0;return (s.w||0)*(s.r||0)}
+function wkStats(w){
+  let vol=0,sets=0,reps=0;
+  w.exercises.forEach(x=>{const t=exOf(x.exId).type;x.sets.forEach(s=>{if(s.done===false)return;sets++;reps+=s.r||0;if(s.type!=='w')vol+=setVol(s,t)})});
+  return {vol,sets,reps,dur:w.end&&w.start?(w.end-w.start)/1000:0};
+}
+function fmtSet(s,t){
+  const p=[];
+  if(t==='wr')p.push(`${fmtN(toDisp(s.w||0),2)} ${U()} × ${s.r??0}`);
+  else if(t==='bw')p.push(`${s.r??0} reps`);
+  else if(t==='wbw')p.push(s.w?`+${fmtN(toDisp(s.w),2)} ${U()} × ${s.r??0}`:`${s.r??0} reps`);
+  else if(t==='abw')p.push(s.w?`−${fmtN(toDisp(s.w),2)} ${U()} × ${s.r??0}`:`${s.r??0} reps`);
+  else if(t==='dur')p.push(fDur(s.t||0));
+  else if(t==='dist')p.push([s.d!=null?fDist(s.d):'',s.t?fDur(s.t):''].filter(Boolean).join(' · '));
+  else if(t==='wd')p.push(`${fmtN(toDisp(s.w||0),2)} ${U()} · ${fDist(s.d)}`);
+  else if(t==='wt')p.push(`${fmtN(toDisp(s.w||0),2)} ${U()} · ${fDur(s.t||0)}`);
+  if(s.rpe)p.push(`@${s.rpe}`);
+  return p.join(' ');
+}
+/* índex d'historial per exercici (lazy) */
+let _hist=null;
+function invalidate(){_hist=null}
+function hist(){
+  if(_hist)return _hist;
+  _hist=new Map();
+  for(let i=S.workouts.length-1;i>=0;i--){const w=S.workouts[i];
+    w.exercises.forEach(x=>{if(!_hist.has(x.exId))_hist.set(x.exId,[]);_hist.get(x.exId).push({w,x})})}
+  _hist.forEach(a=>a.reverse()); // més recent primer
+  return _hist;
+}
+function exHistory(id){return hist().get(id)||[]}
+function lastSets(id,excludeWid){const h=exHistory(id).find(e=>e.w.id!==excludeWid);return h?h.x.sets:null}
+/* rècords d'un exercici; before=timestamp (exclusiu) per detectar PR durant l'entrenament */
+function records(id,before=Infinity,excludeWid=null){
+  const t=exOf(id).type;const R={w:null,e1:null,vol:null,r:null,t:null,d:null,sessVol:null,reps:{}};
+  exHistory(id).forEach(({w,x})=>{if(w.start>=before||w.id===excludeWid)return;let sv=0;
+    x.sets.forEach(s=>{if(!isWork(s))return;
+      const vol=setVol(s,t);sv+=vol;
+      if(usesW(t)&&s.w!=null&&(t!=='abw')&&(!R.w||s.w>R.w.v))R.w={v:s.w,r:s.r,at:w.start,wid:w.id};
+      if(t==='abw'&&s.r&&s.w!=null&&(!R.w||s.w<R.w.v))R.w={v:s.w,r:s.r,at:w.start,wid:w.id};
+      if(['wr','wbw'].includes(t)&&s.w&&s.r&&s.r<=15){const e=e1rm(s.w,s.r);if(!R.e1||e>R.e1.v)R.e1={v:e,w:s.w,r:s.r,at:w.start,wid:w.id}}
+      if(vol&&(!R.vol||vol>R.vol.v))R.vol={v:vol,w:s.w,r:s.r,at:w.start,wid:w.id};
+      if(s.r&&(!R.r||s.r>R.r.v))R.r={v:s.r,w:s.w,at:w.start,wid:w.id};
+      if(s.t&&(!R.t||s.t>R.t.v))R.t={v:s.t,at:w.start,wid:w.id};
+      if(s.d&&(!R.d||s.d>R.d.v))R.d={v:s.d,t:s.t,at:w.start,wid:w.id};
+      if(usesW(t)&&t!=='abw'&&s.r&&s.w!=null){const k=Math.min(s.r,20);if(!R.reps[k]||s.w>R.reps[k].w)R.reps[k]={w:s.w,at:w.start}}
+    });
+    if(sv&&(!R.sessVol||sv>R.sessVol.v))R.sessVol={v:sv,at:w.start,wid:w.id};
+  });
+  return R;
+}
+/* comprova si una sèrie bat algun rècord; retorna llista de tipus */
+function setPRs(s,t,R){
+  if(!isWork(s))return[];const out=[];
+  if(['wr','wbw'].includes(t)){
+    if(s.w&&s.r&&R.w&&s.w>R.w.v)out.push('pes');
+    if(s.w&&s.r&&s.r<=15&&R.e1&&e1rm(s.w,s.r)>R.e1.v+0.01)out.push('1RM');
+    const v=setVol(s,t);if(v&&R.vol&&v>R.vol.v)out.push('volum');
+  }else if(['bw','abw'].includes(t)){if(s.r&&R.r&&s.r>R.r.v)out.push('reps')}
+  else if(t==='dur'){if(s.t&&R.t&&s.t>R.t.v)out.push('temps')}
+  else if(t==='dist'){if(s.d&&R.d&&s.d>R.d.v)out.push('distància')}
+  return out;
+}
+/* músculs treballats (sèries efectives, secundaris compten 0.5) */
+function muscleSets(from,to=Infinity){
+  const m={};
+  S.workouts.forEach(w=>{if(w.start<from||w.start>=to)return;
+    w.exercises.forEach(x=>{const e=exOf(x.exId);const n=x.sets.filter(isWork).length;if(!n)return;
+      m[e.muscle]=(m[e.muscle]||0)+n;(e.sec||[]).forEach(s=>m[s]=(m[s]||0)+n*.5)})});
+  return m;
+}

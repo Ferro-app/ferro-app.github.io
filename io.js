@@ -1,0 +1,169 @@
+'use strict';
+/* ===== fitxers ===== */
+function pickFile(accept){return new Promise(res=>{const i=document.createElement('input');i.type='file';i.accept=accept;i.onchange=()=>res(i.files[0]||null);i.click()})}
+async function saveFile(name,text,type){
+  const blob=new Blob([text],{type});
+  const f=new File([blob],name,{type});
+  if(navigator.canShare&&navigator.canShare({files:[f]})&&/Android|iPhone|iPad/i.test(navigator.userAgent)){
+    const v=await menuSheet('On la vols desar?',[{label:'Descarrega al mòbil',icon:'download',v:'dl'},{label:'Comparteix (Drive, correu, WhatsApp…)',icon:'share',v:'sh'}]);
+    if(!v)return false;
+    if(v==='sh'){try{await navigator.share({files:[f],title:name});return true}catch(e){return false}}
+  }
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1500);return true;
+}
+const stamp=()=>{const d=new Date();return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`};
+
+/* ===== còpia de seguretat JSON ===== */
+async function exportJSON(){
+  const data={app:'ferro',version:1,exported:Date.now(),settings:S.settings,
+    exercises:[...S.ex.values()].filter(e=>e.custom||e.notes||e.edited),routines:S.routines,folders:S.folders,workouts:S.workouts,measures:S.measures};
+  const ok=await saveFile(`ferro-copia-${stamp()}.json`,JSON.stringify(data),'application/json');
+  if(ok){S.settings.lastBackup=Date.now();await saveSettings();toast('Còpia desada ✓');render(true)}
+}
+async function importJSON(file){
+  file=file||await pickFile('.json,application/json');if(!file)return;
+  let d;try{d=JSON.parse(await file.text())}catch(e){toast('El fitxer no és vàlid');return}
+  if(d.app!=='ferro'){toast('No és una còpia de Ferro');return}
+  const v=await menuSheet(`Còpia del ${fDateS(d.exported||Date.now())} · ${d.workouts?.length||0} entrenaments`,[
+    {label:'Combina amb les dades actuals',icon:'copy',v:'merge'},{label:'Substitueix-ho tot',icon:'trash',v:'replace',bad:true}]);
+  if(!v)return;
+  if(v==='replace'){if(!await confirmSheet('Substituir-ho tot?','S\'esborraran les dades actuals i es posaran les de la còpia.','Substitueix',true))return;
+    for(const s of ['ex','routines','folders','workouts','measures'])await DB.clear(s)}
+  await DB.putMany('ex',d.exercises||[]);await DB.putMany('routines',d.routines||[]);await DB.putMany('folders',d.folders||[]);
+  await DB.putMany('workouts',d.workouts||[]);await DB.putMany('measures',d.measures||[]);
+  if(v==='replace'&&d.settings){S.settings={...DEF_SETTINGS,...d.settings,id:'settings'};await saveSettings()}
+  S.ex=new Map();await loadAll();_prCache.clear();applyTheme();render();toast(`Importat ✓ ${d.routines?.length||0} rutines · ${d.workouts?.length||0} entrenaments`);
+}
+
+/* ===== CSV ===== */
+function parseCSV(text){
+  const rows=[];let row=[],f='',q=false;
+  for(let i=0;i<text.length;i++){const c=text[i];
+    if(q){if(c==='"'){if(text[i+1]==='"'){f+='"';i++}else q=false}else f+=c}
+    else if(c==='"')q=true;else if(c===','){row.push(f);f=''}else if(c==='\n'){row.push(f);rows.push(row);row=[];f=''}else if(c!=='\r')f+=c}
+  if(f!==''||row.length){row.push(f);rows.push(row)}
+  return rows.filter(r=>r.length>1||r[0]);
+}
+const MON={jan:0,feb:1,mar:2,apr:3,may:4,jun:5,jul:6,aug:7,sep:8,oct:9,nov:10,dec:11,gen:0,febr:1,'març':2,abr:3,maig:4,juny:5,jul:6,ag:7,set:8,oct:9,nov:10,des:11,ene:0,abr_:3,ago:7,dic:11};
+function parseHevyDate(s){
+  if(!s)return null;s=s.trim();
+  if(/^\d{4}-\d{2}-\d{2}/.test(s)){const t=Date.parse(s.replace(' ','T'));return isNaN(t)?null:t}
+  // "15 Mar 2024, 18:30" o "Mar 15, 2024, 6:30 PM"
+  let m=s.match(/^(\d{1,2})\s+([A-Za-zçà\.]+)\s+(\d{4}),?\s+(\d{1,2}):(\d{2})\s*(AM|PM)?/i);
+  if(m){let h=+m[4];if(m[6]){if(/pm/i.test(m[6])&&h<12)h+=12;if(/am/i.test(m[6])&&h===12)h=0}const mo=MON[m[2].toLowerCase().replace('.','').slice(0,4)]??MON[m[2].toLowerCase().slice(0,3)];if(mo==null)return null;return new Date(+m[3],mo,+m[1],h,+m[5]).getTime()}
+  m=s.match(/^([A-Za-z]+)\s+(\d{1,2}),?\s+(\d{4}),?\s+(\d{1,2}):(\d{2})\s*(AM|PM)?/i);
+  if(m){let h=+m[4];if(m[6]){if(/pm/i.test(m[6])&&h<12)h+=12;if(/am/i.test(m[6])&&h===12)h=0}const mo=MON[m[1].toLowerCase().slice(0,3)];if(mo==null)return null;return new Date(+m[3],mo,+m[2],h,+m[5]).getTime()}
+  const t=Date.parse(s);return isNaN(t)?null:t;
+}
+function findExByName(name){
+  const n=norm(name);
+  for(const e of S.ex.values()){if(norm(e.en)===n||norm(e.name)===n)return e}
+  return null;
+}
+async function importHevy(){
+  const info=openSheet({title:'Importa de Hevy',body:`<p class="muted" style="margin-top:0">Així portes tot el teu historial de Hevy a Ferro:</p>
+    <ol class="small" style="padding-left:20px;line-height:1.7"><li>A Hevy, ves a <b>Perfil → ⚙️ Configuració → Exporta i importa dades</b>.</li><li>Toca <b>Exporta entrenaments</b> i desa el fitxer <b>.csv</b>.</li><li>Torna aquí i tria aquest fitxer.</li></ol>
+    <p class="small dim">Els exercicis es reconeixen pel nom. Els que no trobi es creen com a exercicis personalitzats. Si importes el mateix fitxer dues vegades, no es dupliquen.</p>
+    <button class="btn pri block" id="hgo">${ic('upload')} Tria el fitxer CSV</button>`});
+  info.body.querySelector('#hgo').onclick=async()=>{const f=await pickFile('.csv,text/csv,text/comma-separated-values');if(!f)return;closeSheet(info);await importHevyFile(f)};
+}
+async function importHevyFile(file){
+  const rows=parseCSV(await file.text());if(rows.length<2){toast('Fitxer buit');return}
+  const H=rows[0].map(h=>h.trim().toLowerCase());const col=n=>H.indexOf(n);
+  const ci={title:col('title'),start:col('start_time'),end:col('end_time'),desc:col('description'),ex:col('exercise_title'),ss:col('superset_id'),notes:col('exercise_notes'),si:col('set_index'),type:col('set_type'),kg:col('weight_kg'),lb:col('weight_lbs'),reps:col('reps'),km:col('distance_km'),mi:col('distance_miles'),dur:col('duration_seconds'),rpe:col('rpe')};
+  if(ci.ex<0||ci.start<0){toast('No sembla un CSV de Hevy');return}
+  const byKey=new Map();const newEx=new Map();let nsets=0;
+  for(const r of rows.slice(1)){
+    const start=parseHevyDate(r[ci.start]);const exName=(r[ci.ex]||'').trim();if(!start||!exName)continue;
+    const key=start+'|'+(r[ci.title]||'');
+    if(!byKey.has(key))byKey.set(key,{id:'h_'+start.toString(36)+'_'+norm(r[ci.title]||'').replace(/ /g,'').slice(0,12),name:r[ci.title]||'Entrenament',start,end:parseHevyDate(r[ci.end])||start+3600e3,notes:ci.desc>=0?r[ci.desc]||'':'',routineId:null,exercises:[],_ex:new Map(),src:'hevy'});
+    const w=byKey.get(key);
+    let e=findExByName(exName)||newEx.get(norm(exName));
+    const val=i=>i>=0?num(r[i]):null;
+    let kg=val(ci.kg);if(kg==null&&ci.lb>=0&&val(ci.lb)!=null)kg=val(ci.lb)/LB;
+    let km=val(ci.km);if(km==null&&ci.mi>=0&&val(ci.mi)!=null)km=val(ci.mi)*1.609344;
+    const reps=val(ci.reps),dur=val(ci.dur);
+    if(!e){e={id:'c_'+uid(),name:exName,en:exName,muscle:'other',equip:'other',type:'wr',sec:[],custom:true,_seen:{w:0,r:0,t:0,d:0}};newEx.set(norm(exName),e)}
+    if(e._seen){if(kg)e._seen.w++;if(reps)e._seen.r++;if(dur)e._seen.t++;if(km)e._seen.d++}
+    const exKey=exName+'|'+(ci.ss>=0?r[ci.ss]:'')+'|'+(w.exercises.length&&w._last===exName?'':w.exercises.length);
+    let x=w._last===exName?w.exercises[w.exercises.length-1]:null;
+    if(!x){x={exId:e.id,notes:ci.notes>=0?r[ci.notes]||'':'',ss:ci.ss>=0&&r[ci.ss]!==''?+r[ci.ss]:null,sets:[]};w.exercises.push(x);w._last=exName}
+    const tp=(r[ci.type]||'normal').toLowerCase();
+    const s={type:tp.startsWith('warm')?'w':tp.startsWith('fail')?'f':tp.startsWith('drop')?'d':'n'};
+    if(kg!=null)s.w=round(kg,3);if(reps!=null)s.r=reps;if(dur!=null&&dur>0)s.t=dur;if(km!=null&&km>0)s.d=Math.round(km*1000);
+    const rp=val(ci.rpe);if(rp)s.rpe=rp;
+    x.sets.push(s);nsets++;
+  }
+  // tipus dels exercicis nous segons les dades
+  newEx.forEach(e=>{const z=e._seen;delete e._seen;
+    e.type=z.d?(z.w?'wd':'dist'):z.t&&!z.r?(z.w?'wt':'dur'):z.w?'wr':'bw';
+    const n=norm(e.name);
+    const guess=[['chest','bench|chest|fly|push up|pec'],['lats','pull|lat|chin'],['upper','row|face'],['shoulders','shoulder|lateral|overhead|press'],['biceps','curl'],['triceps','tricep|skull|dip'],['quads','squat|leg press|lunge|extension|step'],['hams','deadlift|leg curl|hamstring'],['glutes','glute|hip thrust|bridge'],['calves','calf'],['abs','crunch|plank|ab |abs|core|sit up|leg raise'],['cardio','run|bike|cycl|row(ing)? machine|walk|swim|elliptical|rope']];
+    for(const [m,re] of guess)if(new RegExp(re).test(n)){e.muscle=m;break}});
+  const W=[...byKey.values()].map(w=>{delete w._ex;delete w._last;return w});
+  const existing=new Set(S.workouts.map(w=>w.id));const existingStarts=new Set(S.workouts.map(w=>Math.round(w.start/60000)));
+  const fresh=W.filter(w=>!existing.has(w.id)&&!existingStarts.has(Math.round(w.start/60000)));
+  const v=await confirmSheet('Importar de Hevy',`He trobat <b>${W.length}</b> entrenaments (${nsets} sèries)${W.length?`, del ${fDateS(Math.min(...W.map(w=>w.start)))} al ${fDateS(Math.max(...W.map(w=>w.start)))}`:''}.<br><br><b>${fresh.length}</b> són nous${W.length-fresh.length?` (${W.length-fresh.length} ja hi eren)`:''}.${newEx.size?` ${newEx.size===1?'Es crearà <b>1</b> exercici personalitzat':'Es crearan <b>'+newEx.size+'</b> exercicis personalitzats'} que no he reconegut.`:''}`,`Importa ${fresh.length} entrenaments`);
+  if(!v||!fresh.length)return;
+  const usedNew=[...newEx.values()].filter(e=>fresh.some(w=>w.exercises.some(x=>x.exId===e.id)));
+  usedNew.forEach(e=>S.ex.set(e.id,e));await DB.putMany('ex',usedNew);
+  await DB.putMany('workouts',fresh);S.workouts.push(...fresh);S.workouts.sort((a,b)=>b.start-a.start);invalidate();_prCache.clear();
+  render();toast(`✓ ${fresh.length} entrenaments importats`);confetti();
+  if(usedNew.length)setTimeout(()=>toast(`${usedNew.length===1?'1 exercici nou':usedNew.length+' exercicis nous'}: revisa'n el múscul a Exercicis`),2600);
+}
+async function exportCSV(){
+  const q=v=>{v=v==null?'':String(v);return /[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v};
+  const lines=[['entrenament','data','durada_min','exercici','exercici_en','serie','tipus','pes_kg','reps','temps_s','distancia_m','rpe','notes'].join(',')];
+  S.workouts.slice().reverse().forEach(w=>w.exercises.forEach(x=>{const e=exOf(x.exId);x.sets.forEach((s,i)=>lines.push([w.name,new Date(w.start).toISOString(),Math.round((w.end-w.start)/60000),e.name,e.en||'',i+1,s.type||'n',s.w,s.r,s.t,s.d,s.rpe,x.notes].map(q).join(',')))}));
+  await saveFile(`ferro-entrenaments-${stamp()}.csv`,'﻿'+lines.join('\n'),'text/csv');
+}
+
+/* ===== mesures ===== */
+function measureForm(m){
+  const isNew=!m;m=m?{...m}:{id:'m_'+uid(),date:Date.now()};
+  const last=S.measures[0]||{};
+  const dt=t=>{const d=new Date(t);d.setMinutes(d.getMinutes()-d.getTimezoneOffset());return d.toISOString().slice(0,10)};
+  const L=openSheet({title:isNew?'Noves mesures':'Edita les mesures',body:`<div class="field"><label>Data</label><input class="inp" type="date" id="md" value="${dt(m.date)}"></div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:0 10px">${MEASURE_FIELDS.map(([k,l,u])=>`<div class="field"><label>${l} (${u==='kg'?U():u})</label><input class="inp" data-k="${k}" inputmode="decimal" value="${m[k]!=null?fmtN(u==='kg'?toDisp(m[k]):m[k],1):''}" placeholder="${last[k]!=null?fmtN(u==='kg'?toDisp(last[k]):last[k],1):''}"></div>`).join('')}</div>
+    <button class="btn pri block" id="mok">Desa</button>${isNew?'':`<button class="btn bad block" id="mdel" style="margin-top:10px">Elimina</button>`}`});
+  const B=L.body;
+  B.querySelector('#mok').onclick=async()=>{m.date=new Date(B.querySelector('#md').value+'T12:00').getTime()||Date.now();
+    $$('[data-k]',B).forEach(i=>{const k=i.dataset.k,v=num(i.value);const f=MEASURE_FIELDS.find(x=>x[0]===k);m[k]=v==null?null:f[2]==='kg'?fromDisp(v):v});
+    if(!MEASURE_FIELDS.some(f=>m[f[0]]!=null)){toast('Omple almenys una mesura');return}
+    const i=S.measures.findIndex(x=>x.id===m.id);if(i>=0)S.measures[i]=m;else S.measures.push(m);S.measures.sort((a,b)=>b.date-a.date);
+    await DB.put('measures',m);closeSheet(L);render(true);toast('Mesures desades')};
+  const d=B.querySelector('#mdel');if(d)d.onclick=async()=>{S.measures=S.measures.filter(x=>x.id!==m.id);await DB.del('measures',m.id);closeSheet(L);render(true)};
+}
+
+/* ===== configuració ===== */
+function settingsSheet(){
+  const s=S.settings;
+  const sw=(k,l,sub='')=>`<div class="li"><div class="grow"><b>${l}</b>${sub?`<div class="small muted">${sub}</div>`:''}</div><label class="switch"><input type="checkbox" data-sw="${k}" ${s[k]?'checked':''}><span></span></label></div>`;
+  const L=openSheet({title:'Configuració',full:true,body:`
+    <div class="field"><label>El teu nom</label><input class="inp" id="sn" value="${esc(s.name||'')}" placeholder="Per saludar-te"></div>
+    <div class="field"><label>Unitats de pes</label><div class="seg" id="su"><button data-u="kg" class="${s.unit==='kg'?'on':''}">Quilos (kg)</button><button data-u="lb" class="${s.unit==='lb'?'on':''}">Lliures (lb)</button></div></div>
+    <div class="field"><label>Tema</label><div class="seg" id="sth"><button data-t="dark" class="${s.theme==='dark'?'on':''}">Fosc</button><button data-t="light" class="${s.theme==='light'?'on':''}">Clar</button><button data-t="auto" class="${s.theme==='auto'?'on':''}">Automàtic</button></div></div>
+    <div class="row"><div class="field grow"><label>Objectiu setmanal</label><select class="inp" id="sg">${[1,2,3,4,5,6,7].map(n=>`<option ${n===s.weekGoal?'selected':''}>${n}</option>`).join('')}</select></div>
+    <div class="field grow"><label>Descans per defecte</label><select class="inp" id="sr">${[0,30,45,60,75,90,120,150,180,240].map(n=>`<option value="${n}" ${n===s.rest?'selected':''}>${n?fDur(n):'Cap'}</option>`).join('')}</select></div></div>
+    <div class="row"><div class="field grow"><label>Barra (${U()})</label><input class="inp" id="sb" inputmode="decimal" value="${fmtN(toDisp(s.bar),1)}"></div><div class="field grow"><label>Alçada (cm)</label><input class="inp" id="sh" inputmode="numeric" value="${s.heightCm||''}" placeholder="Per a l'IMC"></div></div>
+    <div class="card list" style="padding:0 12px">${sw('sound','So en acabar el descans')}${sw('vibrate','Vibració')}${sw('wake','Pantalla sempre encesa','Mentre entrenes')}${sw('notify','Notificació de descans','Avisa encara que el mòbil estigui bloquejat')}${sw('rpe','Columna RPE','Esforç percebut (1-10)')}</div>
+    <div class="sec"><h2>Perill</h2></div>
+    <button class="btn bad block" id="swipe">${ic('trash')} Esborra totes les dades</button>
+    <p class="tiny dim center" style="margin-top:16px">Ferro v1.0</p>`,onClose:()=>render(true)});
+  const B=L.body;const save=()=>saveSettings();
+  B.querySelector('#sn').onchange=e=>{s.name=e.target.value.trim();save()};
+  B.querySelector('#su').onclick=e=>{const b=e.target.closest('[data-u]');if(!b)return;s.unit=b.dataset.u;$$('#su button',B).forEach(z=>z.classList.toggle('on',z===b));B.querySelector('#sb').value=fmtN(toDisp(s.bar),1);save()};
+  B.querySelector('#sth').onclick=e=>{const b=e.target.closest('[data-t]');if(!b)return;s.theme=b.dataset.t;$$('#sth button',B).forEach(z=>z.classList.toggle('on',z===b));applyTheme();save()};
+  B.querySelector('#sg').onchange=e=>{s.weekGoal=+e.target.value;save()};
+  B.querySelector('#sr').onchange=e=>{s.rest=+e.target.value;save()};
+  B.querySelector('#sb').onchange=e=>{const v=num(e.target.value);if(v!=null){s.bar=fromDisp(v);save()}};
+  B.querySelector('#sh').onchange=e=>{s.heightCm=num(e.target.value);save()};
+  $$('[data-sw]',B).forEach(i=>i.onchange=async()=>{s[i.dataset.sw]=i.checked;
+    if(i.dataset.sw==='notify'&&i.checked&&'Notification' in window){const p=await Notification.requestPermission();if(p!=='granted'){i.checked=false;s.notify=false;toast('Cal donar permís de notificacions')}}
+    save()});
+  B.querySelector('#swipe').onclick=async()=>{if(!await confirmSheet('Esborrar-ho tot?','S\'esborraran tots els entrenaments, rutines i mesures d\'aquest mòbil. Fes abans una còpia de seguretat!','Esborra-ho tot',true))return;
+    if(!await confirmSheet('N\'estàs segur del tot?','Aquesta acció no es pot desfer.','Sí, esborra-ho',true))return;
+    for(const st of STORES)await DB.clear(st);location.reload()};
+}
+function applyTheme(){const t=S.settings.theme;const light=t==='light'||(t==='auto'&&matchMedia('(prefers-color-scheme: light)').matches);
+  document.documentElement.classList.toggle('light',light);const m=$('meta[name=theme-color]');if(m)m.content=light?'#f3f4f7':'#0e0f12'}

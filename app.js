@@ -1,0 +1,108 @@
+'use strict';
+/* ===== accions (delegació de clics) ===== */
+const ACT={
+  tab:el=>goTab(el.dataset.t),
+  back:()=>{history.back()},
+  settings:()=>settingsSheet(),
+  homeMetric:el=>{S.ui.homeMetric=el.dataset.k;render(true)},
+  calNav:el=>{const d=new Date(S.ui.calRef||Date.now());d.setDate(1);d.setMonth(d.getMonth()+ +el.dataset.d);S.ui.calRef=d.getTime();render(true)},
+  calDay:el=>{const k=+el.dataset.k;const ws=S.workouts.filter(w=>dayKey(w.start)===k);if(ws.length===1)pushView({v:'workout',id:ws[0].id});else menuSheet('Entrenaments del dia',ws.map(w=>({label:esc(w.name),icon:'dumb',v:w.id}))).then(id=>id&&pushView({v:'workout',id}))},
+  startEmpty:()=>startWorkout(null),
+  startRoutine:el=>{const r=S.routines.find(x=>x.id===el.dataset.id);if(r)startWorkout({kind:'routine',r})},
+  repeatWorkout:el=>{const w=S.workouts.find(x=>x.id===el.dataset.id);if(w)startWorkout({kind:'workout',w})},
+  openWorkout:el=>pushView({v:'workout',id:el.dataset.id}),
+  openEx:el=>pushView({v:'exercise',id:el.dataset.id}),
+  moreHist:()=>{S.ui.histLim=(S.ui.histLim||30)+50;render(true)},
+  exTab:el=>{const t=S.ui.stack[S.ui.stack.length-1];t.tab=el.dataset.k;render()},
+  exMetric:el=>{const t=S.ui.stack[S.ui.stack.length-1];t.metric=el.dataset.k;render(true)},
+  exRange:el=>{const t=S.ui.stack[S.ui.stack.length-1];t.range=el.dataset.k;render(true)},
+  exMuscle:el=>{S.ui.exm=el.dataset.k;$$('#exm .chip').forEach(c=>c.classList.toggle('on',c===el));fillExList()},
+  exEquip:el=>{S.ui.exe=el.dataset.k;$$('#exe .chip').forEach(c=>c.classList.toggle('on',c===el));fillExList()},
+  newExercise:async()=>{const e=await exerciseForm(null,S.ui.tab==='exercises'?S.ui.exq||'':'');if(e){S.ui.exq='';render()}},
+  editExercise:async el=>{const e=S.ex.get(el.dataset.id);if(!e)return;const n=await exerciseForm(e);if(n){n.edited=true;await DB.put('ex',n);render(true)}},
+  deleteExercise:async el=>{const id=el.dataset.id;const n=exHistory(id).length;
+    if(!await confirmSheet('Eliminar l\'exercici?',n?`Apareix en ${n} entrenaments. L'historial es mantindrà però l'exercici sortirà com a "eliminat".`:'No l\'has fet servir mai.','Elimina',true))return;
+    S.ex.delete(id);await DB.del('ex',id);popView();toast('Exercici eliminat')},
+  musclePer:el=>{S.ui.musclePer=+el.dataset.k;render(true)},
+  mField:el=>{S.ui.mField=el.dataset.k;render(true)},
+  addMeasure:()=>measureForm(null),
+  editMeasure:el=>measureForm(S.measures.find(m=>m.id===el.dataset.id)),
+  measures:()=>pushView({v:'measures'}),
+  calc1rm:()=>calc1rm(),
+  plateCalc:()=>plateCalc(0),
+  importHevy:()=>importHevy(),
+  exportJSON:()=>exportJSON(),
+  importJSON:()=>importJSON(),
+  exportCSV:()=>exportCSV(),
+  /* rutines */
+  newRoutine:()=>openRoutineEditor(null),
+  editRoutine:el=>openRoutineEditor(S.routines.find(r=>r.id===el.dataset.id)),
+  newFolder:async()=>{const n=await promptSheet('Nova carpeta','','Ex: Bloc d\'hivern','Crea');if(!n)return;const f={id:'f_'+uid(),name:n,order:S.folders.length};S.folders.push(f);await DB.put('folders',f);render(true)},
+  toggleFolder:(el,ev)=>{if(ev.target.closest('[data-a="folderMenu"]'))return;S.ui.closedF=S.ui.closedF||{};S.ui.closedF[el.dataset.id]=!S.ui.closedF[el.dataset.id];render(true)},
+  folderMenu:async el=>{const f=S.folders.find(x=>x.id===el.dataset.id);const i=S.folders.indexOf(f);
+    const v=await menuSheet(esc(f.name),[{label:'Canvia el nom',icon:'edit',v:'ren'},i>0?{label:'Mou amunt',icon:'up',v:'up'}:null,i<S.folders.length-1?{label:'Mou avall',icon:'down',v:'down'}:null,{label:'Elimina la carpeta',icon:'trash',v:'del',bad:true}]);
+    if(v==='ren'){const n=await promptSheet('Nom de la carpeta',f.name);if(n){f.name=n;await DB.put('folders',f)}}
+    else if(v==='up'||v==='down'){S.folders.splice(i,1);S.folders.splice(v==='up'?i-1:i+1,0,f);S.folders.forEach((x,k)=>x.order=k);await DB.putMany('folders',S.folders)}
+    else if(v==='del'){if(!await confirmSheet('Eliminar la carpeta?','Les rutines de dins no s\'esborren: passen a "Sense carpeta".','Elimina',true))return;
+      S.routines.filter(r=>r.folderId===f.id).forEach(r=>{r.folderId=null;DB.put('routines',r)});S.folders=S.folders.filter(x=>x!==f);await DB.del('folders',f.id)}
+    render(true)},
+  routineMenu:async el=>{const r=S.routines.find(x=>x.id===el.dataset.id);
+    const v=await menuSheet(esc(r.name),[{label:'Comença',icon:'play',v:'go'},{label:'Edita',icon:'edit',v:'edit'},{label:'Duplica',icon:'copy',v:'dup'},S.folders.length?{label:'Mou a una carpeta',icon:'folder',v:'move'}:null,
+      {label:'Mou amunt',icon:'up',v:'up'},{label:'Mou avall',icon:'down',v:'down'},{label:'Comparteix (fitxer)',icon:'share',v:'share'},{label:'Elimina',icon:'trash',v:'del',bad:true}]);
+    if(v==='go')startWorkout({kind:'routine',r});
+    else if(v==='edit')openRoutineEditor(r);
+    else if(v==='dup'){const c={...clone(r),id:'r_'+uid(),name:r.name+' (còpia)'};S.routines.splice(S.routines.indexOf(r)+1,0,c);S.routines.forEach((x,k)=>x.order=k);await DB.putMany('routines',S.routines)}
+    else if(v==='move'){const f=await menuSheet('Mou a…',[{label:'Sense carpeta',icon:'folder',v:'_'},...S.folders.map(f=>({label:esc(f.name),icon:'folder',v:f.id}))]);if(f){r.folderId=f==='_'?null:f;await DB.put('routines',r)}}
+    else if(v==='up'||v==='down'){const same=S.routines.filter(x=>(x.folderId||null)===(r.folderId||null));const k=same.indexOf(r);const o=same[v==='up'?k-1:k+1];if(o){const a=S.routines.indexOf(r),b=S.routines.indexOf(o);S.routines[a]=o;S.routines[b]=r;S.routines.forEach((x,j)=>x.order=j);await DB.putMany('routines',S.routines)}}
+    else if(v==='share'){const ex=[...new Set(r.exercises.map(x=>x.exId))].map(exOf).filter(e=>e.custom);await saveFile(`rutina-${norm(r.name).replace(/ /g,'-')}.json`,JSON.stringify({app:'ferro',version:1,exported:Date.now(),routines:[r],exercises:ex,folders:[],workouts:[],measures:[]}),'application/json')}
+    else if(v==='del'){if(await confirmSheet('Eliminar la rutina?',`"${esc(r.name)}" s'eliminarà. L'historial d'entrenaments es manté.`,'Elimina',true)){S.routines=S.routines.filter(x=>x!==r);await DB.del('routines',r.id)}}
+    render(true)},
+  workoutMenu:async el=>{const w=S.workouts.find(x=>x.id===el.dataset.id);
+    const v=await menuSheet(esc(w.name),[{label:'Edita',icon:'edit',v:'edit'},{label:'Repeteix',icon:'replay',v:'rep'},{label:'Desa com a rutina',icon:'list',v:'rout'},{label:'Comparteix el resum',icon:'share',v:'share'},{label:'Elimina',icon:'trash',v:'del',bad:true}]);
+    if(v==='edit')openWorkoutEditor(w);
+    else if(v==='rep')startWorkout({kind:'workout',w});
+    else if(v==='rout'){const r=routineFromWorkout(w);S.routines.push(r);await DB.put('routines',r);toast('Rutina creada: '+esc(r.name))}
+    else if(v==='share')shareWorkout(w);
+    else if(v==='del'){if(await confirmSheet('Eliminar l\'entrenament?','No es pot desfer.','Elimina',true)){S.workouts=S.workouts.filter(x=>x!==w);invalidate();_prCache.clear();await DB.del('workouts',w.id);history.back();toast('Entrenament eliminat')}}},
+  /* entrenament en directe */
+  wkMin:()=>{history.back()},
+  wkFinish:()=>finishWorkout(),
+  wkDiscard:()=>discardWorkout(),
+  wkAddEx:()=>addExercisesLive(),
+  wkTimer:()=>timerTool(),
+  timerTool:()=>timerTool(),
+  setTimer:el=>setTimer(+el.dataset.xi,+el.dataset.si),
+  wkRename:async()=>{const n=await promptSheet('Nom de l\'entrenament',S.active.name);if(n){S.active.name=n;saveActive();renderWorkout()}},
+  check:el=>checkSet(+el.dataset.xi,+el.dataset.si),
+  usePrev:el=>{const x=S.active.exercises[+el.dataset.xi],si=+el.dataset.si,p=(x._prev||[])[si];if(!p)return;const s=x.sets[si];['w','r','t','d'].forEach(f=>{if(p[f]!=null)s[f]=p[f]});renderWorkoutBody();saveActiveSoon()},
+  restAdj:el=>{restEnd+=(+el.dataset.d)*1000;restTotal=Math.max(1,restTotal+ +el.dataset.d);if(restEnd<=Date.now())restDone();else{scheduleRestNotif();tick()}},
+  restSkip:()=>{restEnd=0;renderRest();renderMini()},
+  mini:()=>openWorkout(),
+  enableNotif:async()=>{const p=await Notification.requestPermission();if(p==='granted'){S.settings.notify=true;saveSettings();toast('Avisos activats ✓ T\'avisaré encara que bloquegis el mòbil')}else toast('Sense permís no puc avisar amb el mòbil bloquejat');renderRest()},
+};
+document.addEventListener('click',async e=>{
+  const tabB=e.target.closest('#tabs [data-tab]');if(tabB){goTab(tabB.dataset.tab);return}
+  if(e.target.closest('#mini')){openWorkout();return}
+  const el=e.target.closest('[data-a]');if(!el)return;
+  // dins de l'entrenament en directe, les accions de l'editor van primer
+  if(el.closest('#wked')){if(await editorAction(el.dataset.a,el,liveCtx()))return}
+  if(el.closest('.sheet')&&el.closest('#red,#wed'))return;
+  const f=ACT[el.dataset.a];if(f){e.preventDefault();f(el,e)}
+});
+
+/* ===== instal·lació ===== */
+let installEvt=null;
+window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();installEvt=e;
+  if(!localStorage.getItem('ferro-noinstall'))setTimeout(()=>{if(!installEvt)return;
+    menuSheet('Instal·la Ferro',[{label:'Afegeix-la a la pantalla d\'inici',icon:'download',v:'y'},{label:'Ara no',icon:'x',v:'n'}]).then(v=>{if(v==='y')installEvt.prompt();else localStorage.setItem('ferro-noinstall','1')})},4000)});
+
+/* ===== inici ===== */
+(async function init(){
+  try{await loadAll()}catch(e){document.body.innerHTML='<p style="padding:30px">No es pot obrir la base de dades: '+esc(e.message)+'</p>';return}
+  applyTheme();matchMedia('(prefers-color-scheme: light)').addEventListener('change',applyTheme);
+  render();
+  if(S.active){S.active.exercises.forEach(x=>{if(!x._prev)x._prev=lastSets(x.exId,S.active.id)});renderMini();startTick()}
+  try{if(navigator.storage&&navigator.storage.persist&&S.workouts.length)navigator.storage.persist()}catch(e){}
+  if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
+  // obrir un fitxer compartit amb ?import (opcional)
+})();
