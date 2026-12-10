@@ -7,13 +7,14 @@ function exAnim(e){
 }
 // fill(m) → color. Cada polígon pot correspondre a més d'un múscul nostre (p. ex. trapezi + esquena alta)
 let _bodyN=0;
-function bodySVG(fill,info){
+function bodySVG(fill,info,d3){
   const base='var(--body2)';
   const col=keys=>{for(const k of keys){const c=fill(k);if(c&&c!==base)return c}return base};
   const fig=(R,tr,lbl)=>`<g transform="${tr}">${R.map(([k,ps])=>{const keys=k?k.split(','):[];const c=keys.length?col(keys):'var(--body)';
     return ps.map(p=>`<polygon points="${p}" fill="${c}"${keys.length?` data-m="${k}"`:''}/>`).join('')}).join('')}</g><text x="${tr.includes('112')?162:50}" y="207" text-anchor="middle" font-size="7" fill="var(--tx3)">${lbl}</text>`;
   const id='bd'+(++_bodyN);
-  return `<div class="bodywrap"${info?` data-info="${esc(JSON.stringify(info))}"`:''}><svg class="body" id="${id}" viewBox="-2 -2 216 214">${fig(BODY_POLY.f,'translate(0 4)','Davant')}${fig(BODY_POLY.b,'translate(112 4) translate(50 0) scale(.89) translate(-50 0)','Darrere')}</svg><div class="bodytip muted small">Toca un múscul per veure'n el nom</div></div>`;
+  const b3=d3?`<div class="b3dwrap" ${d3}${info?` data-info="${esc(JSON.stringify(info))}"`:''}><div class="b3dbtns"><button data-b3d="f">Davant</button><button data-b3d="b">Darrere</button><button data-b3d="up" aria-label="Amunt">▲</button><button data-b3d="dn" aria-label="Avall">▼</button><button data-b3d="r" aria-label="Restableix">↺</button><button onclick="this.closest('.bodywrap').classList.add('flat')">2D</button></div><div class="b3dhint">Arrossega per girar · pessiga per fer zoom</div></div>`:'';
+  return `<div class="bodywrap"${info?` data-info="${esc(JSON.stringify(info))}"`:''}>${b3}<svg class="body" id="${id}" viewBox="-2 -2 216 214">${fig(BODY_POLY.f,'translate(0 4)','Davant')}${fig(BODY_POLY.b,'translate(112 4) translate(50 0) scale(.89) translate(-50 0)','Darrere')}</svg>${d3?`<button class="b3dback" onclick="this.closest('.bodywrap').classList.remove('flat')">Veure en 3D</button>`:''}<div class="bodytip muted small">Toca un múscul per veure'n el nom</div></div>`;
 }
 function bodyTap(poly){
   const svg=poly.closest('svg'),wrap=svg.parentNode,k=poly.dataset.m;
@@ -45,13 +46,13 @@ document.addEventListener('click',ev=>{const svg=ev.target.closest&&ev.target.cl
 function exBody(e){
   const sec=new Set(e.sec||[]);
   const info={};Object.keys(MUSCLES).forEach(m=>info[m]=m===e.muscle?'principal':sec.has(m)?'secundari':'no treballa');
-  return bodySVG(m=>m===e.muscle?'var(--ac)':sec.has(m)?'rgba(255,107,44,.42)':'var(--body2)',info)+
-  `<div class="legend"><span><i style="background:var(--ac)"></i>Principal: <b>${MUSCLES[e.muscle]}</b></span>${sec.size?`<span><i style="background:rgba(255,107,44,.42)"></i>Secundaris: <b>${[...sec].map(s=>MUSCLES[s]).join(', ')}</b></span>`:''}</div>`;
+  return bodySVG(m=>m===e.muscle?'var(--ac)':sec.has(m)?'rgba(255,107,44,.42)':'var(--body2)',info,`data-pri="${e.muscle}" data-sec="${[...sec].join(',')}"`)+
+  `<div class="legend"><span><i style="background:var(--ac)"></i>Principal: <b>${MUSCLES[e.muscle]}</b></span>${sec.size?`<span><i style="background:#f5a070"></i>Secundaris: <b>${[...sec].map(s=>MUSCLES[s]).join(', ')}</b></span>`:''}</div>`;
 }
 function heatBody(map){
   const mx=Math.max(1,...Object.values(map));
   const info={};Object.keys(MUSCLES).forEach(m=>{const v=Math.round((map[m]||0)*10)/10;info[m]=v?`${String(v).replace('.',',')} ${v===1?'sèrie':'sèries'}`:'0 sèries'});
-  return bodySVG(m=>{const v=map[m]||0;if(!v)return'var(--body2)';return `rgba(255,107,44,${(0.22+0.78*v/mx).toFixed(2)})`},info);
+  return bodySVG(m=>{const v=map[m]||0;if(!v)return'var(--body2)';return `rgba(255,107,44,${(0.22+0.78*v/mx).toFixed(2)})`},info,`data-heat="${esc(JSON.stringify(map))}" data-yaw="0"`);
 }
 let _instr=null;
 async function loadInstr(){if(_instr)return _instr;try{_instr=await (await fetch('instr.json')).json()}catch(e){_instr={}}return _instr}

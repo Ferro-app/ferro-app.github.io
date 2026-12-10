@@ -1,5 +1,5 @@
 :root{
-  --body:#3a3f4a;--body2:#2a2e37;
+  --body:#3a3f4a;--body2:#2a2e37;--b3d-muscle:#6e4e4c;--b3d-bone:#8f8a80;
   --bg:#0e0f12;--bg2:#16181d;--card:#1c1f26;--card2:#242832;--line:#2c313c;
   --tx:#eef0f4;--tx2:#a3a9b6;--tx3:#6c7383;
   --ac:#ff6b2c;--ac2:#ff8f5c;--acbg:rgba(255,107,44,.14);
@@ -10,7 +10,7 @@
   color-scheme:dark;
 }
 :root.light{
-  --body:#c9ced8;--body2:#e3e6ec;
+  --body:#c9ced8;--body2:#e3e6ec;--b3d-muscle:#c9a09a;--b3d-bone:#efe9dc;
   --bg:#f3f4f7;--bg2:#ffffff;--card:#ffffff;--card2:#f0f2f6;--line:#e1e4ea;
   --tx:#14161b;--tx2:#5b6272;--tx3:#8d93a1;--acbg:rgba(255,107,44,.12);--sh:0 8px 30px rgba(20,22,27,.12);
   color-scheme:light;
@@ -262,6 +262,13 @@ svg.body{width:100%;max-width:300px;display:block;margin:0 auto;-webkit-tap-high
 svg.body polygon{stroke-linejoin:round;transition:filter .15s}
 svg.body{cursor:pointer;touch-action:manipulation}
 svg.body polygon.sel{stroke:var(--tx);stroke-width:.9;filter:brightness(1.25)}
+.b3dwrap{display:none;position:relative}.b3dwrap.ready{display:block}
+.bodywrap.has3d svg.body{display:none}.bodywrap.has3d.flat svg.body{display:block}.bodywrap.flat .b3dwrap{display:none}
+.b3dback{display:none}.bodywrap.has3d.flat .b3dback{display:block;margin:6px auto 0;background:var(--card2);border:0;color:var(--tx);border-radius:10px;padding:6px 12px;font:inherit;font-size:13px}
+canvas.b3d{width:100%;height:380px;display:block;touch-action:none;background:radial-gradient(ellipse at 50% 40%,var(--card2),transparent 70%);border-radius:12px}
+.b3dbtns{display:flex;gap:6px;justify-content:center;flex-wrap:wrap;margin-top:6px}
+.b3dbtns button{background:var(--card2);border:0;color:var(--tx);border-radius:10px;padding:6px 11px;font:inherit;font-size:13px}
+.b3dhint{position:absolute;top:356px;left:0;right:0;text-align:center;font-size:11px;color:var(--tx3);pointer-events:none}
 .bodytip{text-align:center;margin-top:4px;min-height:18px}
 .legend{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--tx2);margin-top:6px}
 .legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px;vertical-align:-1px}

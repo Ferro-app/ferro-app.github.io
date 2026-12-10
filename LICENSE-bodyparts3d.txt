@@ -1,0 +1,5 @@
+3D anatomy geometry (body3d.bin / body3d.json):
+BodyParts3D, (c) The Database Center for Life Science, licensed under CC Attribution 4.0 International.
+https://dbarchive.biosciencedbc.jp/en/bodyparts3d/lic.html
+Mitsuhashi N. et al. (2009) BodyParts3D: 3D structure database for anatomical concepts. Nucleic Acids Res. 37:D782-5.
+Adapted for Ferro: selected muscles and bones, simplified with meshoptimizer, quantized, axes converted.
