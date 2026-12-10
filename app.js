@@ -124,6 +124,7 @@ window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();installEvt=
   const qa=new URLSearchParams(location.search).get('a');if(qa){history.replaceState(null,'',location.pathname);if(qa==='empty')setTimeout(()=>startWorkout(null),300);else if(qa==='timer')setTimeout(timerTool,300);else if(qa==='routines')goTab('routines')}
   if(S.active){S.active.exercises.forEach(x=>{if(!x._prev)x._prev=lastSets(x.exId,S.active.id)});renderMini();startTick()}
   try{if(navigator.storage&&navigator.storage.persist&&S.workouts.length)navigator.storage.persist()}catch(e){}
-  if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
+  if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>{r.update().catch(()=>{});
+    let had=!!navigator.serviceWorker.controller;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had&&!S.active&&!(typeof G!=='undefined'&&G)){had=false;location.reload()}})}).catch(()=>{});
   // obrir un fitxer compartit amb ?import (opcional)
 })();
