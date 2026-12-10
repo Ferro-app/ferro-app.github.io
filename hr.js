@@ -5,10 +5,18 @@ const HR={dev:null,ch:null,bpm:0,on:false,lastT:0,
   async connect(){
     if(!this.supported()){toast('Aquest navegador no permet Bluetooth. Fes servir Chrome a Android.');return false}
     try{
-      const dev=await navigator.bluetooth.requestDevice({filters:[{services:['heart_rate']}]});
+      if(await this.auto())return true;
+      const nm=S.settings.hrName;let dev;
+      try{dev=await navigator.bluetooth.requestDevice({filters:nm?[{services:['heart_rate'],name:nm},{services:['heart_rate']}]:[{services:['heart_rate']}]})}
+      catch(e){if(e&&e.name==='NotFoundError')throw e;dev=await navigator.bluetooth.requestDevice({filters:[{services:['heart_rate']}]})}
+      if(dev.name&&dev.name!==S.settings.hrName){S.settings.hrName=dev.name;S.settings.hrId=dev.id;saveSettings()}
       this.dev=dev;dev.addEventListener('gattserverdisconnected',()=>this._lost());
       await this._link();toast(`❤ Connectat a ${esc(dev.name||'la banda')}`);return true
     }catch(e){if(e&&e.name!=='NotFoundError')toast('No s\'ha pogut connectar: '+(e.message||e));return false}},
+  // connexió sense tocar res: només si el navegador recorda el dispositiu (getDevices)
+  async auto(){try{if(!navigator.bluetooth||!navigator.bluetooth.getDevices||!S.settings.hrName)return false;
+    const ds=await navigator.bluetooth.getDevices();const dev=ds.find(d=>d.id===S.settings.hrId)||ds.find(d=>d.name===S.settings.hrName);if(!dev)return false;
+    this.dev=dev;if(!dev._ferro){dev._ferro=1;dev.addEventListener('gattserverdisconnected',()=>this._lost())}await this._link();toast(`❤ Connectat a ${esc(dev.name||'la banda')}`);return true}catch(e){return false}},
   async _link(){const srv=await this.dev.gatt.connect();const s=await srv.getPrimaryService('heart_rate');this.ch=await s.getCharacteristic('heart_rate_measurement');
     await this.ch.startNotifications();this.ch.addEventListener('characteristicvaluechanged',e=>this._val(e.target.value));this.on=true;hrPill()},
   _val(v){const f=v.getUint8(0);const bpm=f&1?v.getUint16(1,true):v.getUint8(1);if(!bpm)return;this.bpm=bpm;const now=Date.now();
@@ -33,6 +41,12 @@ function hrCard(w){const h=w.hr;if(!h||!h.s||!h.s.length)return'';
   <svg viewBox="0 0 ${W} ${H}" style="width:100%;height:90px;margin:8px 0" preserveAspectRatio="none"><polyline points="${P}" fill="none" stroke="#ef4444" stroke-width="2" vector-effect="non-scaling-stroke"/></svg>
   ${z.map((n,i)=>`<div class="row small" style="gap:8px;margin:3px 0"><span style="width:84px" class="muted">${zn[i]}</span><div class="grow"><div style="height:8px;border-radius:4px;background:${zc[i]};width:${Math.round(n/tot*100)}%"></div></div><span style="width:36px;text-align:right">${Math.round(n/tot*100)}%</span></div>`).join('')}
   <div class="small dim" style="margin-top:6px">Zones calculades amb una freqüència màxima de ${S.settings.hrMax||190} (la pots canviar a Configuració).</div></div>`}
-function hrPill(){let p=document.getElementById('hrPill');if(!HR.on){p&&p.remove();return}
+// en començar un entrenament o activitat: connecta sol si es pot; si no, deixa un botó d'un sol toc
+async function hrAutoStart(){if(!S.settings.hrAuto||HR.on||!HR.supported())return;if(await HR.auto())return;HR.offer=true;hrPill()}
+function hrPill(){let p=document.getElementById('hrPill');
+  if(!HR.on&&HR.offer&&(S.active||(typeof G!=='undefined'&&G))){if(!p){p=document.createElement('button');p.id='hrPill';document.body.appendChild(p)}p.className='hrpill off';
+    p.innerHTML=`❤ Connecta ${esc(S.settings.hrName||'la banda')}`;p.onclick=async()=>{if(await HR.connect()){HR.offer=false;p.remove();hrPill()}};return}
+  if(!HR.on){p&&p.remove();return}
+  if(p&&p.classList.contains('off')){p.remove();p=null}
   if(!p){p=document.createElement('button');p.id='hrPill';p.className='hrpill';p.onclick=async()=>{const v=await menuSheet('Banda de pulsacions',[{label:'Desconnecta',icon:'trash',v:'off',bad:true}]);if(v==='off')HR.disconnect()};document.body.appendChild(p)}
   p.innerHTML=`❤ <b data-hrlive>${HR.bpm||'…'}</b>`}

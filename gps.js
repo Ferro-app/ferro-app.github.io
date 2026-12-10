@@ -64,7 +64,7 @@ async function gpsPickSport(){
   const v=await menuSheet(kind==='gps'?'Esport amb GPS':'Esport sense GPS',list.map(s=>({label:`${s[2]}  ${s[1]}`,v:s[0]})));if(!v)return;
   let name=sportOf(v).name;if(v==='custom'){name=await promptSheet('Quin esport?','','Ex: Surf, Escacs, Rem...','Comença');if(!name)return}
   G={sport:v,start:Date.now(),tr:[],hr:[],paused:false,pausedMs:0,dist:0,lastFix:0,acc:null,name,nextAnn:1,nogps:kind!=='gps'};
-  gpsSave();gpsStartWatch();gpsOpen();
+  gpsSave();gpsStartWatch();gpsOpen();hrAutoStart();
 }
 function gpsStartWatch(){
   FerroGeo.stop();gpsWakeOn();clearInterval(gpsT);gpsT=setInterval(gpsRender,1000);renderGpsMini();

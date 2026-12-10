@@ -183,6 +183,7 @@ function exerciseForm(ex,preName=''){
 /* ====== ENTRENAMENT EN DIRECTE ====== */
 let tickT=null,wakeLock=null,audioCtx=null,restT=null;const prCache=new Map();
 function startWorkout(src){
+  setTimeout(()=>{if(typeof hrAutoStart==='function')hrAutoStart()},600);
   const go=()=>{
     const w={id:'w_'+uid(),name:'',start:Date.now(),routineId:null,notes:'',exercises:[],rest:null};
     if(src&&src.kind==='routine'){const r=src.r;w.name=r.name;w.routineId=r.id;w.routineNotes=r.notes||'';

@@ -147,6 +147,7 @@ function settingsSheet(){
     <div class="row"><div class="field grow"><label>Objectiu setmanal</label><select class="inp" id="sg">${[1,2,3,4,5,6,7].map(n=>`<option ${n===s.weekGoal?'selected':''}>${n}</option>`).join('')}</select></div>
     <div class="field grow"><label>Descans per defecte</label><select class="inp" id="sr">${[0,30,45,60,75,90,120,150,180,240].map(n=>`<option value="${n}" ${n===s.rest?'selected':''}>${n?fDur(n):'Cap'}</option>`).join('')}</select></div></div>
     <div class="row"><div class="field grow"><label>Barra (${U()})</label><input class="inp" id="sb" inputmode="decimal" value="${fmtN(toDisp(s.bar),1)}"></div><div class="field grow"><label>Alçada (cm)</label><input class="inp" id="sh" inputmode="numeric" value="${s.heightCm||''}" placeholder="Per a l'IMC"></div></div>
+    <div class="card list" style="padding:0 12px;margin-bottom:12px">${sw('hrAuto','Connecta la banda de pulsacions en començar','Entrenaments i activitats')}<div class="li"><div class="grow"><b>Banda predefinida</b><div class="small muted">${s.hrName?esc(s.hrName):'Cap. Connecta-la un cop i quedarà desada.'}</div></div><button class="btn sm" id="shrb">${s.hrName?'Canvia':'Connecta'}</button></div></div>
     <div class="field"><label>Freqüència cardíaca màxima (per a les zones)</label><input class="inp" id="shr" inputmode="numeric" value="${s.hrMax||''}" placeholder="190 (o 220 menys l'edat)"></div>
     <div class="card list" style="padding:0 12px">${sw('sound','So en acabar el descans')}${sw('vibrate','Vibració')}${sw('wake','Pantalla sempre encesa','Mentre entrenes')}${sw('notify','Notificació de descans','Avisa encara que el mòbil estigui bloquejat')}${sw('rpe','Columna RPE','Esforç percebut (1-10)')}</div>
     <div class="sec"><h2>Perill</h2></div>
@@ -160,6 +161,7 @@ function settingsSheet(){
   B.querySelector('#sr').onchange=e=>{s.rest=+e.target.value;save()};
   B.querySelector('#sb').onchange=e=>{const v=num(e.target.value);if(v!=null){s.bar=fromDisp(v);save()}};
   B.querySelector('#sh').onchange=e=>{s.heightCm=num(e.target.value);save()};
+  B.querySelector('#shrb').onclick=async()=>{const old=s.hrName;if(HR.on)HR.disconnect();s.hrName=null;s.hrId=null;if(!await HR.connect()){s.hrName=old}save();const d=B.querySelector('#shrb').previousElementSibling.querySelector('.small');d.textContent=s.hrName||'Cap'};
   B.querySelector('#shr').onchange=e=>{s.hrMax=num(e.target.value)||null;save()};
   $$('[data-sw]',B).forEach(i=>i.onchange=async()=>{s[i.dataset.sw]=i.checked;
     if(i.dataset.sw==='notify'&&i.checked&&'Notification' in window){const p=await Notification.requestPermission();if(p!=='granted'){i.checked=false;s.notify=false;toast('Cal donar permís de notificacions')}}
