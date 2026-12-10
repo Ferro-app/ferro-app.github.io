@@ -144,7 +144,7 @@ VIEWS.home=()=>{
     <button class="ibtn" data-a="friends">${ic('users')}</button><button class="ibtn" data-a="settings">${ic('gear')}</button></div>
   ${progState()?programBanner():''}
   ${S.active?'':`<div class="hero"><h2>LET'S GO! 🔥</h2><p class="dq" onclick="this.classList.toggle('open')">${esc(dailyQuote())}</p><p style="margin:0 0 14px;opacity:.85">${sug?`Et toca <b>${esc(sug.name)}</b>`:'Comença un entrenament nou o crea la primera rutina.'}</p>
-    <div class="row wrap">${sug?`<button class="btn" data-a="startRoutine" data-id="${sug.id}">${ic('play')} Comença</button>`:''}<button class="btn ${sug?'ghost':''}" style="${sug?'background:rgba(29,13,0,.12);color:#1d0d00':''}" data-a="startEmpty">${ic('plus')} Entrenament buit</button><button class="btn ghost" style="background:rgba(29,13,0,.12);color:#1d0d00" data-a="gpsStart">📍 Activitat</button></div></div>`}
+    <div class="row wrap">${sug?`<button class="btn" data-a="startRoutine" data-id="${sug.id}">${ic('play')} Comença</button>`:''}<button class="btn ${sug?'ghost':''}" style="${sug?'background:rgba(29,13,0,.12);color:#1d0d00':''}" data-a="startEmpty">${ic('plus')} Entrenament buit</button><button class="btn ghost" style="background:rgba(29,13,0,.12);color:#1d0d00" data-a="genWorkout">⚡ Genera</button><button class="btn ghost" style="background:rgba(29,13,0,.12);color:#1d0d00" data-a="gpsStart">📍 Activitat</button></div></div>`}
   ${onboardHTML()}
   <div class="card"><div class="row">
     <div class="ring"><svg width="78" height="78"><circle cx="39" cy="39" r="33" stroke="var(--card2)" stroke-width="8" fill="none"/><circle cx="39" cy="39" r="33" stroke="var(--ac)" stroke-width="8" fill="none" stroke-linecap="round" stroke-dasharray="${C}" stroke-dashoffset="${C*(1-pct)}"/></svg><b>${thisW.length}/${goal}</b></div>
@@ -224,7 +224,8 @@ VIEWS.routines=()=>{
   return `<div class="vhead"><h1>Rutines</h1><button class="ibtn" data-a="newFolder" title="Nova carpeta">${ic('folder')}</button></div>
   ${programBanner()}
   <div class="row" style="margin-bottom:14px"><button class="btn pri grow" data-a="newRoutine">${ic('plus')} Nova rutina</button><button class="btn grow" data-a="startEmpty">${ic('play')} Entrenament buit</button></div>
-  <button class="btn" style="width:100%;margin:-4px 0 14px;white-space:normal;line-height:1.3;height:auto;min-height:44px;padding:10px 14px" data-a="routineTemplates">🧘 Rutines fetes: escalfament, mobilitat i estiraments</button>
+  <button class="btn" style="width:100%;margin:-4px 0 10px" data-a="genWorkout">⚡ Genera un entrenament (temps, músculs o esport)</button>
+  <button class="btn" style="width:100%;margin:-4px 0 14px;white-space:normal;line-height:1.3;height:auto;min-height:44px;padding:10px 14px" data-a="routineTemplates">🌱 Programes per començar i rutines fetes</button>
   ${!S.routines.length?`<div class="card empty"><div class="big">📋</div><b>Encara no tens rutines</b><p class="small">Crea'n tantes com vulguis, organitzades en carpetes. Aquí no hi ha límits.</p></div>`:''}
   ${groups.map(({f,rs})=>(!f&&!rs.length)?'':`<div class="folder ${closed[f?f.id:'_']?'closed':''}">
     <div class="fhead" data-a="toggleFolder" data-id="${f?f.id:'_'}">${ic('chev','chev')}<span class="grow">${f?esc(f.name):(S.folders.length?'Sense carpeta':'Les meves rutines')} <span class="dim">(${rs.length})</span></span>${f?`<button class="ibtn" data-a="folderMenu" data-id="${f.id}">${ic('dots')}</button>`:''}</div>
@@ -403,6 +404,8 @@ VIEWS.profile=()=>{
   ${(()=>{const T=topExercises(Date.now()-per*DAY);return T.length?`<div class="sec"><h2>Exercicis principals</h2></div><div class="card list">${T.map(([id,n],i)=>`<div class="li" data-a="openEx" data-id="${id}" style="cursor:pointer"><b class="dim" style="width:18px">${i+1}</b>${avatar(exOf(id))}<span class="grow ell">${esc(exOf(id).name)}</span><span class="pill">${n} sèries</span></div>`).join('')}</div>`:''})()}
   ${(()=>{const R=progressRanking(Date.now()-Math.max(per,30)*DAY);return R.length?`<div class="sec"><h2>Rànquing de progrés</h2><span class="small muted">1RM estimat</span></div><div class="card list">${R.map((r,i)=>`<div class="li" data-a="openEx" data-id="${r.id}" style="cursor:pointer"><b class="dim" style="width:18px">${i+1}</b>${avatar(exOf(r.id))}<div class="grow" style="min-width:0"><b class="ell" style="display:block">${esc(exOf(r.id).name)}</b><span class="small muted">${fW(r.now)}</span></div><span class="pill ${r.pct>0?'ok':''}">${r.pct>0?'+':''}${fmtN(r.pct,1)}%</span></div>`).join('')}</div>`:''})()}
   ${painCard()}
+  ${typeof strengthCard==='function'?strengthCard():''}
+  ${typeof badgesCard==='function'?badgesCard():''}
   <div class="sec"><h2>Mesures corporals</h2><button data-a="addMeasure">+ Afegeix</button></div>
   <div class="card">${lastM?`<div class="row between"><div><span class="small muted">Pes actual</span><h2>${fW(lastM.weight)}</h2></div>${S.settings.heightCm?`<span class="pill">IMC ${fmtN(lastM.weight/((S.settings.heightCm/100)**2),1)}</span>`:''}</div>${lineChart(wpts,{fmt:v=>fmtN(v,1)+' '+U()})}`:'<div class="empty small">Registra el pes i les mesures per veure com evolucionen.</div>'}
     ${S.measures.length?`<button class="btn block sm" style="margin-top:10px" data-a="measures">Totes les mesures</button>`:''}</div>

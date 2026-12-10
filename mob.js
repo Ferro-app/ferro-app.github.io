@@ -246,11 +246,12 @@ async function tplFolder(){
 }
 function routineTemplates(){
   const has=n=>S.routines.some(r=>r.name===n);
-  const L=openSheet({title:'Rutines fetes',full:true,body:`<p class="small muted" style="margin-top:0">Escalfaments, mobilitat i estiraments preparats. S'afegeixen a la carpeta <b>Escalfament i estiraments</b> i després les pots editar com vulguis.</p>
+  const L=openSheet({title:'Rutines fetes',full:true,body:`${typeof programsHTML==='function'?`<h3 style="margin:0 0 8px">🌱 Programes per començar</h3><p class="small muted" style="margin-top:0">Cada programa s'afegeix a Rutines en una carpeta pròpia.</p>${programsHTML()}<h3 style="margin:18px 0 8px">🧘 Escalfament, mobilitat i estiraments</h3>`:''}<p class="small muted" style="margin-top:0">Escalfaments, mobilitat i estiraments preparats. S'afegeixen a la carpeta <b>Escalfament i estiraments</b> i després les pots editar com vulguis.</p>
     <button class="btn pri" style="width:100%;margin-bottom:12px" id="tplall">Afegeix-les totes</button>
     ${ROUTINE_TPL.map((t,i)=>`<div class="card" style="margin-bottom:10px"><div class="row"><b class="grow">${esc(t.n)}</b><button class="btn sm ${has(t.n)?'':'pri'}" data-tpl="${i}">${has(t.n)?'Afegida ✓':'Afegeix'}</button></div>
       <p class="small muted" style="margin:6px 0">${esc(t.d)}</p><div class="small dim">${t.x.map(([en,n,v])=>{const id=tplExId(en);const e=id&&S.ex.get(id);return e?`${esc(e.name)} ${n}×${v}${e.type==='dur'?'s':''}`:''}).filter(Boolean).join(' · ')}</div></div>`).join('')}`});
   const add=async i=>{const fid=await tplFolder();const r=tplRoutine(ROUTINE_TPL[i],fid);S.routines.push(r);await DB.put('routines',r)};
+  if(typeof bindPrograms==='function')bindPrograms(L);
   L.body.addEventListener('click',async e=>{const b=e.target.closest('[data-tpl]');if(!b)return;await add(+b.dataset.tpl);b.textContent='Afegida ✓';b.classList.remove('pri');toast('Rutina afegida ✓');render(true)});
   L.body.querySelector('#tplall').onclick=async()=>{let n=0;for(let i=0;i<ROUTINE_TPL.length;i++)if(!has(ROUTINE_TPL[i].n)){await add(i);n++}closeSheet(L);goTab('routines');render(true);toast(n?`${n} rutines afegides ✓`:'Ja les tenies totes')};
 }

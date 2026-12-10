@@ -221,6 +221,8 @@ Elliptical Trainer|El·líptica|cardio|mach|dist|
 Stair Machine (Steps)|Màquina d'escales|cardio|mach|dur|quads
 Swimming|Natació|cardio|none|dist|full
 Walking|Caminar|cardio|none|dist|
+Run Interval|Córrer (interval)|cardio|none|dur|
+Brisk Walk|Caminar ràpid|cardio|none|dur|
 Jump Rope|Saltar a corda|cardio|other|dur|calves
 Jumping Jack|Jumping jacks|cardio|bw|bw|
 Stretching|Estiraments|other|none|dur|

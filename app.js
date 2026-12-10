@@ -9,6 +9,7 @@ const ACT={
   calDay:el=>{const k=+el.dataset.k;const ws=S.workouts.filter(w=>dayKey(w.start)===k);if(ws.length===1)pushView({v:'workout',id:ws[0].id});else menuSheet('Entrenaments del dia',ws.map(w=>({label:esc(w.name),icon:'dumb',v:w.id}))).then(id=>id&&pushView({v:'workout',id}))},
   startEmpty:()=>startWorkout(null),
   gpsStart:()=>gpsPickSport(),
+  genWorkout:()=>genSheet(),
   hrConnect:()=>HR.on?menuSheet('Banda de pulsacions',[{label:'Desconnecta',icon:'trash',v:'off',bad:true}]).then(v=>{if(v==='off')HR.disconnect()}):HR.connect(),
   importGPX:()=>importGPX(),
   shareCards:el=>{const w=S.workouts.find(x=>x.id===el.dataset.id);if(w)shareCards(w)},

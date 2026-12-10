@@ -38,7 +38,7 @@ function onboarding(){
       <div class="col" style="gap:10px;margin-top:16px">
         <button class="btn block" data-ob="hevy">📥 Importa el meu historial de Hevy</button>
         <button class="btn block" data-ob="backup">♻️ Restaura una còpia de Ferro</button>
-        <button class="btn block" data-ob="tpl">🧘 Afegeix rutines fetes</button>
+        <button class="btn block" data-ob="tpl">🌱 Programes per començar i rutines fetes</button>
         ${!isStandalone()?`<button class="btn block" data-ob="install">📲 Instal·la l'app al mòbil</button>`:''}
         <button class="btn pri block big" data-ob="go">LET'S GO! 🔥</button></div>`];
   const save=async()=>{const q=x=>B.querySelector(x);

@@ -38,12 +38,12 @@ function gdRender(){if(!GD)return;const el=GD.L.body.querySelector('#gd');
     el.innerHTML=`<div class="gd rest"><div class="small muted">Descans</div><h2 style="margin:6px 0 10px">Respira 😮‍💨</h2><div class="gdring" id="gdr"><b id="gdt">${fDur(Math.max(0,Math.ceil((restEnd-Date.now())/1000)))}</b></div>
       <button class="btn block" data-gd="skiprest">Salta el descans</button>${n?`<p class="small muted" style="margin-top:14px">Ara ve: <b>${esc(n.name)}</b></p>`:''}</div>`;gdTick();return}
   const nx=q[1]?exOf(S.active.exercises[q[1][0]].exId):null;
-  const ph={prep:'Prepara\'t',work:'Ara!',reps:'Fes les repeticions',rest:'Descans'}[GD.phase];
+  const ph={prep:'Prepara\'t',work:'Ara!',reps:e.type==='dist'?'Endavant':'Fes les repeticions',rest:'Descans'}[GD.phase];
   el.innerHTML=`<div class="gd ${GD.phase}">
     <div class="small muted">${esc(ph)} · sèrie ${si+1} de ${x.sets.length}</div>
     <h2 style="margin:6px 0 10px">${esc(e.name)}</h2>
     ${e.img?`<div class="gdimg"><img src="${imgSrc(e,0)}" alt=""><img class="b" src="${imgSrc(e,1)}" alt="" onerror="this.remove()"></div>`:''}
-    ${GD.phase==='reps'?`<div class="gdbig">${s.r?`${s.r} reps`:'Repeticions'}${s.w?` · ${fW(s.w)}`:''}</div><button class="btn pri block big" data-gd="done">✓ Fet</button>`
+    ${GD.phase==='reps'?`<div class="gdbig">${s.d&&e.type==='dist'?(s.d<1000?s.d+' m':fKm(s.d)):s.r?`${s.r} reps`:s.rr?`${s.rr} reps`:'Repeticions'}${s.w?` · ${fW(s.w)}`:''}</div><button class="btn pri block big" data-gd="done">✓ Fet</button>`
       :`<div class="gdring" id="gdr"><b id="gdt">${fDur(GD.phase==='work'?GD.secs:4)}</b></div>`}
     ${GD.phase==='rest'?`<button class="btn block" data-gd="skiprest">Salta el descans</button>`:''}
     <div class="row" style="gap:8px;margin-top:12px">${GD.phase!=='reps'?`<button class="btn grow" data-gd="pause">${GD.paused?'▶ Continua':'⏸ Pausa'}</button>`:''}<button class="btn grow" data-gd="skip">Salta la sèrie</button></div>

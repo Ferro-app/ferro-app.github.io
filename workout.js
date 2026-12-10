@@ -409,7 +409,7 @@ async function finishWorkout(){
   S.workouts.unshift(out);S.workouts.sort((a,b)=>b.start-a.start);invalidate();_prCache.delete(out.id);await DB.put('workouts',out);
   if(typeof stravaAfterSave==='function')stravaAfterSave(out);
   S.active=null;await DB.del('kv','active');restEnd=0;swRest();clearInterval(tickT);releaseWake();
-  minimizeWorkout();render();summarySheet(out);socialAfterSave(out);
+  minimizeWorkout();render();summarySheet(out);socialAfterSave(out);if(typeof badgesAfterSave==='function')badgesAfterSave();
 }
 function summarySheet(w){
   const st=wkStats(w);const prs=workoutPRs(w);const n=S.workouts.length;
