@@ -145,7 +145,7 @@ function settingsSheet(){
   const s=S.settings;
   const sw=(k,l,sub='')=>`<div class="li"><div class="grow"><b>${l}</b>${sub?`<div class="small muted">${sub}</div>`:''}</div><label class="switch"><input type="checkbox" data-sw="${k}" ${s[k]?'checked':''}><span></span></label></div>`;
   const L=openSheet({title:'Configuració',full:true,body:`
-    <div class="field"><label>Idioma · Idioma · Language</label><div class="seg" id="slang" data-notr>${Object.entries(LANGS).map(([k,v])=>`<button data-l="${k}" class="${LANG===k?'on':''}">${v}</button>`).join('')}</div></div>
+    <div class="field"><label data-notr>Idioma · Language</label><div class="seg" id="slang" data-notr>${Object.entries(LANGS).map(([k,v])=>`<button data-l="${k}" class="${LANG===k?'on':''}">${v}</button>`).join('')}</div></div>
     <div class="field"><label>El teu nom</label><input class="inp" id="sn" value="${esc(s.name||'')}" placeholder="Per saludar-te"></div>
     <div class="field"><label>Unitats de pes</label><div class="seg" id="su"><button data-u="kg" class="${s.unit==='kg'?'on':''}">Quilos (kg)</button><button data-u="lb" class="${s.unit==='lb'?'on':''}">Lliures (lb)</button></div></div>
     <div class="field"><label>Tema</label><div class="seg" id="sth"><button data-t="dark" class="${s.theme==='dark'?'on':''}">Fosc</button><button data-t="light" class="${s.theme==='light'?'on':''}">Clar</button><button data-t="auto" class="${s.theme==='auto'?'on':''}">Automàtic</button></div></div>
