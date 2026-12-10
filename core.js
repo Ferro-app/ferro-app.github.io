@@ -93,7 +93,22 @@ async function loadAll(){
   S.measures=me.sort((a,b)=>b.date-a.date);
   const st=kv.find(k=>k.id==='settings');if(st)S.settings={...DEF_SETTINGS,...st};
   const act=kv.find(k=>k.id==='active');if(act&&act.w)S.active=act.w;
+  await mergeCustomIntoLibrary(lib);
   invalidate();
+}
+// Exercicis personalitzats (p. ex. de la importació de Hevy) que ara ja són a la biblioteca: s'hi fusionen
+async function mergeCustomIntoLibrary(lib){
+  const idx=new Map();lib.forEach(e=>idx.set(norm(e.en),e.id));
+  if(typeof EX_ALIAS!=='undefined')Object.entries(EX_ALIAS).forEach(([h,en])=>{const id=idx.get(norm(en));if(id)idx.set(norm(h),id)});
+  const remap=new Map();
+  [...S.ex.values()].forEach(e=>{if(!e.custom)return;const id=idx.get(norm(e.en||e.name))||idx.get(norm(e.name));if(id&&id!==e.id)remap.set(e.id,id)});
+  if(!remap.size)return;
+  const fix=list=>{let ch=false;(list||[]).forEach(x=>{const n=remap.get(x.exId);if(n){x.exId=n;ch=true}});return ch};
+  const ws=S.workouts.filter(w=>fix(w.exercises));const rs=S.routines.filter(r=>fix(r.exercises));
+  if(S.active&&fix(S.active.exercises))saveActive();
+  if(ws.length)await DB.putMany('workouts',ws);if(rs.length)await DB.putMany('routines',rs);
+  for(const id of remap.keys()){S.ex.delete(id);await DB.del('ex',id)}
+  console.log('Ferro: fusionats',remap.size,'exercicis personalitzats amb la biblioteca');
 }
 const saveSettings=()=>DB.put('kv',S.settings);
 const saveActive=()=>DB.put('kv',{id:'active',w:S.active});

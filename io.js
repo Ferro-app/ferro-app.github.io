@@ -58,6 +58,7 @@ function parseHevyDate(s){
 function findExByName(name){
   const n=norm(name);
   for(const e of S.ex.values()){if(norm(e.en)===n||norm(e.name)===n)return e}
+  const al=typeof EX_ALIAS!=="undefined"&&Object.keys(EX_ALIAS).find(k=>norm(k)===n);if(al)return findExByName(EX_ALIAS[al]);
   return null;
 }
 async function importHevy(){
