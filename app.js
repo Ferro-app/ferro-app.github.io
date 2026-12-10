@@ -119,7 +119,7 @@ document.addEventListener('click',async e=>{
 (async function init(){
   try{await loadAll()}catch(e){document.body.innerHTML='<p style="padding:30px">No es pot obrir la base de dades: '+esc(e.message)+'</p>';return}
   applyTheme();matchMedia('(prefers-color-scheme: light)').addEventListener('change',applyTheme);
-  render();
+  window._ferroReady=true;render();
   checkIncomingRoutine();
   if(needsOnboarding()&&!location.hash.includes('r='))setTimeout(onboarding,300);else if(!S.settings.onboarded&&(S.workouts.length||S.routines.length)){S.settings.onboarded=Date.now();saveSettings()}
   gpsBoot();

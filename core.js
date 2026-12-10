@@ -1,4 +1,4 @@
-const APP_VERSION='v19';
+const APP_VERSION='v20';
 /* ===== errors: registre local + avís amb botó de recàrrega (mai pantalla en blanc) ===== */
 function errLog(){try{return JSON.parse(localStorage.getItem('ferro-err')||'[]')}catch(e){return []}}
 function logErr(msg,stack){try{const L=errLog();L.push({t:Date.now(),v:APP_VERSION,m:String(msg).slice(0,300),s:String(stack||'').slice(0,800)});localStorage.setItem('ferro-err',JSON.stringify(L.slice(-30)))}catch(e){}
@@ -6,9 +6,9 @@ function logErr(msg,stack){try{const L=errLog();L.push({t:Date.now(),v:APP_VERSI
 let _errShown=false;
 function showErrBanner(){if(_errShown||!document.body)return;_errShown=true;
   const d=document.createElement('div');d.id='errbar';d.setAttribute('role','alert');
-  d.innerHTML='<span>Alguna cosa ha fallat. Les teves dades estan bé.</span><button id="errre">Recarrega</button><button id="errx" aria-label="Tanca">✕</button>';
-  document.body.appendChild(d);d.querySelector('#errre').onclick=()=>{try{flushActive()}catch(e){}location.reload()};d.querySelector('#errx').onclick=()=>{d.remove();_errShown=false}}
-addEventListener('error',e=>{if(e.message&&!/ResizeObserver|Script error/.test(e.message))logErr(e.message,e.error&&e.error.stack)});
+  d.innerHTML='<span>Alguna cosa ha fallat. Les teves dades estan bé.</span><button id="errdet">Detalls</button><button id="errre">Recarrega</button><button id="errx" aria-label="Tanca">✕</button>';
+  document.body.appendChild(d);d.querySelector('#errre').onclick=()=>{try{flushActive()}catch(e){}location.reload()};d.querySelector('#errx').onclick=()=>{d.remove();_errShown=false};d.querySelector('#errdet').onclick=()=>{d.remove();_errShown=false;showErrLog()}}
+addEventListener('error',e=>{if(e.message&&!/ResizeObserver|Script error/.test(e.message))logErr(e.message,(e.error&&e.error.stack)||`${e.filename}:${e.lineno}:${e.colno}`)});
 addEventListener('unhandledrejection',e=>{const r=e.reason;const m=r&&r.message||String(r);if(/AbortError|NotAllowedError|NotFoundError|share|bluetooth|cancel/i.test(m))return;logErr(m,r&&r.stack)});
 function showErrLog(){const L=errLog();const txt=L.map(x=>`${new Date(x.t).toLocaleString('ca')} ${x.v}\n${x.m}\n${x.s}`).join('\n\n')||'Cap error registrat 👍';
   const S0=openSheet({title:'Registre d\'errors',full:true,body:`<p class="small muted">Si alguna cosa falla, copia això i envia-m'ho.</p><pre class="tiny" style="white-space:pre-wrap;word-break:break-all;max-height:55vh;overflow:auto">${esc(txt)}</pre>

@@ -439,7 +439,7 @@ const MEASURE_FIELDS=[['weight','Pes','kg'],['fat','Greix','%'],['waist','Cintur
 function coachCard(){const t=coachWeek();if(!t.length)return'';return `<div class="card coachc"><div class="row" style="margin-bottom:6px"><span style="font-size:22px">🧠</span><h3 class="grow">Entrenador</h3><span class="small muted">últims 7 dies</span></div>${t.map(x=>`<div class="small" style="margin:6px 0">• ${x}</div>`).join('')}</div>`}
 
 /* ===== primer ús i instal·lació ===== */
-let _installEvt=null;addEventListener('beforeinstallprompt',e=>{e.preventDefault();_installEvt=e;if(S.ui&&S.ui.tab==='home')render(true)});
+let _installEvt=null;addEventListener('beforeinstallprompt',e=>{e.preventDefault();_installEvt=e;if(window._ferroReady&&S.ui&&S.ui.tab==='home'&&!document.querySelector('.layer'))try{render(true)}catch(x){}});
 addEventListener('appinstalled',()=>{_installEvt=null;toast('Ferro instal·lat ✓');try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}});
 const isStandalone=()=>matchMedia('(display-mode: standalone)').matches||navigator.standalone;
 function onboardHTML(){

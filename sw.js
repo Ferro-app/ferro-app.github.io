@@ -1,4 +1,4 @@
-const V='ferro-v19',C=V,IMG='ferro-img',TILES='ferro-tiles',TILE_MAX=1500;
+const V='ferro-v20',C=V,IMG='ferro-img',TILES='ferro-tiles',TILE_MAX=1500;
 const FILES=['./','index.html','app.css','exercises.js','core.js','ui.js','workout.js','io.js','body.js','body3d.js','body3d.json','body3d.bin','tips.js','extra.js','hr.js','gps.js','strava.js','share.js','guided.js','onboard.js','lib/leaflet.js','lib/leaflet.css','media.js','mob.js','instr.json','app.js','social.js','qrcode.js','manifest.webmanifest','icon2-192.png','icon2-512.png','icon2-maskable.png','favicon.png','badge.png'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(C).then(c=>Promise.all(FILES.map(f=>c.add(new Request(f,{cache:'reload'})).catch(()=>{}))))) ;self.skipWaiting();});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x!==C&&x!==IMG&&x!==TILES).map(x=>caches.delete(x)))));self.clients.claim();});
