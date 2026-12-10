@@ -141,7 +141,7 @@ VIEWS.home=()=>{
   const streak=weekStreak();
   const rec=recentPRs(30).slice(0,5);
   return `<div class="vhead"><div class="grow"><div class="muted small">${fDate(now)}</div><h1>${hi}${S.settings.name?', '+esc(S.settings.name):''}</h1></div>
-    <button class="ibtn" data-a="settings">${ic('gear')}</button></div>
+    <button class="ibtn" data-a="friends">${ic('users')}</button><button class="ibtn" data-a="settings">${ic('gear')}</button></div>
   ${progState()?programBanner():''}
   ${S.active?'':`<div class="hero"><h2>Som-hi?</h2><p style="margin:4px 0 14px;opacity:.85">${sug?`Et toca <b>${esc(sug.name)}</b>`:'Comença un entrenament nou o crea la primera rutina.'}</p>
     <div class="row wrap">${sug?`<button class="btn" data-a="startRoutine" data-id="${sug.id}">${ic('play')} Comença</button>`:''}<button class="btn ${sug?'ghost':''}" style="${sug?'background:rgba(29,13,0,.12);color:#1d0d00':''}" data-a="startEmpty">${ic('plus')} Entrenament buit</button></div></div>`}
@@ -391,6 +391,7 @@ VIEWS.profile=()=>{
     <button data-a="timerTool">${ic('timer')}<span class="grow">Temporitzadors (compte enrere, intervals)</span>${ic('right','dim')}</button></div>
   <div class="sec"><h2>Dades</h2></div>
   <div class="card menu" style="padding:2px 12px">
+    <button data-a="friends">${ic('users')}<span class="grow">Amics i còpia automàtica al núvol</span>${ic('right','dim')}</button>
     <button data-a="importHevy">${ic('upload')}<span class="grow">Importa l'historial de Hevy (CSV)</span>${ic('right','dim')}</button>
     <button data-a="exportJSON">${ic('download')}<span class="grow">Desa una còpia de seguretat</span>${ic('right','dim')}</button>
     <button data-a="importJSON">${ic('upload')}<span class="grow">Restaura una còpia</span>${ic('right','dim')}</button>

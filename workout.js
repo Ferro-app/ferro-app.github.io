@@ -392,7 +392,7 @@ async function finishWorkout(){
     exercises:w.exercises.map(x=>({exId:x.exId,notes:x.notes||'',rest:x.rest??null,ss:x.ss??null,timer:x.timer||null,sets:x.sets.filter(s=>s.done&&!s._drop).map(s=>{const o={type:s.type||'n'};['w','r','t','d','rpe'].forEach(f=>{if(s[f]!=null)o[f]=s[f]});return o})})).filter(x=>x.sets.length)};
   S.workouts.unshift(out);S.workouts.sort((a,b)=>b.start-a.start);invalidate();_prCache.delete(out.id);await DB.put('workouts',out);
   S.active=null;await DB.del('kv','active');restEnd=0;clearInterval(tickT);releaseWake();
-  minimizeWorkout();render();summarySheet(out);
+  minimizeWorkout();render();summarySheet(out);socialAfterSave(out);
 }
 function summarySheet(w){
   const st=wkStats(w);const prs=workoutPRs(w);const n=S.workouts.length;
@@ -470,7 +470,7 @@ function openWorkoutEditor(w0){
     W.end=W.start+(num(B.querySelector('#wm').value)||0)*60000;W.notes=B.querySelector('#wno').value.trim();
     W.exercises.forEach(x=>{x.sets=x.sets.filter(s=>['w','r','t','d'].some(f=>s[f]!=null));x.sets.forEach(s=>{delete s.done;delete s.r2})});W.exercises=W.exercises.filter(x=>x.sets.length);
     const i=S.workouts.findIndex(x=>x.id===W.id);S.workouts[i]=W;S.workouts.sort((a,b)=>b.start-a.start);invalidate();_prCache.clear();
-    await DB.put('workouts',W);dirty=false;closeSheet(L);render(true);toast('Entrenament desat')};
+    await DB.put('workouts',W);dirty=false;closeSheet(L);render(true);toast('Entrenament desat');socialAfterSave(W)};
 }
 
 /* calculadores */

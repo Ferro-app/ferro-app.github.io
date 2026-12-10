@@ -64,7 +64,7 @@ const ACT={
     else if(v==='rep')startWorkout({kind:'workout',w});
     else if(v==='rout'){const r=routineFromWorkout(w);S.routines.push(r);await DB.put('routines',r);toast('Rutina creada: '+esc(r.name))}
     else if(v==='share')shareWorkout(w);
-    else if(v==='del'){if(await confirmSheet('Eliminar l\'entrenament?','No es pot desfer.','Elimina',true)){S.workouts=S.workouts.filter(x=>x!==w);invalidate();_prCache.clear();await DB.del('workouts',w.id);history.back();toast('Entrenament eliminat')}}},
+    else if(v==='del'){if(await confirmSheet('Eliminar l\'entrenament?','No es pot desfer.','Elimina',true)){S.workouts=S.workouts.filter(x=>x!==w);invalidate();_prCache.clear();await DB.del('workouts',w.id);history.back();toast('Entrenament eliminat');if(typeof FB!=='undefined'&&FB.user)FB.m.deleteDoc(D('users',FB.user.uid,'workouts',w.id)).catch(()=>{})}}},
   /* entrenament en directe */
   wkMin:()=>{history.back()},
   wkFinish:()=>finishWorkout(),
@@ -109,6 +109,7 @@ window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();installEvt=
   applyTheme();matchMedia('(prefers-color-scheme: light)').addEventListener('change',applyTheme);
   render();
   checkIncomingRoutine();
+  if(typeof socialBoot==='function')socialBoot();
   const qa=new URLSearchParams(location.search).get('a');if(qa){history.replaceState(null,'',location.pathname);if(qa==='empty')setTimeout(()=>startWorkout(null),300);else if(qa==='timer')setTimeout(timerTool,300);else if(qa==='routines')goTab('routines')}
   if(S.active){S.active.exercises.forEach(x=>{if(!x._prev)x._prev=lastSets(x.exId,S.active.id)});renderMini();startTick()}
   try{if(navigator.storage&&navigator.storage.persist&&S.workouts.length)navigator.storage.persist()}catch(e){}
