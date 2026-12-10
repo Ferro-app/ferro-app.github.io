@@ -236,6 +236,7 @@ function renderWorkout(){
 function renderWorkoutBody(){
   const w=S.active,b=$('#wkbody');if(!w||!b)return;const st=b.scrollTop;
   b.innerHTML=`<div class="wsum" id="wsum"></div>
+    ${w.exercises.length&&w.exercises.some(x=>x.sets.some(z=>!z.done))?`<button class="btn block" data-a="guided" style="margin:0 0 12px">▶ Mode guiat <span class="small muted">· encadena sèries i descansos</span></button>`:''}
     ${w.routineNotes?`<div class="card small muted" style="margin:0 0 12px">📝 ${esc(w.routineNotes)}</div>`:''}
     <div id="wked">${editorHTML(w,'live')}</div>
     ${!w.exercises.length?`<div class="empty"><div class="big">🏋️</div>Afegeix el primer exercici per començar</div>`:''}
@@ -301,14 +302,18 @@ function startRest(sec,name){restTotal=sec;restEnd=Date.now()+sec*1000;restName=
 function renderRest(){const r=$('#rest');if(!r)return;if(!restEnd){r.classList.add('hide');return}
   r.classList.remove('hide');r.innerHTML=`<div class="prog" style="width:0"></div><div class="tm"><b>${fDur(Math.max(0,Math.ceil((restEnd-Date.now())/1000)))}</b><small>Descans${restName?' · '+esc(restName):''}</small></div>
   <button class="btn sm" data-a="restAdj" data-d="-15">−15</button><button class="btn sm" data-a="restAdj" data-d="15">+15</button><button class="btn sm pri" data-a="restSkip">Salta</button>${!S.settings.notify&&'Notification' in window&&Notification.permission!=='denied'?`<button class="ibtn" data-a="enableNotif" title="Avisa'm amb el mòbil bloquejat">🔔</button>`:''}`}
-function restDone(){restEnd=0;clearTimeout(restT);renderRest();renderMini();
+function restDone(){const wasHidden=document.hidden;restEnd=0;clearTimeout(restT);renderRest();renderMini();if(!wasHidden)swRest();
   if(S.settings.vibrate&&navigator.vibrate)navigator.vibrate([300,120,300]);
   if(S.settings.sound){beep(880,.18);setTimeout(()=>beep(1175,.25),220)}
   if(document.hidden&&S.settings.notify)notify('Descans acabat ⏱','Torna-hi! Següent sèrie de '+(restName||'l\'exercici'));
   toast('⏱ Descans acabat · som-hi!')}
-function scheduleRestNotif(){clearTimeout(restT);restT=setTimeout(()=>{if(restEnd&&Date.now()>=restEnd-300)tick()},restEnd-Date.now()+50)}
+function scheduleRestNotif(){clearTimeout(restT);restT=setTimeout(()=>{if(restEnd&&Date.now()>=restEnd-300)tick()},restEnd-Date.now()+50);swRest()}
+// Amb la pantalla apagada Chrome congela la pàgina: el service worker s'encarrega de l'avís (descansos de fins a 5 min)
+function swRest(){try{const sw=navigator.serviceWorker&&navigator.serviceWorker.controller;if(!sw)return;
+  if(restEnd&&S.settings.notify&&'Notification' in window&&Notification.permission==='granted')sw.postMessage({t:'rest',at:restEnd,title:'Descans acabat ⏱',body:'Torna-hi! Següent sèrie de '+(restName||'l\'exercici'),vib:!!S.settings.vibrate});
+  else sw.postMessage({t:'restCancel'})}catch(e){}}
 function showNotif(){if(!S.settings.notify||!('Notification' in window)||Notification.permission!=='granted')return;
-  navigator.serviceWorker&&navigator.serviceWorker.ready.then(r=>r.showNotification('Descans acabat ⏱',{body:'Torna-hi! Següent sèrie de '+(restName||'l\'exercici'),tag:'rest',renotify:true,vibrate:[300,120,300],icon:'icon2-192.png',badge:'badge.png',badge:'icon2-192.png'})).catch(()=>{})}
+  navigator.serviceWorker&&navigator.serviceWorker.ready.then(r=>r.showNotification('Descans acabat ⏱',{body:'Torna-hi! Següent sèrie de '+(restName||'l\'exercici'),tag:'rest',renotify:true,vibrate:[300,120,300],icon:'icon2-192.png',badge:'badge.png'})).catch(()=>{})}
 function unlockAudio(){try{if(!audioCtx)audioCtx=new (window.AudioContext||window.webkitAudioContext)();if(audioCtx.state==='suspended')audioCtx.resume()}catch(e){}}
 function beep(f,d){try{if(!audioCtx)return;const o=audioCtx.createOscillator(),g=audioCtx.createGain();o.frequency.value=f;o.type='sine';g.gain.setValueAtTime(.0001,audioCtx.currentTime);g.gain.exponentialRampToValueAtTime(.35,audioCtx.currentTime+.01);g.gain.exponentialRampToValueAtTime(.0001,audioCtx.currentTime+d);o.connect(g).connect(audioCtx.destination);o.start();o.stop(audioCtx.currentTime+d+.02)}catch(e){}}
 async function requestWake(){if(!S.settings.wake||!('wakeLock' in navigator)||!S.active)return;try{if(!wakeLock||wakeLock.released)wakeLock=await navigator.wakeLock.request('screen')}catch(e){}}
@@ -403,7 +408,7 @@ async function finishWorkout(){
   if(w.hr&&w.hr.length)out.hr=hrSummary(w.hr);
   S.workouts.unshift(out);S.workouts.sort((a,b)=>b.start-a.start);invalidate();_prCache.delete(out.id);await DB.put('workouts',out);
   if(typeof stravaAfterSave==='function')stravaAfterSave(out);
-  S.active=null;await DB.del('kv','active');restEnd=0;clearInterval(tickT);releaseWake();
+  S.active=null;await DB.del('kv','active');restEnd=0;swRest();clearInterval(tickT);releaseWake();
   minimizeWorkout();render();summarySheet(out);socialAfterSave(out);
 }
 function summarySheet(w){
@@ -435,7 +440,7 @@ function shareWorkout(w){
 }
 async function discardWorkout(skipAsk){
   if(!skipAsk&&!await confirmSheet('Descartar l\'entrenament?','Es perdrà tot el que has apuntat en aquest entrenament.','Descarta',true))return;
-  S.active=null;await DB.del('kv','active');restEnd=0;clearInterval(tickT);releaseWake();minimizeWorkout();render();toast('Entrenament descartat')}
+  S.active=null;await DB.del('kv','active');restEnd=0;swRest();clearInterval(tickT);releaseWake();minimizeWorkout();render();toast('Entrenament descartat')}
 
 /* ====== editors en full (rutina i entrenament passat) ====== */
 function openRoutineEditor(r){

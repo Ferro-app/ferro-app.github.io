@@ -145,6 +145,7 @@ VIEWS.home=()=>{
   ${progState()?programBanner():''}
   ${S.active?'':`<div class="hero"><h2>Som-hi?</h2><p style="margin:4px 0 14px;opacity:.85">${sug?`Et toca <b>${esc(sug.name)}</b>`:'Comença un entrenament nou o crea la primera rutina.'}</p>
     <div class="row wrap">${sug?`<button class="btn" data-a="startRoutine" data-id="${sug.id}">${ic('play')} Comença</button>`:''}<button class="btn ${sug?'ghost':''}" style="${sug?'background:rgba(29,13,0,.12);color:#1d0d00':''}" data-a="startEmpty">${ic('plus')} Entrenament buit</button><button class="btn ghost" style="background:rgba(29,13,0,.12);color:#1d0d00" data-a="gpsStart">📍 Activitat</button></div></div>`}
+  ${onboardHTML()}
   <div class="card"><div class="row">
     <div class="ring"><svg width="78" height="78"><circle cx="39" cy="39" r="33" stroke="var(--card2)" stroke-width="8" fill="none"/><circle cx="39" cy="39" r="33" stroke="var(--ac)" stroke-width="8" fill="none" stroke-linecap="round" stroke-dasharray="${C}" stroke-dashoffset="${C*(1-pct)}"/></svg><b>${thisW.length}/${goal}</b></div>
     <div class="grow"><h3>Aquesta setmana</h3><div class="muted small">${thisW.length>=goal?'Objectiu complert! 💪':`Et falten ${goal-thisW.length} entrenaments`}</div>
@@ -436,3 +437,18 @@ VIEWS.measures=()=>{
 const MEASURE_FIELDS=[['weight','Pes','kg'],['fat','Greix','%'],['waist','Cintura','cm'],['chest','Pit','cm'],['arm','Braç','cm'],['thigh','Cuixa','cm'],['hips','Maluc','cm'],['neck','Coll','cm'],['calf','Bessó','cm'],['shoulders','Espatlles','cm']];
 
 function coachCard(){const t=coachWeek();if(!t.length)return'';return `<div class="card coachc"><div class="row" style="margin-bottom:6px"><span style="font-size:22px">🧠</span><h3 class="grow">Entrenador</h3><span class="small muted">últims 7 dies</span></div>${t.map(x=>`<div class="small" style="margin:6px 0">• ${x}</div>`).join('')}</div>`}
+
+/* ===== primer ús i instal·lació ===== */
+let _installEvt=null;addEventListener('beforeinstallprompt',e=>{e.preventDefault();_installEvt=e;if(S.ui&&S.ui.tab==='home')render(true)});
+addEventListener('appinstalled',()=>{_installEvt=null;toast('Ferro instal·lat ✓');try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}});
+const isStandalone=()=>matchMedia('(display-mode: standalone)').matches||navigator.standalone;
+function onboardHTML(){
+  const fresh=!S.workouts.length&&!S.routines.length;const inst=!isStandalone();
+  if(!fresh&&!(inst&&_installEvt))return '';
+  if(!fresh)return `<div class="card row" style="gap:12px"><div style="font-size:34px">📲</div><div class="grow"><b>Instal·la Ferro</b><div class="small muted">Té icona pròpia, s'obre més ràpid i protegeix les dades.</div></div><button class="btn pri sm" data-a="installApp">Instal·la</button></div>`;
+  const step=(n,t,sub,btn)=>`<div class="li" style="gap:12px"><div class="av" style="background:var(--ac);color:#fff">${n}</div><div class="grow"><b>${t}</b><div class="small muted">${sub}</div></div>${btn}</div>`;
+  return `<div class="card"><h3 style="margin-bottom:4px">Benvingut a Ferro 👋</h3><p class="small muted" style="margin:0 0 6px">Tres passos i a entrenar:</p><div class="list">
+    ${step(1,'Porta el teu historial','Importa l\'exportació CSV de Hevy (o una còpia de Ferro).','<button class="btn sm" data-a="importHevy">Importa</button>')}
+    ${step(2,'Prepara les rutines','Crea-les tu o afegeix-ne de fetes (escalfaments, estiraments…).','<button class="btn sm" data-a="routineTemplates">Rutines fetes</button>')}
+    ${inst?step(3,'Instal·la l\'app',_installEvt?'Queda a la pantalla d\'inici i les dades queden protegides.':'Al menú ⋮ de Chrome, toca «Instal·la l\'aplicació».',_installEvt?'<button class="btn pri sm" data-a="installApp">Instal·la</button>':''):''}</div></div>`;
+}

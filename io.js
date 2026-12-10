@@ -16,7 +16,8 @@ const stamp=()=>{const d=new Date();return `${d.getFullYear()}-${String(d.getMon
 /* ===== còpia de seguretat JSON ===== */
 async function exportJSON(){
   const data={app:'ferro',version:1,exported:Date.now(),settings:S.settings,
-    exercises:[...S.ex.values()].filter(e=>e.custom||e.notes||e.edited),routines:S.routines,folders:S.folders,workouts:S.workouts,measures:S.measures};
+    exercises:[...S.ex.values()].filter(e=>e.custom||e.notes||e.edited),routines:S.routines,folders:S.folders,workouts:S.workouts,measures:S.measures,
+    active:S.active||null,gpsLive:await DB.get('kv','gps').catch(()=>null)||null};
   const ok=await saveFile(`ferro-copia-${stamp()}.json`,JSON.stringify(data),'application/json');
   if(ok){S.settings.lastBackup=Date.now();await saveSettings();toast('Còpia desada ✓');render(true)}
 }
@@ -32,6 +33,8 @@ async function importJSON(file){
     for(const s of ['ex','routines','folders','workouts','measures'])await DB.clear(s)}
   await DB.putMany('ex',d.exercises||[]);await DB.putMany('routines',d.routines||[]);await DB.putMany('folders',d.folders||[]);
   await DB.putMany('workouts',d.workouts||[]);await DB.putMany('measures',d.measures||[]);
+  if(v==='replace'&&d.active&&!S.active){const aw=cleanWorkout(d.active);if(aw){aw.started=d.active.started!==false;await DB.put('kv',{id:'active',w:aw})}}
+  if(v==='replace'&&d.gpsLive&&d.gpsLive.g&&!(await DB.get('kv','gps')))await DB.put('kv',{id:'gps',g:d.gpsLive.g});
   if(v==='replace'&&settingsIn&&typeof settingsIn==='object'){S.settings={...DEF_SETTINGS,...pickObj(settingsIn,Object.keys(settingsIn)),plates:Array.isArray(settingsIn.plates)?settingsIn.plates.map(Number).filter(Number.isFinite):DEF_SETTINGS.plates,id:'settings'};await saveSettings()}
   S.ex=new Map();await loadAll();_prCache.clear();applyTheme();render();toast(`Importat ✓ ${d.routines?.length||0} rutines · ${d.workouts?.length||0} entrenaments`);
 }

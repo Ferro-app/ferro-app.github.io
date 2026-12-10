@@ -82,6 +82,8 @@ const ACT={
   wkMin:()=>{history.back()},
   wkFinish:()=>finishWorkout(),
   wkBegin:()=>wkBegin(),
+  guided:()=>guidedStart(),
+  installApp:async()=>{if(!_installEvt){toast('Al menú ⋮ de Chrome, toca «Instal·la l\'aplicació»');return}_installEvt.prompt();try{await _installEvt.userChoice}catch(e){}_installEvt=null;render(true)},
   wkDiscard:()=>discardWorkout(),
   wkAddEx:()=>addExercisesLive(),
   wkTimer:()=>timerTool(),
@@ -91,7 +93,7 @@ const ACT={
   check:el=>checkSet(+el.dataset.xi,+el.dataset.si),
   usePrev:el=>{const x=S.active.exercises[+el.dataset.xi],si=+el.dataset.si,p=(x._prev||[])[si];if(!p)return;const s=x.sets[si];['w','r','t','d'].forEach(f=>{if(p[f]!=null)s[f]=p[f]});renderWorkoutBody();saveActiveSoon()},
   restAdj:el=>{restEnd+=(+el.dataset.d)*1000;restTotal=Math.max(1,restTotal+ +el.dataset.d);if(restEnd<=Date.now())restDone();else{scheduleRestNotif();tick()}},
-  restSkip:()=>{restEnd=0;renderRest();renderMini()},
+  restSkip:()=>{restEnd=0;swRest();renderRest();renderMini()},
   mini:()=>openWorkout(),
   programMenu:async()=>{const p=S.settings.program;const v=await menuSheet(esc(p.name),[{label:'Edita el programa',icon:'edit',v:'e'},{label:'Reinicia (setmana 1)',icon:'replay',v:'r'},{label:'Acaba el programa',icon:'x',v:'x',bad:true}]);
     if(v==='e')programForm(p.folderId);else if(v==='r'){p.start=Date.now();await saveSettings();render(true)}else if(v==='x'){S.settings.program=null;await saveSettings();render(true)}},
@@ -133,3 +135,12 @@ window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();installEvt=
     let had=!!navigator.serviceWorker.controller;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had&&!S.active&&!(typeof G!=='undefined'&&G)){had=false;location.reload()}})}).catch(()=>{});
   // obrir un fitxer compartit amb ?import (opcional)
 })();
+
+/* ===== accessibilitat: nom per als botons d'icona (lectors de pantalla) ===== */
+const A11Y={addMeasure:'Afegeix una mesura',calNav:'Canvia de mes',exMenu:'Opcions de l\'exercici',folderMenu:'Opcions de la carpeta',friendMenu:'Opcions de l\'amic',friends:'Amics',
+  friendsMenu:'Opcions d\'amics',gpsMenu:'Opcions de l\'activitat',hideCoach:'Amaga el suggeriment',newExercise:'Nou exercici',newFolder:'Nova carpeta',programMenu:'Opcions del programa',
+  routineMenu:'Opcions de la rutina',settings:'Configuració',wkMin:'Minimitza l\'entrenament',workoutMenu:'Opcions de l\'entrenament',hrConnect:'Pulsòmetre',wkTimer:'Temporitzador',back:'Enrere'};
+function a11yFix(root){root.querySelectorAll('button:not([aria-label])').forEach(b=>{const t=b.title||A11Y[b.dataset.a]||(b.hasAttribute('data-close')?'Tanca':b.classList.contains('back')?'Enrere':'');
+  if(t&&(!b.textContent.trim()||b.classList.contains('ibtn')))b.setAttribute('aria-label',t)});
+  root.querySelectorAll('img:not([alt])').forEach(i=>i.setAttribute('alt',''))}
+new MutationObserver(()=>{clearTimeout(a11yFix._t);a11yFix._t=setTimeout(()=>a11yFix(document.body),60)}).observe(document.documentElement,{childList:true,subtree:true});

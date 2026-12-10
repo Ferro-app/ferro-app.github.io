@@ -1,8 +1,14 @@
-const V='ferro-v15',C=V,IMG='ferro-img',TILES='ferro-tiles',TILE_MAX=1500;
-const FILES=['./','index.html','app.css','exercises.js','core.js','ui.js','workout.js','io.js','body.js','body3d.js','body3d.json','body3d.bin','tips.js','extra.js','hr.js','gps.js','strava.js','share.js','lib/leaflet.js','lib/leaflet.css','media.js','mob.js','instr.json','app.js','social.js','qrcode.js','manifest.webmanifest','icon2-192.png','icon2-512.png','icon2-maskable.png','favicon.png','badge.png'];
+const V='ferro-v16',C=V,IMG='ferro-img',TILES='ferro-tiles',TILE_MAX=1500;
+const FILES=['./','index.html','app.css','exercises.js','core.js','ui.js','workout.js','io.js','body.js','body3d.js','body3d.json','body3d.bin','tips.js','extra.js','hr.js','gps.js','strava.js','share.js','guided.js','lib/leaflet.js','lib/leaflet.css','media.js','mob.js','instr.json','app.js','social.js','qrcode.js','manifest.webmanifest','icon2-192.png','icon2-512.png','icon2-maskable.png','favicon.png','badge.png'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(C).then(c=>Promise.all(FILES.map(f=>c.add(new Request(f,{cache:'reload'})).catch(()=>{}))))) ;self.skipWaiting();});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x!==C&&x!==IMG&&x!==TILES).map(x=>caches.delete(x)))));self.clients.claim();});
-self.addEventListener('message',e=>{if(e.data==='version'&&e.source)e.source.postMessage({version:V})});
+let restId=0;
+self.addEventListener('message',e=>{const d=e.data;if(d==='version'&&e.source)return e.source.postMessage({version:V});
+  if(d&&d.t==='restCancel'){restId++;return}
+  if(d&&d.t==='rest'){const id=++restId;const ms=Math.max(0,d.at-Date.now());if(ms>295000)return;
+    e.waitUntil(new Promise(r=>setTimeout(r,ms)).then(async()=>{if(id!==restId)return;
+      const cs=await self.clients.matchAll({type:'window'});if(cs.some(c=>c.visibilityState==='visible'))return;
+      return self.registration.showNotification(d.title,{body:d.body,tag:'rest',renotify:true,requireInteraction:false,vibrate:d.vib?[300,120,300,120,300]:undefined,icon:'icon2-192.png',badge:'badge.png'})}))}});
 async function trim(name,max){const c=await caches.open(name);const k=await c.keys();if(k.length>max)for(const r of k.slice(0,k.length-max))await c.delete(r)}
 // Fitxers de l'app: xarxa amb límit d'1,5 s; si no arriba, la còpia guardada (i s'actualitza igualment en segon pla)
 function appFile(e){
