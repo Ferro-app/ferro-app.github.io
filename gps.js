@@ -121,6 +121,7 @@ async function gpsFinish(){if(!G)return;
   S.workouts.unshift(w);S.workouts.sort((a,b)=>b.start-a.start);invalidate();await DB.put('workouts',w);
   toast(`✓ ${esc(w.name)}: ${w.gps.dist?fKm(w.gps.dist):fDur(w.gps.moving)}`);confetti();render();pushView({v:'workout',id:w.id});
   if(typeof socialAfterSave==='function')try{socialAfterSave(w)}catch(e){}
+  stravaAfterSave(w);
 }
 function gpsStop(){FerroGeo.stop();clearInterval(gpsT);G=null;gpsMap=null;DB.del('kv','gps').catch(()=>{});try{gpsWake&&gpsWake.release()}catch(e){}gpsWake=null;renderGpsMini()}
 function renderGpsMini(){let m=document.getElementById('gpsMini');if(!G){m&&m.remove();return}
@@ -134,14 +135,15 @@ function gpsCard(w){const g=w.gps,sp=sportOf(g.sport);
 function gpsDetail(w){const g=w.gps,sp=sportOf(g.sport);const best=g.splits&&g.splits.length?Math.min(...g.splits):0;
   if(!g.tr||g.tr.length<2)return `<div class="vhead">${backBtn()}<div class="grow" style="min-width:0"><h1 style="font-size:21px" class="ell">${sp.emo} ${esc(w.name||sp.name)}</h1><div class="small muted">${fDate(w.start)} · ${fTime(w.start)}</div></div><button class="ibtn" data-a="gpsMenu" data-id="${w.id}">${ic('dots')}</button></div>
   <div class="stats" style="margin-bottom:12px"><div class="stat"><b>${fDur(g.moving)}</b><span>Durada</span></div>${w.hr?`<div class="stat"><b>${w.hr.avg}</b><span>Pulsacions mitjanes</span></div><div class="stat"><b>${w.hr.max}</b><span>Pulsacions màximes</span></div>`:''}</div>
-  ${w.notes?`<div class="card small muted">📝 ${esc(w.notes)}</div>`:''}${hrCard(w)}`;
+  ${w.notes?`<div class="card small muted">📝 ${esc(w.notes)}</div>`:''}${hrCard(w)}${gpsActions(w)}`;
   setTimeout(()=>{const el=document.getElementById('gdmap');if(el&&!el._m){el._m=1;makeMap(el,g.tr.map(p=>[p[0],p[1]])).catch(()=>{el.innerHTML=routeSVG(g.tr,320,200)})}},30);
   return `<div class="vhead">${backBtn()}<div class="grow" style="min-width:0"><h1 style="font-size:21px" class="ell">${sp.emo} ${esc(w.name||sp.name)}</h1><div class="small muted">${fDate(w.start)} · ${fTime(w.start)}</div></div><button class="ibtn" data-a="gpsMenu" data-id="${w.id}">${ic('dots')}</button></div>
   <div id="gdmap" class="gmap" style="height:260px;margin-bottom:12px"></div>
   <div class="stats" style="margin-bottom:8px"><div class="stat"><b>${fKm(g.dist)}</b><span>Distància</span></div><div class="stat"><b>${fDur(g.moving)}</b><span>Temps en moviment</span></div><div class="stat"><b>${fPace(g.dist,g.moving,sp.mode)}</b><span>${paceLbl(sp.mode)} mitjà</span></div></div>
   <div class="stats" style="margin-bottom:12px"><div class="stat"><b>${fDur(g.elapsed||g.moving)}</b><span>Temps total</span></div><div class="stat"><b>${g.up||0} m</b><span>Desnivell +</span></div><div class="stat"><b>${g.down||0} m</b><span>Desnivell −</span></div></div>
   ${w.notes?`<div class="card small muted">📝 ${esc(w.notes)}</div>`:''}${hrCard(w)}
-  ${g.splits&&g.splits.length?`<div class="card"><h3 style="margin-bottom:8px">Parcials per ${g.unit===100?'100 m':'km'}</h3>${g.splits.map((s,i)=>`<div class="row small" style="gap:10px;margin:5px 0"><span class="dim" style="width:28px">${g.unit===100?(i+1)*100:i+1}</span><div class="grow"><div style="height:8px;border-radius:4px;background:${s===best?'var(--ac)':'var(--card2)'};width:${Math.round(best/s*100)}%"></div></div><b style="width:70px;text-align:right">${sp.mode==='speed'?((g.unit/s)*3.6).toFixed(1).replace('.',',')+' km/h':fDur(s)}</b></div>`).join('')}</div>`:''}`}
+  ${g.splits&&g.splits.length?`<div class="card"><h3 style="margin-bottom:8px">Parcials per ${g.unit===100?'100 m':'km'}</h3>${g.splits.map((s,i)=>`<div class="row small" style="gap:10px;margin:5px 0"><span class="dim" style="width:28px">${g.unit===100?(i+1)*100:i+1}</span><div class="grow"><div style="height:8px;border-radius:4px;background:${s===best?'var(--ac)':'var(--card2)'};width:${Math.round(best/s*100)}%"></div></div><b style="width:70px;text-align:right">${sp.mode==='speed'?((g.unit/s)*3.6).toFixed(1).replace('.',',')+' km/h':fDur(s)}</b></div>`).join('')}</div>`:''}${gpsActions(w)}`}
+function gpsActions(w){return `<div class="col"><button class="btn block" data-a="shareCards" data-id="${w.id}">${ic('share')} Comparteix</button><button class="btn block" data-a="strava" data-id="${w.id}">🟧 ${w.strava?'Veure a Strava':'Penja a Strava'}</button></div>`}
 /* ---------- GPX ---------- */
 function toGPX(w){const g=w.gps;let t=w.start;const pts=g.tr.map(p=>{t+=p[3]*1000;return `<trkpt lat="${p[0]}" lon="${p[1]}">${p[2]!=null?`<ele>${p[2]}</ele>`:''}<time>${new Date(t).toISOString()}</time></trkpt>`}).join('\n');
   return `<?xml version="1.0" encoding="UTF-8"?>\n<gpx version="1.1" creator="Ferro" xmlns="http://www.topografix.com/GPX/1/1"><metadata><name>${esc(w.name)}</name><time>${new Date(w.start).toISOString()}</time></metadata><trk><name>${esc(w.name)}</name><type>${g.sport}</type><trkseg>\n${pts}\n</trkseg></trk></gpx>`}

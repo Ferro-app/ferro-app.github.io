@@ -316,3 +316,9 @@ svg.route{flex:none;background:var(--card2);border-radius:10px}
 html:not(.light) .leaflet-tile-pane{filter:brightness(.75) contrast(1.1) saturate(.8)}
 
 .hrpill.off{background:var(--card2);color:var(--tx);border:1px solid #ef4444}
+
+.shcar{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;gap:0;scrollbar-width:none}.shcar::-webkit-scrollbar{display:none}
+.shc{flex:0 0 100%;scroll-snap-align:center;padding:0 6px;box-sizing:border-box}
+.shc img{width:100%;max-height:62vh;object-fit:contain;border-radius:14px;display:block;background:#0b0c10}
+.shc img.tr{background:repeating-conic-gradient(#3a3f4a 0 25%,#2a2e37 0 50%) 0 0/24px 24px}
+.shdots{display:flex;justify-content:center;gap:6px;margin-top:10px}.shdots i{width:7px;height:7px;border-radius:50%;background:var(--card2)}.shdots i.on{background:var(--ac)}

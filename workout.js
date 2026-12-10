@@ -185,7 +185,7 @@ let tickT=null,wakeLock=null,audioCtx=null,restT=null;const prCache=new Map();
 function startWorkout(src){
   setTimeout(()=>{if(typeof hrAutoStart==='function')hrAutoStart()},600);
   const go=()=>{
-    const w={id:'w_'+uid(),name:'',start:Date.now(),routineId:null,notes:'',exercises:[],rest:null};
+    const w={id:'w_'+uid(),name:'',start:Date.now(),started:false,routineId:null,notes:'',exercises:[],rest:null};
     if(src&&src.kind==='routine'){const r=src.r;w.name=r.name;w.routineId=r.id;w.routineNotes=r.notes||'';
       w.exercises=r.exercises.map(x=>({exId:x.exId,notes:x.notes||'',rest:x.rest,ss:x.ss??null,timer:x.timer||null,sets:x.sets.map(s=>({type:s.type||'n',w:s.w??null,r:s.r2?null:(s.r??null),rr:s.r2?`${s.r}-${s.r2}`:null,t:s.t??null,d:s.d??null,done:false}))}));}
     else if(src&&src.kind==='workout'){const o=src.w;w.name=o.name;w.routineId=o.routineId||null;
@@ -222,7 +222,7 @@ function renderWorkout(){
   const w=S.active;if(!w)return;
   $('#wk').innerHTML=`<div class="wk-top"><button class="ibtn" data-a="wkMin">${ic('min')}</button>
     <div class="t" data-a="wkRename"><b class="ell">${esc(w.name||'Entrenament')}</b><span data-elapsed>0:00</span></div>
-    <button class="ibtn" data-a="hrConnect" title="Pulsòmetre">❤</button><button class="ibtn" data-a="wkTimer" title="Temporitzador">${ic('timer')}</button><button class="btn ok sm" data-a="wkFinish">Acaba</button></div>
+    <button class="ibtn" data-a="hrConnect" title="Pulsòmetre">❤</button><button class="ibtn" data-a="wkTimer" title="Temporitzador">${ic('timer')}</button>${w.started===false?`<button class="btn pri sm" data-a="wkBegin">${ic('play')} Comença</button>`:`<button class="btn ok sm" data-a="wkFinish">Acaba</button>`}</div>
     <div id="wkbody"></div><div id="rest" class="hide"></div>`;
   renderWorkoutBody();renderRest();tick();
 }
@@ -245,7 +245,9 @@ async function addExercisesLive(){const ids=await pickExercises(true);if(!ids||!
   ids.forEach(id=>{S.active.exercises.push({exId:id,notes:'',rest:null,ss:null,sets:defaultSets(id,'live'),_prev:lastSets(id)})});
   renderWorkoutBody();saveActive();setTimeout(()=>{const b=$('#wkbody');b.scrollTo({top:b.scrollHeight,behavior:'smooth'})},80)}
 
+function wkBegin(){const w=S.active;if(!w||w.started!==false)return;w.start=Date.now();w.started=true;saveActive();renderWorkout();toast('▶ Comença el temps')}
 function checkSet(xi,si){
+  if(S.active&&S.active.started===false)wkBegin();
   const w=S.active,x=w.exercises[xi],s=x.sets[si],t=exOf(x.exId).type;
   if(s.done){s.done=false;s.pr=null;renderWorkoutBody();saveActive();return}
   // omple buits amb la sèrie anterior
@@ -279,7 +281,7 @@ function betterOrEq(a,b,t){if(['wr','wbw'].includes(t))return e1rm(a.w,a.r)>=e1r
 function startTick(){clearInterval(tickT);tickT=setInterval(tick,1000);tick()}
 function tick(){
   if(!S.active){clearInterval(tickT);return}
-  const e=fDur((Date.now()-S.active.start)/1000);$$('[data-elapsed]').forEach(el=>el.textContent=e);
+  const e=S.active.started===false?'Sense començar':fDur((Date.now()-S.active.start)/1000);$$('[data-elapsed]').forEach(el=>el.textContent=e);
   if(restEnd){const left=Math.ceil((restEnd-Date.now())/1000);
     if(left<=0){restDone();return}
     $$('[data-restmini]').forEach(el=>el.textContent='⏱ '+fDur(left));
@@ -393,6 +395,7 @@ async function finishWorkout(){
     exercises:w.exercises.map(x=>({exId:x.exId,notes:x.notes||'',rest:x.rest??null,ss:x.ss??null,timer:x.timer||null,sets:x.sets.filter(s=>s.done&&!s._drop).map(s=>{const o={type:s.type||'n'};['w','r','t','d','rpe'].forEach(f=>{if(s[f]!=null)o[f]=s[f]});return o})})).filter(x=>x.sets.length)};
   if(w.hr&&w.hr.length)out.hr=hrSummary(w.hr);
   S.workouts.unshift(out);S.workouts.sort((a,b)=>b.start-a.start);invalidate();_prCache.delete(out.id);await DB.put('workouts',out);
+  if(typeof stravaAfterSave==='function')stravaAfterSave(out);
   S.active=null;await DB.del('kv','active');restEnd=0;clearInterval(tickT);releaseWake();
   minimizeWorkout();render();summarySheet(out);socialAfterSave(out);
 }
@@ -406,14 +409,15 @@ function summarySheet(w){
     <div class="field"><textarea class="inp" id="snotes" placeholder="Com t'has sentit? (opcional)">${esc(w.notes)}</textarea></div>
     ${painField(w)}
     <div class="col">${r?`<button class="btn block" id="supd">${ic('replay')} Actualitza la rutina amb aquests valors</button>`:`<button class="btn block" id="ssave">${ic('list')} Desa com a rutina</button>`}
-    <button class="btn block" id="sshare">${ic('share')} Comparteix el resum</button>
+    <button class="btn block" id="sshare">${ic('share')} Comparteix (imatges per a xarxes)</button>
+    <button class="btn block" data-a="strava" data-id="${w.id}">🟧 ${w.strava?'Veure a Strava':'Penja a Strava'}</button>
     <button class="btn pri block" data-close>Fet</button></div>`,
     onClose:async()=>{const nm=L.body.querySelector('#sname').value.trim()||w.name;const no=L.body.querySelector('#snotes').value;const pc=readPain(L.body,w);if(pc||nm!==w.name||no!==w.notes){w.name=nm;w.notes=no;await DB.put('workouts',w);render()}}});
   bindPain(L.body,w);
   if(prs.length)setTimeout(confetti,350);
   const u=L.body.querySelector('#supd');if(u)u.onclick=async()=>{r.exercises=w.exercises.map(x=>({exId:x.exId,notes:(r.exercises.find(y=>y.exId===x.exId)||{}).notes||x.notes||'',rest:x.rest,ss:x.ss,timer:x.timer||null,sets:x.sets.map(s=>({type:s.type,w:s.w??null,r:s.r??null,t:s.t??null,d:s.d??null}))}));await DB.put('routines',r);u.disabled=true;u.textContent='Rutina actualitzada ✓'};
   const sv=L.body.querySelector('#ssave');if(sv)sv.onclick=async()=>{const nr=routineFromWorkout(w);S.routines.push(nr);await DB.put('routines',nr);sv.disabled=true;sv.textContent='Rutina desada ✓'};
-  L.body.querySelector('#sshare').onclick=()=>shareWorkout(w);
+  L.body.querySelector('#sshare').onclick=()=>shareCards(w);
 }
 function routineFromWorkout(w){return {id:'r_'+uid(),name:w.name,folderId:null,order:S.routines.length,notes:'',exercises:w.exercises.map(x=>({exId:x.exId,notes:x.notes||'',rest:x.rest??null,ss:x.ss??null,timer:x.timer||null,sets:x.sets.map(s=>({type:s.type||'n',w:s.w??null,r:s.r??null,t:s.t??null,d:s.d??null}))}))}}
 function shareWorkout(w){

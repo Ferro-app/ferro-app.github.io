@@ -11,6 +11,8 @@ const ACT={
   gpsStart:()=>gpsPickSport(),
   hrConnect:()=>HR.on?menuSheet('Banda de pulsacions',[{label:'Desconnecta',icon:'trash',v:'off',bad:true}]).then(v=>{if(v==='off')HR.disconnect()}):HR.connect(),
   importGPX:()=>importGPX(),
+  shareCards:el=>{const w=S.workouts.find(x=>x.id===el.dataset.id);if(w)shareCards(w)},
+  strava:el=>{const w=S.workouts.find(x=>x.id===el.dataset.id);if(w)stravaUpload(w)},
   gpsMenu:async el=>{const w=S.workouts.find(x=>x.id===el.dataset.id);if(!w)return;
     const v=await menuSheet(esc(w.name),[{label:'Canvia el nom',icon:'edit',v:'name'},{label:'Notes',icon:'edit',v:'notes'},...(w.gps.tr&&w.gps.tr.length>1?[{label:'Exporta GPX',icon:'share',v:'gpx'}]:[]),{label:'Elimina',icon:'trash',v:'del',bad:true}]);
     if(v==='name'){const n=await promptSheet('Nom de l\'activitat',w.name);if(n){w.name=n;await DB.put('workouts',w);render()}}
@@ -73,11 +75,12 @@ const ACT={
     if(v==='edit')openWorkoutEditor(w);
     else if(v==='rep')startWorkout({kind:'workout',w});
     else if(v==='rout'){const r=routineFromWorkout(w);S.routines.push(r);await DB.put('routines',r);toast('Rutina creada: '+esc(r.name))}
-    else if(v==='share')shareWorkout(w);
+    else if(v==='share')shareCards(w);
     else if(v==='del'){if(await confirmSheet('Eliminar l\'entrenament?','No es pot desfer.','Elimina',true)){S.workouts=S.workouts.filter(x=>x!==w);invalidate();_prCache.clear();await DB.del('workouts',w.id);history.back();toast('Entrenament eliminat');if(typeof FB!=='undefined'&&FB.user)FB.m.deleteDoc(D('users',FB.user.uid,'workouts',w.id)).catch(()=>{})}}},
   /* entrenament en directe */
   wkMin:()=>{history.back()},
   wkFinish:()=>finishWorkout(),
+  wkBegin:()=>wkBegin(),
   wkDiscard:()=>discardWorkout(),
   wkAddEx:()=>addExercisesLive(),
   wkTimer:()=>timerTool(),
@@ -120,6 +123,7 @@ window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();installEvt=
   render();
   checkIncomingRoutine();
   gpsBoot();
+  stravaCheckReturn();
   if(typeof socialBoot==='function')socialBoot();
   const qa=new URLSearchParams(location.search).get('a');if(qa){history.replaceState(null,'',location.pathname);if(qa==='empty')setTimeout(()=>startWorkout(null),300);else if(qa==='timer')setTimeout(timerTool,300);else if(qa==='routines')goTab('routines')}
   if(S.active){S.active.exercises.forEach(x=>{if(!x._prev)x._prev=lastSets(x.exId,S.active.id)});renderMini();startTick()}
