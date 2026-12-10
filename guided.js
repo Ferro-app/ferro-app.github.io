@@ -47,7 +47,7 @@ function gdRender(){if(!GD)return;const el=GD.L.body.querySelector('#gd');
       :`<div class="gdring" id="gdr"><b id="gdt">${fDur(GD.phase==='work'?GD.secs:4)}</b></div>`}
     ${GD.phase==='rest'?`<button class="btn block" data-gd="skiprest">Salta el descans</button>`:''}
     <div class="row" style="gap:8px;margin-top:12px">${GD.phase!=='reps'?`<button class="btn grow" data-gd="pause">${GD.paused?'▶ Continua':'⏸ Pausa'}</button>`:''}<button class="btn grow" data-gd="skip">Salta la sèrie</button></div>
-    ${nx?`<p class="small muted" style="margin-top:14px">Després: ${esc(nx.name)}</p>`:''}
+    ${nx?`<p class="small muted" style="margin-top:14px">${t('Després:')} ${esc(nx.name)}</p>`:''}
     ${(typeof EX_HOW!=='undefined'&&EX_HOW[e.en])?`<p class="small" style="margin-top:8px;opacity:.85">${esc(EX_HOW[e.en])}</p>`:''}</div>`;
   gdTick()}
 function gdClick(ev){const b=ev.target.closest('[data-gd]');if(!b||!GD)return;const a=b.dataset.gd;

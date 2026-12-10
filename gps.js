@@ -21,9 +21,9 @@ const FerroGeo={
   stop(){if(this._id!=null)navigator.geolocation.clearWatch(this._id);this._id=null}
 };
 function hav(a,b){const R=6371e3,r=Math.PI/180;const dLa=(b.lat-a.lat)*r,dLo=(b.lon-a.lon)*r;const x=Math.sin(dLa/2)**2+Math.cos(a.lat*r)*Math.cos(b.lat*r)*Math.sin(dLo/2)**2;return 2*R*Math.asin(Math.sqrt(x))}
-const fKm=m=>(m/1000).toFixed(m<10000?2:1).replace('.',',')+' km';
+const fKm=m=>(m/1000).toFixed(m<10000?2:1).replace('.',DEC)+' km';
 function fPace(m,s,mode){if(!m||!s)return mode==='speed'?'0,0 km/h':'–';
-  if(mode==='speed')return (m/s*3.6).toFixed(1).replace('.',',')+' km/h';
+  if(mode==='speed')return (m/s*3.6).toFixed(1).replace('.',DEC)+' km/h';
   const per=mode==='swim'?100:1000;const p=s/(m/per);if(p>5999)return '–';return fDur(p)+(mode==='swim'?' /100 m':' /km')}
 const paceLbl=mode=>mode==='speed'?'Velocitat':'Ritme';
 /* track compacte: [lat,lon,alt,dt(s),pausa?] */
@@ -142,7 +142,7 @@ function gpsDetail(w){const g=w.gps,sp=sportOf(g.sport);const best=g.splits&&g.s
   <div class="stats" style="margin-bottom:8px"><div class="stat"><b>${fKm(g.dist)}</b><span>Distància</span></div><div class="stat"><b>${fDur(g.moving)}</b><span>Temps en moviment</span></div><div class="stat"><b>${fPace(g.dist,g.moving,sp.mode)}</b><span>${paceLbl(sp.mode)} mitjà</span></div></div>
   <div class="stats" style="margin-bottom:12px"><div class="stat"><b>${fDur(g.elapsed||g.moving)}</b><span>Temps total</span></div><div class="stat"><b>${g.up||0} m</b><span>Desnivell +</span></div><div class="stat"><b>${g.down||0} m</b><span>Desnivell −</span></div></div>
   ${w.notes?`<div class="card small muted">📝 ${esc(w.notes)}</div>`:''}${hrCard(w)}
-  ${g.splits&&g.splits.length?`<div class="card"><h3 style="margin-bottom:8px">Parcials per ${g.unit===100?'100 m':'km'}</h3>${g.splits.map((s,i)=>`<div class="row small" style="gap:10px;margin:5px 0"><span class="dim" style="width:28px">${g.unit===100?(i+1)*100:i+1}</span><div class="grow"><div style="height:8px;border-radius:4px;background:${s===best?'var(--ac)':'var(--card2)'};width:${Math.round(best/s*100)}%"></div></div><b style="width:70px;text-align:right">${sp.mode==='speed'?((g.unit/s)*3.6).toFixed(1).replace('.',',')+' km/h':fDur(s)}</b></div>`).join('')}</div>`:''}${gpsActions(w)}`}
+  ${g.splits&&g.splits.length?`<div class="card"><h3 style="margin-bottom:8px">Parcials per ${g.unit===100?'100 m':'km'}</h3>${g.splits.map((s,i)=>`<div class="row small" style="gap:10px;margin:5px 0"><span class="dim" style="width:28px">${g.unit===100?(i+1)*100:i+1}</span><div class="grow"><div style="height:8px;border-radius:4px;background:${s===best?'var(--ac)':'var(--card2)'};width:${Math.round(best/s*100)}%"></div></div><b style="width:70px;text-align:right">${sp.mode==='speed'?((g.unit/s)*3.6).toFixed(1).replace('.',DEC)+' km/h':fDur(s)}</b></div>`).join('')}</div>`:''}${gpsActions(w)}`}
 function gpsActions(w){return `<div class="col"><button class="btn block" data-a="shareCards" data-id="${w.id}">${ic('share')} Comparteix</button><button class="btn block" data-a="strava" data-id="${w.id}">🟧 ${w.strava?'Veure a Strava':'Penja a Strava'}</button></div>`}
 /* ---------- GPX ---------- */
 function toGPX(w){const g=w.gps;let t=w.start;const pts=g.tr.map(p=>{t+=p[3]*1000;return `<trkpt lat="${p[0]}" lon="${p[1]}">${p[2]!=null?`<ele>${p[2]}</ele>`:''}<time>${new Date(t).toISOString()}</time></trkpt>`}).join('\n');

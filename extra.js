@@ -51,7 +51,7 @@ function exBody(e){
 }
 function heatBody(map){
   const mx=Math.max(1,...Object.values(map));
-  const info={};Object.keys(MUSCLES).forEach(m=>{const v=Math.round((map[m]||0)*10)/10;info[m]=v?`${String(v).replace('.',',')} ${v===1?'sèrie':'sèries'}`:'0 sèries'});
+  const info={};Object.keys(MUSCLES).forEach(m=>{const v=Math.round((map[m]||0)*10)/10;info[m]=v?`${String(v).replace('.',DEC)} ${v===1?'sèrie':'sèries'}`:'0 sèries'});
   return bodySVG(m=>{const v=map[m]||0;if(!v)return'var(--body2)';return `rgba(255,107,44,${(0.22+0.78*v/mx).toFixed(2)})`},info,`data-heat="${esc(JSON.stringify(map))}" data-yaw="0"`);
 }
 let _instr=null;

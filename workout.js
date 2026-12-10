@@ -19,9 +19,9 @@ function inVal(f,s,t){
   const v=s[f];if(v==null)return'';
   if(f==='w')return fmtN(toDisp(v),2).replace(/\s/g,'');
   if(f==='t')return fDur(v);
-  if(f==='d')return t==='dist'?String(round(v/1000,3)).replace('.',','):String(v);
+  if(f==='d')return t==='dist'?String(round(v/1000,3)).replace('.',DEC):String(v);
   if(f==='r'&&s.r2)return `${v}-${s.r2}`;
-  return String(v).replace('.',',');
+  return String(v).replace('.',DEC);
 }
 function phVal(f,p,t){ // placeholder a partir de la sèrie anterior
   if(!p||p[f]==null){return f==='r'&&p&&p.rr?p.rr:''}

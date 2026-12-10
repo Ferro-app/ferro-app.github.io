@@ -1,4 +1,4 @@
-const APP_VERSION='v22';
+const APP_VERSION='v23';
 /* ===== errors: registre local + avís amb botó de recàrrega (mai pantalla en blanc) ===== */
 function errLog(){try{return JSON.parse(localStorage.getItem('ferro-err')||'[]')}catch(e){return []}}
 function logErr(msg,stack){try{const L=errLog();L.push({t:Date.now(),v:APP_VERSION,m:String(msg).slice(0,300),s:String(stack||'').slice(0,800)});localStorage.setItem('ferro-err',JSON.stringify(L.slice(-30)))}catch(e){}
@@ -25,7 +25,8 @@ const clone=o=>JSON.parse(JSON.stringify(o));
 const norm=s=>String(s||'').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^a-z0-9]+/g,' ').trim();
 const num=v=>{if(v===''||v==null)return null;const n=parseFloat(String(v).replace(',','.'));return isFinite(n)?n:null};
 const round=(n,d=1)=>{const p=10**d;return Math.round(n*p)/p};
-const fmtN=(n,d=1)=>n==null?'':(Math.round(n*10**d)/10**d).toLocaleString(LANG==='en'?'en-GB':'ca-ES',{maximumFractionDigits:d});
+const DEC=LANG==='en'?'.':',';
+const fmtN=(n,d=1)=>n==null?'':(Math.round(n*10**d)/10**d).toLocaleString(LOC,{maximumFractionDigits:d});
 const DAY=864e5;
 
 /* ===== icones (traç) ===== */

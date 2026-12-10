@@ -118,6 +118,9 @@ document.addEventListener('click',async e=>{
 /* ===== inici ===== */
 (async function init(){
   try{await loadAll()}catch(e){document.body.innerHTML='<p style="padding:30px">No es pot obrir la base de dades: '+esc(e.message)+'</p>';return}
+  // idioma: qui ja feia servir Ferro (en català) es queda en català encara que el mòbil estigui en un altre idioma
+  try{if(!localStorage.getItem('ferro-lang')){const want=S.settings.lang||((S.workouts.length||S.routines.length||S.settings.onboarded)?'ca':null);
+    if(want){localStorage.setItem('ferro-lang',want);if(want!==LANG){location.reload();return}}}}catch(e){}
   applyTheme();matchMedia('(prefers-color-scheme: light)').addEventListener('change',applyTheme);
   window._ferroReady=true;render();
   try{checkIncomingRoutine();}catch(e){logErr(e.message,e.stack)}

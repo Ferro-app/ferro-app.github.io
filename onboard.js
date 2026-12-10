@@ -1,7 +1,7 @@
 'use strict';
 /* ===== Benvinguda: configuració inicial i mini tutorial pas a pas (només la primera vegada) ===== */
 function needsOnboarding(){return !S.settings.onboarded&&!S.workouts.length&&!S.routines.length}
-async function onboardDone(){S.settings.onboarded=Date.now();await saveSettings()}
+async function onboardDone(){S.settings.onboarded=Date.now();S.settings.lang=S.settings.lang||LANG;try{if(!localStorage.getItem('ferro-lang'))localStorage.setItem('ferro-lang',LANG)}catch(e){}await saveSettings()}
 function onboarding(){
   const s=S.settings;const D={name:s.name||'',unit:s.unit||'kg',weight:'',height:s.heightCm||'',age:s.age||'',goal:s.weekGoal||3,rest:s.rest??90,sex:s.sex||''};
   let step=0;let done=false;

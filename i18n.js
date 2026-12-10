@@ -13,7 +13,7 @@ const _NUM=/\d+(?:[.,:]\d+)*/g;
 const _miss=new Set();
 function tKey(s){return s.replace(/\s+/g,' ').trim().replace(_NUM,'#')}
 function t(s){if(LANG==='ca'||s==null)return s;const str=String(s);const m=str.match(/^(\s*)([\s\S]*?)(\s*)$/);const core=m[2];if(!core)return str;
-  const D=I18N[LANG];let v=D[core];if(v!=null)return m[1]+v+m[3];
+  const D=I18N[LANG];let v=D[core];if(v==null&&/\s\s/.test(core))v=D[core.replace(/\s+/g,' ')];if(v!=null)return m[1]+v+m[3];
   const nums=core.match(_NUM);if(nums){const k=tKey(core);v=D[k];if(v!=null){let i=0;return m[1]+v.replace(/#/g,()=>nums[i++]??'#')+m[3]}}
   const pre=core.match(/^([^\p{L}\d]+\s)(\p{L}[\s\S]*)$/u);if(pre){const r=t(pre[2]);if(r!==pre[2])return m[1]+pre[1]+r+m[3]}
   if(core.includes(' · ')){const parts=core.split(' · ');const tp=parts.map(x=>t(x));if(tp.some((x,i)=>x!==parts[i]))return m[1]+tp.join(' · ')+m[3]}

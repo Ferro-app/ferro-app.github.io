@@ -90,7 +90,7 @@ const SH_KCAL=[['🥐','croissant','croissants',270],['🍺','canya','canyes',10
 const SH_WH=[['📱','càrrega de mòbil','càrregues de mòbil',15],['💡','hora de bombeta LED','hores de bombeta LED',9],['🚲','km en bici elèctrica','km en bici elèctrica',10],['☕','cafè de cafetera','cafès de cafetera',30]];
 function shEquiv(v,list){// tria l'objecte més gran que hi càpiga almenys un cop
   list=[...list].sort((a,b)=>a[3]-b[3]);let best=list[0];for(const o of list)if(v>=o[3])best=o;const n=v/best[3];
-  return {emo:best[0],n,txt:`${n<10?fmtN(n,1):fmtN(n,0)} ${Math.round(n*10)===10?best[1]:best[2]}`}}
+  return {emo:best[0],n,txt:`${n<10?fmtN(n,1):fmtN(n,0)} ${t(Math.round(n*10)===10?best[1]:best[2])}`}}
 function wkKcal(w){const c=wkCalories(w);return c?c.kcal:0}
 function shCanvas(h=SH_H){const cv=document.createElement('canvas');cv.width=SH_W;cv.height=h;const c=cv.getContext('2d');shBg(c,SH_W,h);return [cv,c]}
 function shBig(c,emo,big,sub,y){shTxt(c,emo,SH_W/2,y,{size:200,align:'center'});shTxt(c,big,SH_W/2,y+150,{size:84,w:800,align:'center',max:SH_W-100});if(sub)shTxt(c,sub,SH_W/2,y+215,{size:34,w:500,col:'rgba(255,255,255,.65)',align:'center',max:SH_W-100})}
@@ -100,27 +100,27 @@ async function cardCompare(w){
   if(w.gps){const g=w.gps;if(!g.dist&&!g.up)return null;
     shHead(c,SH_W,'Si ho comparem…',w.name||sportOf(g.sport).name);
     const d=g.dist?shEquiv(g.dist,SH_DIST):null;const u=g.up>20?shEquiv(g.up,SH_UP):null;
-    if(d)shBig(c,d.emo,d.txt,`${fKm(g.dist)} recorreguts`,450);
-    const rows=[];if(u)rows.push([u.emo,`Has pujat ${fmtN(g.up,0)} m: ${u.txt}`]);
+    if(d)shBig(c,d.emo,d.txt,`${fKm(g.dist)} ${t('recorreguts')}`,450);
+    const rows=[];if(u)rows.push([u.emo,`${t('Has pujat')} ${fmtN(g.up,0)} m: ${u.txt}`]);
     if(g.dist)rows.push(['🚶',`Unes ${fmtN(g.dist/0.75,0)} passes`]);if(g.dist&&g.dist>=1000)rows.push(['🛣️',`${fmtN(g.dist/11000*100,0)} % de l\'avinguda Diagonal`]);
     shRows(c,rows.slice(0,3),d?800:330);await shFooter(c,SH_W,SH_H);return cv}
   const st=wkStats(w);if(!st.vol)return null;const e=shEquiv(st.vol,SH_OBJ);
   shHead(c,SH_W,'Avui has aixecat…',w.name||'Entrenament');
-  shBig(c,e.emo,e.txt,`${fVol(st.vol)} en total`,470);
-  const others=SH_OBJ.filter(o=>o[3]<st.vol&&o[0]!==e.emo).slice(-3).reverse().map(o=>[o[0],`o ${fmtN(st.vol/o[3],0)} ${o[2]}`]);
+  shBig(c,e.emo,e.txt,`${fVol(st.vol)} ${t('en total')}`,470);
+  const others=SH_OBJ.filter(o=>o[3]<st.vol&&o[0]!==e.emo).slice(-3).reverse().map(o=>[o[0],`${t('o')} ${fmtN(st.vol/o[3],0)} ${t(o[2])}`]);
   shRows(c,others.slice(0,2),830);await shFooter(c,SH_W,SH_H);return cv}
 async function cardEnergy(w){const kcal=wkKcal(w);if(!kcal)return null;const [cv,c]=shCanvas();
   shHead(c,SH_W,'Energia cremada',w.name||'Entrenament');
-  shBig(c,'🔥',`${fmtN(kcal,0)} kcal`,`≈ ${fmtN(kcal*1.163,0)} Wh d'energia`,390);
+  shBig(c,'🔥',`${fmtN(kcal,0)} kcal`,`≈ ${fmtN(kcal*1.163,0)} ${t('Wh d\'energia')}`,390);
   const k=SH_KCAL[Math.floor((w.start/864e5))%SH_KCAL.length];const a=shEquiv(kcal,[k]);const b=shEquiv(kcal,SH_KCAL.filter(x=>x!==k));
   const wh=kcal*1.163;const p=shEquiv(wh,[SH_WH[0]]),l=shEquiv(wh,[SH_WH[1]]);
-  shRows(c,[[a.emo,`Com menjar-te ${a.txt}`],[b.emo,`o ${b.txt}`],[p.emo,`Prou per a ${p.txt}`],[l.emo,`o ${l.txt}`]],700);
+  shRows(c,[[a.emo,`${t('Com menjar-te')} ${a.txt}`],[b.emo,`${t('o')} ${b.txt}`],[p.emo,`${t('Prou per a')} ${p.txt}`],[l.emo,`${t('o')} ${l.txt}`]],700);
   shTxt(c,(wkCalories(w)||{}).how==='hr'?'Calculat amb les pulsacions, el pes i l\'edat':`Estimació a partir del temps, l'esport i el teu pes (${fmtN(toDisp(bodyKg()),0)} ${U()})`,SH_W/2,SH_H-150,{size:24,w:500,col:'rgba(255,255,255,.4)',align:'center'});
   await shFooter(c,SH_W,SH_H);return cv}
 async function cardWeek(w){const ws0=weekStart(w.start),ws=S.workouts.filter(x=>x.start>=ws0&&x.start<ws0+7*DAY);if(!ws.some(x=>x.id===w.id))ws.push(w);
   const [cv,c]=shCanvas();const goal=S.settings.weekGoal||3;let vol=0,dur=0,km=0;ws.forEach(x=>{vol+=wkStats(x).vol;dur+=x.gps?(x.gps.moving||0):(x.end-x.start)/1000;km+=x.gps&&x.gps.dist||0});
   shHead(c,SH_W,'La meva setmana',`${cap(fDate(ws0))} – ${fDate(ws0+6*DAY)}`);
-  const days=['dl','dt','dc','dj','dv','ds','dg'];days.forEach((d,i)=>{const t0=ws0+i*DAY;const has=ws.filter(x=>x.start>=t0&&x.start<t0+DAY);const x=110+i*143;
+  const days={es:['L','M','X','J','V','S','D'],en:['Mo','Tu','We','Th','Fr','Sa','Su']}[LANG]||['dl','dt','dc','dj','dv','ds','dg'];days.forEach((d,i)=>{const t0=ws0+i*DAY;const has=ws.filter(x=>x.start>=t0&&x.start<t0+DAY);const x=110+i*143;
     c.beginPath();c.arc(x,380,52,0,Math.PI*2);c.fillStyle=has.length?'#ff6b2c':'rgba(255,255,255,.08)';c.fill();
     shTxt(c,has.length?(has[0].gps?sportOf(has[0].gps.sport).emo:'🏋️'):'',x,398,{size:44,align:'center'});shTxt(c,d,x,475,{size:30,w:600,col:'rgba(255,255,255,.6)',align:'center'})});
   shStat(c,60,640,`${ws.length}/${goal}`,'Entrenaments');shStat(c,560,640,fDurLong(dur),'Temps');
@@ -132,7 +132,7 @@ async function cardProgress(w){if(w.gps)return null;const st=wkStats(w);
   if(!prev){const last=S.workouts.filter(x=>x.id!==w.id&&!x.gps&&x.start<w.start).slice(0,5);if(last.length<2)return null;
     const avg=k=>last.reduce((a,x)=>a+(k==='dur'?(x.end-x.start)/1000:wkStats(x)[k]),0)/last.length;prev={_v:avg('vol'),_s:avg('sets'),_d:avg('dur'),_r:avg('reps')};lbl='la mitjana dels últims entrenaments'}
   const P=prev._v!=null?prev:{_v:wkStats(prev).vol,_s:wkStats(prev).sets,_d:(prev.end-prev.start)/1000,_r:wkStats(prev).reps};
-  const [cv,c]=shCanvas();shHead(c,SH_W,'Progrés',(w.name||'Entrenament')+' · comparat amb '+lbl);
+  const [cv,c]=shCanvas();shHead(c,SH_W,'Progrés',(w.name||t('Entrenament'))+' · '+t('comparat amb')+' '+t(lbl));
   const pct=(a,b)=>b?Math.round((a-b)/b*100):0;
   const rows=[['Volum',fVol(st.vol),pct(st.vol,P._v)],['Sèries',String(st.sets),pct(st.sets,P._s)],['Repeticions',String(st.reps),pct(st.reps,P._r)],['Durada',fDurLong(st.dur),pct(st.dur,P._d)]];
   let y=300;rows.forEach(([l,v,p])=>{shRound(c,60,y,SH_W-120,170,28);c.fillStyle='rgba(255,255,255,.06)';c.fill();shTxt(c,l,100,y+60,{size:32,w:500,col:'rgba(255,255,255,.6)'});shTxt(c,v,100,y+130,{size:60,w:800});
@@ -142,5 +142,5 @@ async function cardMilestone(w){const all=S.workouts.some(x=>x.id===w.id)?S.work
   let vol=0,km=0;all.forEach(x=>{vol+=wkStats(x).vol;km+=x.gps&&x.gps.dist||0});const [cv,c]=shCanvas();
   shHead(c,SH_W,`Entrenament número ${n}`,'Des que faig servir Ferro');
   shTxt(c,String(n),SH_W/2,560,{size:260,w:900,align:'center',col:'#ff6b2c'});
-  const e=vol?shEquiv(vol,SH_OBJ):null;const rows=[];if(vol)rows.push(['🏋️',`${fVol(vol)} aixecats en total`]);if(e)rows.push([e.emo,`Com aixecar ${e.txt}`]);if(km)rows.push(['📍',`${fKm(km)} recorreguts`]);
+  const e=vol?shEquiv(vol,SH_OBJ):null;const rows=[];if(vol)rows.push(['🏋️',`${fVol(vol)} ${t('aixecats en total')}`]);if(e)rows.push([e.emo,`${t('Com aixecar')} ${e.txt}`]);if(km)rows.push(['📍',`${fKm(km)} ${t('recorreguts')}`]);
   shRows(c,rows,720);await shFooter(c,SH_W,SH_H);return cv}
