@@ -26,6 +26,7 @@ const ACT={
   exMetric:el=>{const t=S.ui.stack[S.ui.stack.length-1];t.metric=el.dataset.k;render(true)},
   exRange:el=>{const t=S.ui.stack[S.ui.stack.length-1];t.range=el.dataset.k;render(true)},
   exMuscle:el=>{S.ui.exm=el.dataset.k;$$('#exm .chip').forEach(c=>c.classList.toggle('on',c===el));fillExList()},
+  exOrigin:el=>{S.ui.exo=el.dataset.k;$$('#exo .chip').forEach(c=>c.classList.toggle('on',c===el));fillExList()},
   exEquip:el=>{S.ui.exe=el.dataset.k;$$('#exe .chip').forEach(c=>c.classList.toggle('on',c===el));fillExList()},
   newExercise:async()=>{const e=await exerciseForm(null,S.ui.tab==='exercises'?S.ui.exq||'':'');if(e){S.ui.exq='';render()}},
   editExercise:async el=>{const e=S.ex.get(el.dataset.id);if(!e)return;const n=await exerciseForm(e);if(n){n.edited=true;await DB.put('ex',n);render(true)}},
