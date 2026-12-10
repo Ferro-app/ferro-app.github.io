@@ -1,4 +1,4 @@
-const APP_VERSION='v21';
+const APP_VERSION='v22';
 /* ===== errors: registre local + avís amb botó de recàrrega (mai pantalla en blanc) ===== */
 function errLog(){try{return JSON.parse(localStorage.getItem('ferro-err')||'[]')}catch(e){return []}}
 function logErr(msg,stack){try{const L=errLog();L.push({t:Date.now(),v:APP_VERSION,m:String(msg).slice(0,300),s:String(stack||'').slice(0,800)});localStorage.setItem('ferro-err',JSON.stringify(L.slice(-30)))}catch(e){}
@@ -10,7 +10,7 @@ function showErrBanner(){if(_errShown||!document.body)return;_errShown=true;
   document.body.appendChild(d);d.querySelector('#errre').onclick=()=>{try{flushActive()}catch(e){}location.reload()};d.querySelector('#errx').onclick=()=>{d.remove();_errShown=false};d.querySelector('#errdet').onclick=()=>{d.remove();_errShown=false;showErrLog()}}
 addEventListener('error',e=>{if(e.message&&!/ResizeObserver|Script error/.test(e.message))logErr(e.message,(e.error&&e.error.stack)||`${e.filename}:${e.lineno}:${e.colno}`)});
 addEventListener('unhandledrejection',e=>{const r=e.reason;const m=r&&r.message||String(r);if(/AbortError|NotAllowedError|NotFoundError|share|bluetooth|cancel/i.test(m))return;logErr(m,r&&r.stack)});
-function showErrLog(){const L=errLog();const txt=L.map(x=>`${new Date(x.t).toLocaleString('ca')} ${x.v}\n${x.m}\n${x.s}`).join('\n\n')||'Cap error registrat 👍';
+function showErrLog(){const L=errLog();const txt=L.map(x=>`${new Date(x.t).toLocaleString(LOC)} ${x.v}\n${x.m}\n${x.s}`).join('\n\n')||'Cap error registrat 👍';
   const S0=openSheet({title:'Registre d\'errors',full:true,body:`<p class="small muted">Si alguna cosa falla, copia això i envia-m'ho.</p><pre class="tiny" style="white-space:pre-wrap;word-break:break-all;max-height:55vh;overflow:auto">${esc(txt)}</pre>
     <div class="row"><button class="btn grow" id="ecp">Copia</button><button class="btn grow" id="ecl">Buida</button></div>`});
   S0.body.querySelector('#ecp').onclick=()=>navigator.clipboard.writeText(txt).then(()=>toast('Copiat'));
@@ -25,7 +25,7 @@ const clone=o=>JSON.parse(JSON.stringify(o));
 const norm=s=>String(s||'').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^a-z0-9]+/g,' ').trim();
 const num=v=>{if(v===''||v==null)return null;const n=parseFloat(String(v).replace(',','.'));return isFinite(n)?n:null};
 const round=(n,d=1)=>{const p=10**d;return Math.round(n*p)/p};
-const fmtN=(n,d=1)=>n==null?'':(Math.round(n*10**d)/10**d).toLocaleString('ca-ES',{maximumFractionDigits:d});
+const fmtN=(n,d=1)=>n==null?'':(Math.round(n*10**d)/10**d).toLocaleString(LANG==='en'?'en-GB':'ca-ES',{maximumFractionDigits:d});
 const DAY=864e5;
 
 /* ===== icones (traç) ===== */
@@ -91,12 +91,13 @@ const DB={
 const DEF_SETTINGS={id:'settings',unit:'kg',rest:90,sound:true,vibrate:true,wake:true,notify:false,weekGoal:3,theme:'dark',rpe:false,bar:20,plates:[25,20,15,10,5,2.5,1.25],lastBackup:0,name:'',heightCm:null,inc:2.5};
 const S={ex:new Map(),routines:[],folders:[],workouts:[],measures:[],settings:{...DEF_SETTINGS},active:null,ui:{tab:'home',stack:[]}};
 
+const exName=(ca,en,es)=>LANG==='en'?en:LANG==='es'?(es||en):ca;
 function buildLibrary(){
   const lib=[];
   EX_RAW.trim().split('\n').forEach(l=>{const [en,ca,m,e,t,sec]=l.split('|');
-    lib.push({id:'x_'+norm(en).replace(/ /g,'_'),en,name:ca,es:(typeof EX_ES!=='undefined'&&EX_ES[en])||'',img:(typeof EX_IMG!=='undefined'&&EX_IMG[en])||null,muscle:m,equip:e,type:t,sec:sec?sec.split(',').filter(Boolean):[],custom:false})});
+    lib.push({id:'x_'+norm(en).replace(/ /g,'_'),en,name:exName(ca,en,(typeof EX_ES!=='undefined'&&EX_ES[en])||''),ca,es:(typeof EX_ES!=='undefined'&&EX_ES[en])||'',img:(typeof EX_IMG!=='undefined'&&EX_IMG[en])||null,muscle:m,equip:e,type:t,sec:sec?sec.split(',').filter(Boolean):[],custom:false})});
   if(typeof EX_MOB_RAW!=='undefined')EX_MOB_RAW.trim().split('\n').forEach(l=>{const [en,ca,m,e,t]=l.split('|');
-    lib.push({id:'x_'+norm(en).replace(/ /g,'_'),en,name:ca,es:EX_ES[en]||'',img:EX_IMG[en]||null,muscle:m,equip:e,type:t,sec:[],cat:'mob',custom:false})});
+    lib.push({id:'x_'+norm(en).replace(/ /g,'_'),en,name:exName(ca,en,EX_ES[en]||''),ca,es:EX_ES[en]||'',img:EX_IMG[en]||null,muscle:m,equip:e,type:t,sec:[],cat:'mob',custom:false})});
   return lib;
 }
 async function loadAll(){
@@ -105,7 +106,7 @@ async function loadAll(){
   const lib=buildLibrary();
   const stored=new Map(ex.map(e=>[e.id,e]));
   // biblioteca base + modificacions guardades + personalitzats
-  lib.forEach(e=>{const s=stored.get(e.id);S.ex.set(e.id,s?{...e,...s,img:e.img,es:e.es,cat:e.cat,custom:false}:e)});
+  lib.forEach(e=>{const s=stored.get(e.id);S.ex.set(e.id,s?{...e,...s,name:s.renamed?s.name:e.name,img:e.img,es:e.es,cat:e.cat,custom:false}:e)});
   ex.forEach(e=>{if(!S.ex.has(e.id))S.ex.set(e.id,e)});
   S.routines=ro.sort((a,b)=>(a.order??0)-(b.order??0));
   S.folders=fo.sort((a,b)=>(a.order??0)-(b.order??0));
@@ -161,9 +162,9 @@ const MESC=['gen','febr','març','abr','maig','juny','jul','ag','set','oct','nov
 const DIES=['diumenge','dilluns','dimarts','dimecres','dijous','divendres','dissabte'];
 const deMes=m=>(/^[aeiou]/.test(MES[m])?"d'":'de ')+MES[m];
 const cap=s=>s.charAt(0).toUpperCase()+s.slice(1);
-const fDate=t=>{const d=new Date(t);return cap(`${DIES[d.getDay()]} ${d.getDate()} ${deMes(d.getMonth())}${d.getFullYear()!==new Date().getFullYear()?' '+d.getFullYear():''}`)};
-const fDateS=t=>{const d=new Date(t);return `${d.getDate()} ${MESC[d.getMonth()]}${d.getFullYear()!==new Date().getFullYear()?' '+String(d.getFullYear()).slice(2):''}`};
-const fTime=t=>new Date(t).toLocaleTimeString('ca-ES',{hour:'2-digit',minute:'2-digit'});
+const fDate=t=>{const d=new Date(t);if(LANG!=='ca')return cap(d.toLocaleDateString(LOC,{weekday:'long',day:'numeric',month:'long',...(d.getFullYear()!==new Date().getFullYear()?{year:'numeric'}:{})}));return cap(`${DIES[d.getDay()]} ${d.getDate()} ${deMes(d.getMonth())}${d.getFullYear()!==new Date().getFullYear()?' '+d.getFullYear():''}`)};
+const fDateS=t=>{const d=new Date(t);if(LANG!=='ca')return d.toLocaleDateString(LOC,{day:'numeric',month:'short',...(d.getFullYear()!==new Date().getFullYear()?{year:'2-digit'}:{})});return `${d.getDate()} ${MESC[d.getMonth()]}${d.getFullYear()!==new Date().getFullYear()?' '+String(d.getFullYear()).slice(2):''}`};
+const fTime=t=>new Date(t).toLocaleTimeString(LOC,{hour:'2-digit',minute:'2-digit'});
 const weekStart=t=>{const d=new Date(t);d.setHours(0,0,0,0);const w=(d.getDay()+6)%7;return d.getTime()-w*DAY};
 const dayKey=t=>{const d=new Date(t);return d.getFullYear()*10000+(d.getMonth()+1)*100+d.getDate()};
 const relDay=t=>{const a=new Date();a.setHours(0,0,0,0);const b=new Date(t);b.setHours(0,0,0,0);const n=Math.round((a-b)/DAY);return n===0?'avui':n===1?'ahir':n<7?`fa ${n} dies`:fDateS(t)};
@@ -282,3 +283,18 @@ function cleanMeasure(m){if(!m||typeof m!=='object')return null;const o={id:safe
   Object.keys(m).forEach(k=>{if(k!=='id'&&k!=='date'&&/^[a-zA-Z]{1,20}$/.test(k))o[k]=typeof m[k]==='string'?safeStr(m[k],500):safeNum(m[k])});return o}
 function cleanBackup(d){return {exercises:(d.exercises||[]).map(cleanEx).filter(Boolean),routines:(d.routines||[]).map(cleanRoutine).filter(Boolean),
   folders:(d.folders||[]).map(cleanFolder).filter(Boolean),workouts:(d.workouts||[]).map(cleanWorkout).filter(Boolean),measures:(d.measures||[]).map(cleanMeasure).filter(Boolean)}}
+
+/* ===== calories =====
+   Amb pulsòmetre: fórmula de Keytel (2005) amb FC mitjana, pes, edat i sexe (si no se sap el sexe, mitjana de les dues).
+   Sense: MET de l'activitat × pes × hores (Compendium of Physical Activities). */
+const SPORT_MET={walk:3.5,hike:6,run:9.8,trail:10,bike:7.5,mtb:8.5,skate:7,ski:7,xc:9,swim:8,row:7,sup:6,yoga:2.5,pilates:3,stretch:2.3,padel:6,tennis:7.3,football:7,basket:6.5,volley:4,handball:8,
+  climb:8,martial:10,boxing:9,dance:5,hiit:8,spin:8.5,treadmill:9,elliptical:5,rowerg:7,swimpool:8,castells:4,custom:5};
+function bodyKg(){const m=S.measures.find(x=>x.weight);return m?m.weight:75}
+function wkDurS(w){return w.gps?(w.gps.moving||w.gps.elapsed||0):Math.max(0,((w.end||Date.now())-w.start)/1000)}
+function wkCalories(w){const dur=wkDurS(w);if(!dur)return null;const kg=bodyKg(),age=S.settings.age||35,sex=S.settings.sex;const min=dur/60;
+  const h=w.hr;if(h&&h.avg&&h.s&&h.s.length>2){
+    const M=(-55.0969+0.6309*h.avg+0.1988*kg+0.2017*age)/4.184,F=(-20.4022+0.4472*h.avg-0.1263*kg+0.074*age)/4.184;
+    const perMin=sex==='m'?M:sex==='f'?F:(M+F)/2;if(perMin>0)return {kcal:Math.round(perMin*min),how:'hr'}}
+  if(w.gps&&['run','trail','treadmill'].includes(w.gps.sport)&&w.gps.dist)return {kcal:Math.round(w.gps.dist/1000*kg*1.03),how:'est'};
+  const met=w.gps?(SPORT_MET[w.gps.sport]||5):5;return {kcal:Math.round(met*kg*dur/3600),how:'est'}}
+function kcalLine(w){const c=wkCalories(w);if(!c||!c.kcal)return '';return `<div class="small muted" style="margin:-4px 0 12px">🔥 <b style="color:var(--tx)">${fmtN(c.kcal,0)} kcal</b> · ${c.how==='hr'?'calculades amb les pulsacions':'estimació (sense pulsòmetre)'}</div>`}

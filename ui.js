@@ -181,7 +181,7 @@ function calendarHTML(){
   const y=d.getFullYear(),m=d.getMonth();const first=(d.getDay()+6)%7;const days=new Date(y,m+1,0).getDate();
   const set=new Set(S.workouts.map(w=>dayKey(w.start)));const tk=dayKey(Date.now());
   const cnt=S.workouts.filter(w=>{const x=new Date(w.start);return x.getFullYear()===y&&x.getMonth()===m}).length;
-  let c='';['dl','dt','dc','dj','dv','ds','dg'].forEach(x=>c+=`<div class="dh">${x}</div>`);
+  let c='';(LANG==='en'?['Mo','Tu','We','Th','Fr','Sa','Su']:LANG==='es'?['L','M','X','J','V','S','D']:['dl','dt','dc','dj','dv','ds','dg']).forEach(x=>c+=`<div class="dh">${x}</div>`);
   for(let i=0;i<first;i++)c+='<div></div>';
   for(let i=1;i<=days;i++){const k=y*10000+(m+1)*100+i;c+=`<div class="d ${set.has(k)?'x':''} ${k===tk?'today':''}" ${set.has(k)?`data-a="calDay" data-k="${k}"`:''}>${i}</div>`}
   return `<div class="row between" style="margin-bottom:10px"><button class="ibtn" data-a="calNav" data-d="-1">${ic('back')}</button><div class="center"><b>${cap(MES[m])} ${y}</b><div class="small muted">${cnt} entrenaments</div></div><button class="ibtn" data-a="calNav" data-d="1">${ic('right')}</button></div><div class="cal">${c}</div>`;
@@ -224,7 +224,7 @@ VIEWS.routines=()=>{
   return `<div class="vhead"><h1>Rutines</h1><button class="ibtn" data-a="newFolder" title="Nova carpeta">${ic('folder')}</button></div>
   ${programBanner()}
   <div class="row" style="margin-bottom:14px"><button class="btn pri grow" data-a="newRoutine">${ic('plus')} Nova rutina</button><button class="btn grow" data-a="startEmpty">${ic('play')} Entrenament buit</button></div>
-  <button class="btn" style="width:100%;margin:-4px 0 14px" data-a="routineTemplates">🧘 Rutines fetes: escalfament, mobilitat i estiraments</button>
+  <button class="btn" style="width:100%;margin:-4px 0 14px;white-space:normal;line-height:1.3;height:auto;min-height:44px;padding:10px 14px" data-a="routineTemplates">🧘 Rutines fetes: escalfament, mobilitat i estiraments</button>
   ${!S.routines.length?`<div class="card empty"><div class="big">📋</div><b>Encara no tens rutines</b><p class="small">Crea'n tantes com vulguis, organitzades en carpetes. Aquí no hi ha límits.</p></div>`:''}
   ${groups.map(({f,rs})=>(!f&&!rs.length)?'':`<div class="folder ${closed[f?f.id:'_']?'closed':''}">
     <div class="fhead" data-a="toggleFolder" data-id="${f?f.id:'_'}">${ic('chev','chev')}<span class="grow">${f?esc(f.name):(S.folders.length?'Sense carpeta':'Les meves rutines')} <span class="dim">(${rs.length})</span></span>${f?`<button class="ibtn" data-a="folderMenu" data-id="${f.id}">${ic('dots')}</button>`:''}</div>
@@ -248,8 +248,8 @@ VIEWS.exercises=()=>{
   <div class="card list" id="exlist" style="padding:4px 12px"></div>`;
 };
 AFTER.exercises=()=>{const i=$('#exq');let t=null;i.oninput=()=>{S.ui.exq=i.value;clearTimeout(t);t=setTimeout(fillExList,140)};fillExList()};
-const _coll=new Intl.Collator('ca');const _sk=new WeakMap();
-const exKey=x=>{let k=_sk.get(x);if(!k||k.n!==x.name){k={n:x.name,s:norm(x.name+' '+(x.en||'')+' '+(x.es||''))};_sk.set(x,k)}return k.s};
+const _coll=new Intl.Collator(LOC);const _sk=new WeakMap();
+const exKey=x=>{let k=_sk.get(x);if(!k||k.n!==x.name){k={n:x.name,s:norm(x.name+' '+(x.en||'')+' '+(x.es||'')+' '+(x.ca||''))};_sk.set(x,k)}return k.s};
 function filterEx(q,m,e){
   const qs=norm(q).split(' ').filter(Boolean);const cnt=usageCount();
   return [...S.ex.values()].filter(x=>!x.hidden&&(!m||x.muscle===m)&&(!e||x.equip===e)&&(!qs.length||qs.every(w=>exKey(x).includes(w))))
@@ -372,7 +372,7 @@ VIEWS.workout=({id})=>{
   const st=wkStats(w);const prs=workoutPRs(w);const prSet=new Set(prs.map(p=>p.exId));
   const groups=ssColors(w.exercises);
   return `<div class="vhead">${backBtn()}<div class="grow" style="min-width:0"><h1 style="font-size:21px" class="ell">${esc(w.name||'Entrenament')}</h1><div class="small muted">${fDate(w.start)} · ${fTime(w.start)}</div></div><button class="ibtn" data-a="workoutMenu" data-id="${w.id}">${ic('dots')}</button></div>
-  <div class="stats" style="margin-bottom:12px"><div class="stat"><b>${fDurLong(st.dur)}</b><span>Durada</span></div><div class="stat"><b>${fVol(st.vol)}</b><span>Volum</span></div><div class="stat"><b>${st.sets}</b><span>Sèries</span></div></div>
+  <div class="stats" style="margin-bottom:12px"><div class="stat"><b>${fDurLong(st.dur)}</b><span>Durada</span></div><div class="stat"><b>${fVol(st.vol)}</b><span>Volum</span></div><div class="stat"><b>${st.sets}</b><span>Sèries</span></div></div>${kcalLine(w)}
   ${w.notes?`<div class="card small muted">📝 ${esc(w.notes)}</div>`:''}
   ${w.pain&&w.pain.lvl!=null?`<div class="card small">Molèsties: <b style="color:${painCol(w.pain.lvl)}">${w.pain.lvl}/10</b>${w.pain.zone?' · '+esc(w.pain.zone):''}</div>`:''}
   ${prs.length?`<div class="card" style="background:rgba(255,200,61,.1)"><b style="color:var(--gold)">${ic('trophy')} ${prs.length} ${prs.length===1?'rècord':'rècords'}</b>${prs.map(p=>`<div class="small" style="margin-top:4px">${esc(exOf(p.exId).name)}: ${p.txt}</div>`).join('')}</div>`:''}

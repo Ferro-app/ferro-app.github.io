@@ -182,7 +182,7 @@ function exerciseForm(ex,preName=''){
     const B=L.body;B.querySelector('#fs').onclick=ev=>{const c=ev.target.closest('[data-k]');if(c)c.classList.toggle('on')};
     if(!ex)setTimeout(()=>B.querySelector('#fn').focus(),300);
     B.querySelector('#fok').onclick=async()=>{const n=B.querySelector('#fn').value.trim();if(!n){toast('Posa-li un nom');return}
-      Object.assign(e,{name:n,en:B.querySelector('#fe').value.trim(),muscle:B.querySelector('#fm').value,equip:B.querySelector('#fq').value,type:B.querySelector('#ft').value,sec:$$('#fs .chip.on',B).map(c=>c.dataset.k)});
+      if(ex&&!ex.custom&&n!==ex.name)e.renamed=true;Object.assign(e,{name:n,en:B.querySelector('#fe').value.trim(),muscle:B.querySelector('#fm').value,equip:B.querySelector('#fq').value,type:B.querySelector('#ft').value,sec:$$('#fs .chip.on',B).map(c=>c.dataset.k)});
       S.ex.set(e.id,e);await DB.put('ex',e);done=true;closeSheet(L);toast(ex?'Exercici desat':'Exercici creat');res(e)};
   });
 }
@@ -305,15 +305,15 @@ function renderRest(){const r=$('#rest');if(!r)return;if(!restEnd){r.classList.a
 function restDone(){const wasHidden=document.hidden;restEnd=0;clearTimeout(restT);renderRest();renderMini();if(!wasHidden)swRest();
   if(S.settings.vibrate&&navigator.vibrate)navigator.vibrate([300,120,300]);
   if(S.settings.sound){beep(880,.18);setTimeout(()=>beep(1175,.25),220)}
-  if(document.hidden&&S.settings.notify)notify('Descans acabat ⏱','Torna-hi! Següent sèrie de '+(restName||'l\'exercici'));
+  if(document.hidden&&S.settings.notify)notify('Descans acabat ⏱',t('Torna-hi! Següent sèrie de')+' '+(restName||t('l\'exercici')));
   toast('⏱ Descans acabat · som-hi!')}
 function scheduleRestNotif(){clearTimeout(restT);restT=setTimeout(()=>{if(restEnd&&Date.now()>=restEnd-300)tick()},restEnd-Date.now()+50);swRest()}
 // Amb la pantalla apagada Chrome congela la pàgina: el service worker s'encarrega de l'avís (descansos de fins a 5 min)
 function swRest(){try{const sw=navigator.serviceWorker&&navigator.serviceWorker.controller;if(!sw)return;
-  if(restEnd&&S.settings.notify&&'Notification' in window&&Notification.permission==='granted')sw.postMessage({t:'rest',at:restEnd,title:'Descans acabat ⏱',body:'Torna-hi! Següent sèrie de '+(restName||'l\'exercici'),vib:!!S.settings.vibrate});
+  if(restEnd&&S.settings.notify&&'Notification' in window&&Notification.permission==='granted')sw.postMessage({t:'rest',at:restEnd,title:t('Descans acabat ⏱'),body:t('Torna-hi! Següent sèrie de')+' '+(restName||t('l\'exercici')),vib:!!S.settings.vibrate});
   else sw.postMessage({t:'restCancel'})}catch(e){}}
 function showNotif(){if(!S.settings.notify||!('Notification' in window)||Notification.permission!=='granted')return;
-  navigator.serviceWorker&&navigator.serviceWorker.ready.then(r=>r.showNotification('Descans acabat ⏱',{body:'Torna-hi! Següent sèrie de '+(restName||'l\'exercici'),tag:'rest',renotify:true,vibrate:[300,120,300],icon:'icon2-192.png',badge:'badge.png'})).catch(()=>{})}
+  navigator.serviceWorker&&navigator.serviceWorker.ready.then(r=>r.showNotification(t('Descans acabat ⏱'),{body:t('Torna-hi! Següent sèrie de')+' '+(restName||t('l\'exercici')),tag:'rest',renotify:true,vibrate:[300,120,300],icon:'icon2-192.png',badge:'badge.png'})).catch(()=>{})}
 function unlockAudio(){try{if(!audioCtx)audioCtx=new (window.AudioContext||window.webkitAudioContext)();if(audioCtx.state==='suspended')audioCtx.resume()}catch(e){}}
 function beep(f,d){try{if(!audioCtx)return;const o=audioCtx.createOscillator(),g=audioCtx.createGain();o.frequency.value=f;o.type='sine';g.gain.setValueAtTime(.0001,audioCtx.currentTime);g.gain.exponentialRampToValueAtTime(.35,audioCtx.currentTime+.01);g.gain.exponentialRampToValueAtTime(.0001,audioCtx.currentTime+d);o.connect(g).connect(audioCtx.destination);o.start();o.stop(audioCtx.currentTime+d+.02)}catch(e){}}
 async function requestWake(){if(!S.settings.wake||!('wakeLock' in navigator)||!S.active)return;try{if(!wakeLock||wakeLock.released)wakeLock=await navigator.wakeLock.request('screen')}catch(e){}}
@@ -339,7 +339,7 @@ function runTimer({title='Temporitzador',phases=[],up=false,sub=''}){
     const schedule=()=>{clearTimeout(to);if(up||paused||!phases[pi])return;to=setTimeout(draw,Math.max(0,(total()-elapsed())*1000)+30)};
     const alertEnd=(last)=>{if(S.settings.vibrate&&navigator.vibrate)navigator.vibrate(last?[400,150,400,150,400]:[250]);
       if(S.settings.sound){beep(last?880:740,.2);setTimeout(()=>beep(last?1175:988,.3),230)}
-      if(document.hidden&&S.settings.notify)notify(last?'⏱ Temps!':`⏱ ${phases[pi+1]?phases[pi+1].label:''}`,last?`${title}: acabat`:`${title}`)};
+      if(document.hidden&&S.settings.notify)notify(last?'⏱ Temps!':`⏱ ${phases[pi+1]?phases[pi+1].label:''}`,last?`${title}: ${t('acabat')}`:`${title}`)};
     function draw(){
       if(up){const e=elapsed();num.textContent=fDur(Math.floor(e));arc.style.strokeDashoffset=C*(1-(e%60)/60);ph.textContent=paused?'En pausa':'Cronòmetre';return}
       let e=elapsed();
@@ -361,7 +361,7 @@ function runTimer({title='Temporitzador',phases=[],up=false,sub=''}){
   });
 }
 function notify(title,body){if(!('Notification' in window)||Notification.permission!=='granted')return;
-  navigator.serviceWorker&&navigator.serviceWorker.ready.then(r=>r.showNotification(title,{body,tag:'ferro-timer',renotify:true,vibrate:[300,120,300],icon:'icon2-192.png',badge:'badge.png',badge:'icon2-192.png'})).catch(()=>{})}
+  navigator.serviceWorker&&navigator.serviceWorker.ready.then(r=>r.showNotification(t(title),{body:t(body),tag:'ferro-timer',renotify:true,vibrate:[300,120,300],icon:'icon2-192.png',badge:'badge.png'})).catch(()=>{})}
 /* temporitzador de sèrie (planxes, cadireta…): compte enrere amb 3-2-1 o cronòmetre */
 async function setTimer(xi,si){
   const x=S.active.exercises[xi],s=x.sets[si],e=exOf(x.exId);const p=(x._prev||[])[si];
@@ -416,7 +416,7 @@ function summarySheet(w){
   const r=w.routineId&&S.routines.find(x=>x.id===w.routineId);
   const L=openSheet({body:`<div class="center" style="padding:10px 0 6px"><div style="font-size:52px">${prs.length?'🏆':'💪'}</div><h1>Entrenament completat!</h1><p class="muted" style="margin:6px 0 16px">És el teu entrenament número <b>${n}</b></p></div>
     <div class="field"><input class="inp" id="sname" value="${esc(w.name)}"></div>
-    <div class="stats" style="margin-bottom:12px"><div class="stat"><b>${fDurLong(st.dur)}</b><span>Durada</span></div><div class="stat"><b>${fVol(st.vol)}</b><span>Volum</span></div><div class="stat"><b>${st.sets}</b><span>Sèries</span></div></div>
+    <div class="stats" style="margin-bottom:12px"><div class="stat"><b>${fDurLong(st.dur)}</b><span>Durada</span></div><div class="stat"><b>${fVol(st.vol)}</b><span>Volum</span></div><div class="stat"><b>${st.sets}</b><span>Sèries</span></div></div>${kcalLine(w)}
     ${prs.length?`<div class="card" style="background:rgba(255,200,61,.1)"><b style="color:var(--gold)">${prs.length} ${prs.length===1?'rècord nou':'rècords nous'}</b>${prs.map(p=>`<div class="small" style="margin-top:4px">${esc(exOf(p.exId).name)}: ${p.txt}</div>`).join('')}</div>`:''}
     <div class="field"><textarea class="inp" id="snotes" placeholder="Com t'has sentit? (opcional)">${esc(w.notes)}</textarea></div>
     ${painField(w)}

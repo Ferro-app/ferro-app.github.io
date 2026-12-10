@@ -14,12 +14,13 @@ function onboarding(){
     ['🕒','Historial','Tots els entrenaments, per sempre. Pots editar-los, repetir-los o compartir-los.'],
     ['📈','Progrés','Gràfiques, rècords, músculs treballats, mesures corporals i còpies de seguretat.']];
   const steps=[
-    ()=>`<div class="obhero">💪</div><h2>Benvingut a Ferro</h2><p class="muted">Registra el gimnàs, l'esport i les activitats. Sense anuncis, sense límits i amb les dades al teu mòbil.</p>
+    ()=>`<div class="seg" id="oblang" data-notr style="margin-bottom:6px">${Object.entries(LANGS).map(([k,v])=>`<button data-l="${k}" class="${LANG===k?'on':''}">${v}</button>`).join('')}</div><div class="obhero">💪</div><h2>Benvingut a Ferro</h2><p class="muted">Registra el gimnàs, l'esport i les activitats. Sense anuncis, sense límits i amb les dades al teu mòbil.</p>
       <div class="field" style="text-align:left;margin-top:18px"><label>Com et dius?</label><input class="inp" id="obname" value="${esc(D.name)}" placeholder="El teu nom" autocomplete="given-name"></div>`,
     ()=>`<div class="obhero">⚖️</div><h2>Unitats i cos</h2><p class="muted">Serveix per als pesos, les calories i les zones de pulsacions.</p>
       <div class="field" style="text-align:left"><label>Unitats de pes</label><div class="seg" id="obu"><button data-u="kg" class="${D.unit==='kg'?'on':''}">Quilos (kg)</button><button data-u="lb" class="${D.unit==='lb'?'on':''}">Lliures (lb)</button></div></div>
       <div class="row" style="text-align:left"><div class="field grow"><label>Pes (<span id="obwu">${D.unit}</span>)</label><input class="inp" id="obw" inputmode="decimal" value="${esc(D.weight)}" placeholder="Opcional"></div>
-      <div class="field grow"><label>Alçada (cm)</label><input class="inp" id="obh" inputmode="numeric" value="${esc(D.height)}" placeholder="Opcional"></div><div class="field grow"><label>Edat</label><input class="inp" id="oba" inputmode="numeric" value="${esc(D.age)}" placeholder="Opcional"></div></div>`,
+      <div class="field grow"><label>Alçada (cm)</label><input class="inp" id="obh" inputmode="numeric" value="${esc(D.height)}" placeholder="Opcional"></div><div class="field grow"><label>Edat</label><input class="inp" id="oba" inputmode="numeric" value="${esc(D.age)}" placeholder="Opcional"></div></div>
+      <div class="field" style="text-align:left"><label>Sexe (només per calcular calories)</label><div class="seg" id="obsx">${[['m','Home'],['f','Dona'],['','No ho dic']].map(([k,l])=>`<button data-x="${k}" class="${(s.sex||'')===k?'on':''}">${l}</button>`).join('')}</div></div>`,
     ()=>`<div class="obhero">🎯</div><h2>El teu objectiu</h2><p class="muted">Quants dies vols entrenar cada setmana?</p>
       <div class="obgoal" id="obg">${[1,2,3,4,5,6,7].map(n=>`<button class="${n===D.goal?'on':''}" data-g="${n}">${n}</button>`).join('')}</div>
       <p class="muted" style="margin-top:18px">Descans entre sèries per defecte</p>
@@ -52,7 +53,9 @@ function onboarding(){
       ${step<steps.length-1?`<div class="row" style="gap:10px;margin-top:14px">${step?'<button class="btn grow" data-ob="prev">Enrere</button>':''}<button class="btn pri grow" data-ob="next">${step?'Següent':'Comença'}</button></div>`:''}`;
     L.sheet.querySelector('#obn').textContent=`${step+1}/${steps.length}`;bind()};
   const bind=()=>{const q=x=>B.querySelector(x);
+    if(q('#oblang'))q('#oblang').onclick=e=>{const b=e.target.closest('[data-l]');if(b&&b.dataset.l!==LANG){try{localStorage.setItem('ferro-lang',b.dataset.l)}catch(x){}S.settings.lang=b.dataset.l;saveSettings().finally(()=>location.reload())}};
     if(q('#obu'))q('#obu').onclick=e=>{const b=e.target.closest('[data-u]');if(!b)return;D.weight=q('#obw').value;D.height=q('#obh').value;D.age=q('#oba').value;D.unit=b.dataset.u;s.unit=D.unit;draw()};
+    if(q('#obsx'))q('#obsx').onclick=e=>{const b=e.target.closest('[data-x]');if(!b)return;D.weight=q('#obw').value;D.height=q('#obh').value;D.age=q('#oba').value;s.sex=b.dataset.x||null;saveSettings();draw()};
     if(q('#obg'))q('#obg').onclick=e=>{const b=e.target.closest('[data-g]');if(!b)return;D.goal=+b.dataset.g;draw()};
     if(q('#obr'))q('#obr').onclick=e=>{const b=e.target.closest('[data-r]');if(!b)return;D.rest=+b.dataset.r;draw()};
     if(q('#obnot'))q('#obnot').onclick=async()=>{if(!('Notification' in window)){toast('Aquest navegador no permet notificacions');return}

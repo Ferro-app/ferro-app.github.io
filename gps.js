@@ -80,10 +80,10 @@ function gpsStartWatch(){
 }
 function gpsElapsed(){if(!G)return 0;const now=G.paused?G.pauseAt:Date.now();return Math.max(0,(now-G.start-G.pausedMs)/1000)}
 function gpsAnnounce(){const sp=sportOf(G.sport);const unit=sp.mode==='swim'?500:1000;
-  if(G.dist>=G.nextAnn*unit){const t=gpsElapsed();const txt=sp.mode==='swim'?`${G.nextAnn*500} metres. Temps ${fDurSpeak(t)}.`:`${G.nextAnn} ${G.nextAnn===1?'quilòmetre':'quilòmetres'}. Temps ${fDurSpeak(t)}. ${sp.mode==='speed'?'Velocitat mitjana '+Math.round(G.dist/t*3.6)+' quilòmetres per hora':'Ritme mitjà '+fDurSpeak(t/(G.dist/1000))+' per quilòmetre'}.`;
+  if(G.dist>=G.nextAnn*unit){const t=gpsElapsed();const txt=sp.mode==='swim'?`${G.nextAnn*500} ${window.t('metres')}. ${window.t('Temps')} ${fDurSpeak(t)}.`:`${G.nextAnn} ${window.t(G.nextAnn===1?'quilòmetre':'quilòmetres')}. ${window.t('Temps')} ${fDurSpeak(t)}. ${sp.mode==='speed'?window.t('Velocitat mitjana')+' '+Math.round(G.dist/t*3.6)+' '+window.t('quilòmetres per hora'):window.t('Ritme mitjà')+' '+fDurSpeak(t/(G.dist/1000))+' '+window.t('per quilòmetre')}.`;
     G.nextAnn++;try{navigator.vibrate&&navigator.vibrate([200,100,200])}catch(e){}
-    if(S.settings.sound!==false&&'speechSynthesis' in window){try{const u=new SpeechSynthesisUtterance(txt);u.lang='ca-ES';speechSynthesis.speak(u)}catch(e){}}}}
-function fDurSpeak(s){s=Math.round(s);const h=Math.floor(s/3600),m=Math.floor(s%3600/60),x=s%60;return `${h?h+' hores ':''}${m} minuts ${x} segons`}
+    if(S.settings.sound!==false&&'speechSynthesis' in window){try{const u=new SpeechSynthesisUtterance(window.t(txt));u.lang=LOC;speechSynthesis.speak(u)}catch(e){}}}}
+function fDurSpeak(s){s=Math.round(s);const h=Math.floor(s/3600),m=Math.floor(s%3600/60),x=s%60;return `${h?h+' '+t('hores')+' ':''}${m} ${t('minuts')} ${x} ${t('segons')}`}
 function gpsCurPace(){if(!G||G.tr.length<2)return null;let d=0,t=0;for(let i=G.tr.length-1;i>0&&t<30;i--){const a=G.tr[i-1],b=G.tr[i];if(b[4])break;d+=hav({lat:a[0],lon:a[1]},{lat:b[0],lon:b[1]});t+=b[3]}return t?{d,t}:null}
 function gpsOpen(){
   if(!G)return;const sp=sportOf(G.sport);
@@ -134,7 +134,7 @@ function gpsCard(w){const g=w.gps,sp=sportOf(g.sport);
   <div class="row small" style="gap:14px;margin-top:10px;flex-wrap:wrap">${g.dist?`<span><b>${fKm(g.dist)}</b></span>`:''}<span>${ic('clock','dim')} ${fDur(g.moving)}</span>${g.dist?`<span class="muted">${fPace(g.dist,g.moving,sp.mode)}</span>`:''}${g.up?`<span class="muted">↗ ${g.up} m</span>`:''}${w.hr?`<span class="muted">❤ ${w.hr.avg}</span>`:''}</div></div>${routeSVG(g.tr,96,72)}</div></div>`}
 function gpsDetail(w){const g=w.gps,sp=sportOf(g.sport);const best=g.splits&&g.splits.length?Math.min(...g.splits):0;
   if(!g.tr||g.tr.length<2)return `<div class="vhead">${backBtn()}<div class="grow" style="min-width:0"><h1 style="font-size:21px" class="ell">${sp.emo} ${esc(w.name||sp.name)}</h1><div class="small muted">${fDate(w.start)} · ${fTime(w.start)}</div></div><button class="ibtn" data-a="gpsMenu" data-id="${w.id}">${ic('dots')}</button></div>
-  <div class="stats" style="margin-bottom:12px"><div class="stat"><b>${fDur(g.moving)}</b><span>Durada</span></div>${w.hr?`<div class="stat"><b>${w.hr.avg}</b><span>Pulsacions mitjanes</span></div><div class="stat"><b>${w.hr.max}</b><span>Pulsacions màximes</span></div>`:''}</div>
+  <div class="stats" style="margin-bottom:12px"><div class="stat"><b>${fDur(g.moving)}</b><span>Durada</span></div>${w.hr?`<div class="stat"><b>${w.hr.avg}</b><span>Pulsacions mitjanes</span></div><div class="stat"><b>${w.hr.max}</b><span>Pulsacions màximes</span></div>`:''}</div>${kcalLine(w)}
   ${w.notes?`<div class="card small muted">📝 ${esc(w.notes)}</div>`:''}${hrCard(w)}${gpsActions(w)}`;
   setTimeout(()=>{const el=document.getElementById('gdmap');if(el&&!el._m){el._m=1;makeMap(el,g.tr.map(p=>[p[0],p[1]])).catch(()=>{el.innerHTML=routeSVG(g.tr,320,200)})}},30);
   return `<div class="vhead">${backBtn()}<div class="grow" style="min-width:0"><h1 style="font-size:21px" class="ell">${sp.emo} ${esc(w.name||sp.name)}</h1><div class="small muted">${fDate(w.start)} · ${fTime(w.start)}</div></div><button class="ibtn" data-a="gpsMenu" data-id="${w.id}">${ic('dots')}</button></div>

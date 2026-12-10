@@ -108,7 +108,7 @@ async function importHevyFile(file){
   const W=[...byKey.values()].map(w=>{delete w._ex;delete w._last;return w});
   const existing=new Set(S.workouts.map(w=>w.id));const existingStarts=new Set(S.workouts.map(w=>Math.round(w.start/60000)));
   const fresh=W.filter(w=>!existing.has(w.id)&&!existingStarts.has(Math.round(w.start/60000)));
-  const v=await confirmSheet('Importar de Hevy',`He trobat <b>${W.length}</b> entrenaments (${nsets} sèries)${W.length?`, del ${fDateS(Math.min(...W.map(w=>w.start)))} al ${fDateS(Math.max(...W.map(w=>w.start)))}`:''}.<br><br><b>${fresh.length}</b> són nous${W.length-fresh.length?` (${W.length-fresh.length} ja hi eren)`:''}.${newEx.size?` ${newEx.size===1?'Es crearà <b>1</b> exercici personalitzat':'Es crearan <b>'+newEx.size+'</b> exercicis personalitzats'} que no he reconegut.`:''}`,`Importa ${fresh.length} entrenaments`);
+  const v=await confirmSheet('Importar de Hevy',`${t('He trobat')} <b>${W.length}</b> ${t('entrenaments')} (${nsets} ${t('sèries')})${W.length?`, <span data-notr>${t('del')} ${fDateS(Math.min(...W.map(w=>w.start)))} ${t('al')} ${fDateS(Math.max(...W.map(w=>w.start)))}</span>`:''}.<br><br><b>${fresh.length}</b> ${t('són nous')}${W.length-fresh.length?` (${W.length-fresh.length} ${t('ja hi eren')})`:''}.${newEx.size?` ${newEx.size===1?'Es crearà <b>1</b> exercici personalitzat':'Es crearan <b>'+newEx.size+'</b> exercicis personalitzats'} que no he reconegut.`:''}`,`Importa ${fresh.length} entrenaments`);
   if(!v||!fresh.length)return;
   const usedNew=[...newEx.values()].filter(e=>fresh.some(w=>w.exercises.some(x=>x.exId===e.id)));
   usedNew.forEach(e=>S.ex.set(e.id,e));await DB.putMany('ex',usedNew);
@@ -145,6 +145,7 @@ function settingsSheet(){
   const s=S.settings;
   const sw=(k,l,sub='')=>`<div class="li"><div class="grow"><b>${l}</b>${sub?`<div class="small muted">${sub}</div>`:''}</div><label class="switch"><input type="checkbox" data-sw="${k}" ${s[k]?'checked':''}><span></span></label></div>`;
   const L=openSheet({title:'Configuració',full:true,body:`
+    <div class="field"><label>Idioma · Idioma · Language</label><div class="seg" id="slang" data-notr>${Object.entries(LANGS).map(([k,v])=>`<button data-l="${k}" class="${LANG===k?'on':''}">${v}</button>`).join('')}</div></div>
     <div class="field"><label>El teu nom</label><input class="inp" id="sn" value="${esc(s.name||'')}" placeholder="Per saludar-te"></div>
     <div class="field"><label>Unitats de pes</label><div class="seg" id="su"><button data-u="kg" class="${s.unit==='kg'?'on':''}">Quilos (kg)</button><button data-u="lb" class="${s.unit==='lb'?'on':''}">Lliures (lb)</button></div></div>
     <div class="field"><label>Tema</label><div class="seg" id="sth"><button data-t="dark" class="${s.theme==='dark'?'on':''}">Fosc</button><button data-t="light" class="${s.theme==='light'?'on':''}">Clar</button><button data-t="auto" class="${s.theme==='auto'?'on':''}">Automàtic</button></div></div>
@@ -153,6 +154,8 @@ function settingsSheet(){
     <div class="row"><div class="field grow"><label>Barra (${U()})</label><input class="inp" id="sb" inputmode="decimal" value="${fmtN(toDisp(s.bar),1)}"></div><div class="field grow"><label>Alçada (cm)</label><input class="inp" id="sh" inputmode="numeric" value="${s.heightCm||''}" placeholder="Per a l'IMC"></div></div>
     <div class="card list" style="padding:0 12px;margin-bottom:12px">${sw('hrAuto','Connecta la banda de pulsacions en començar','Entrenaments i activitats')}<div class="li"><div class="grow"><b>Banda predefinida</b><div class="small muted">${s.hrName?esc(s.hrName):'Cap. Connecta-la un cop i quedarà desada.'}</div></div><button class="btn sm" id="shrb">${s.hrName?'Canvia':'Connecta'}</button></div></div>
     ${stravaSettingsHTML()}
+    <div class="row"><div class="field grow"><label>Edat</label><input class="inp" id="sage" inputmode="numeric" value="${s.age||''}" placeholder="Per a calories i zones"></div>
+    <div class="field grow"><label>Sexe (per a les calories)</label><select class="inp" id="ssex"><option value="">Prefereixo no dir-ho</option><option value="m" ${s.sex==='m'?'selected':''}>Home</option><option value="f" ${s.sex==='f'?'selected':''}>Dona</option></select></div></div>
     <div class="field"><label>Freqüència cardíaca màxima (per a les zones)</label><input class="inp" id="shr" inputmode="numeric" value="${s.hrMax||''}" placeholder="190 (o 220 menys l'edat)"></div>
     <div class="card list" style="padding:0 12px">${sw('sound','So en acabar el descans')}${sw('vibrate','Vibració')}${sw('wake','Pantalla sempre encesa','Mentre entrenes')}${sw('notify','Notificació de descans','Avisa encara que el mòbil estigui bloquejat')}${sw('rpe','Columna RPE','Esforç percebut (1-10)')}</div>
     <div class="sec"><h2>Sense connexió</h2></div>
@@ -164,6 +167,7 @@ function settingsSheet(){
     <button class="btn sm block" id="sob" style="margin-top:6px">Torna a veure la benvinguda</button>
     <button class="btn sm block" id="serr" style="margin-top:6px">Registre d'errors (${errLog().length})</button>`,onClose:()=>render(true)});
   const B=L.body;const save=()=>saveSettings();
+  B.querySelector('#slang').onclick=e=>{const b=e.target.closest('[data-l]');if(b&&b.dataset.l!==LANG)setLang(b.dataset.l)};
   B.querySelector('#sn').onchange=e=>{s.name=e.target.value.trim();save()};
   B.querySelector('#su').onclick=e=>{const b=e.target.closest('[data-u]');if(!b)return;s.unit=b.dataset.u;$$('#su button',B).forEach(z=>z.classList.toggle('on',z===b));B.querySelector('#sb').value=fmtN(toDisp(s.bar),1);save()};
   B.querySelector('#sth').onclick=e=>{const b=e.target.closest('[data-t]');if(!b)return;s.theme=b.dataset.t;$$('#sth button',B).forEach(z=>z.classList.toggle('on',z===b));applyTheme();save()};
@@ -177,6 +181,8 @@ function settingsSheet(){
   imgCacheCount().then(n=>{const el=B.querySelector('#soffst');if(el&&n!=null)el.textContent=`${n} de ${allImageUrls().length} imatges guardades al mòbil`});
   B.querySelector('#serr').onclick=()=>showErrLog();
   B.querySelector('#sob').onclick=()=>{closeSheet(L);onboarding()};
+  B.querySelector('#sage').onchange=e=>{const a=num(e.target.value);s.age=a&&a>8&&a<100?a:null;save()};
+  B.querySelector('#ssex').onchange=e=>{s.sex=e.target.value||null;save()};
   B.querySelector('#shr').onchange=e=>{s.hrMax=num(e.target.value)||null;save()};
   $$('[data-sw]',B).forEach(i=>i.onchange=async()=>{s[i.dataset.sw]=i.checked;
     if(i.dataset.sw==='notify'&&i.checked&&'Notification' in window){const p=await Notification.requestPermission();if(p!=='granted'){i.checked=false;s.notify=false;toast('Cal donar permís de notificacions')}}

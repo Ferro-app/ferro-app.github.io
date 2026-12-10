@@ -31,5 +31,11 @@ ok(n >= 4, 'targetes per compartir');
 await p.evaluate(() => { const d = document.createElement('div'); d.innerHTML = avatar(cleanEx({ id: 'c_x', name: 'X', img: 'x" onerror="window.__p=1' })); document.body.appendChild(d) });
 await p.waitForTimeout(300); ok(await p.evaluate(() => !window.__p), 'neteja de dades externes');
 ok(errs.length === 0, 'cap error de JavaScript' + (errs.length ? ': ' + errs.join(' | ') : ''));
+// idiomes
+for (const [l, home, ex] of [['es', 'Inicio', 'Ejercicios'], ['en', 'Home', 'Exercises']]) {
+  const c2 = await b.newContext({ viewport: { width: 400, height: 860 } }); await c2.addInitScript(x => localStorage.setItem('ferro-lang', x), l);
+  const q = await c2.newPage(); const e2 = []; q.on('pageerror', e => e2.push(e.message)); await q.goto(URL); await q.waitForTimeout(1200);
+  const txt = await q.textContent('#tabs'); ok(txt.includes(home) && txt.includes(ex) && e2.length === 0, `idioma ${l}` + (e2.length ? ': ' + e2.join(' | ') : ''));
+  await c2.close(); }
 await b.close(); process.exit(fails ? 1 : 0);
 })();

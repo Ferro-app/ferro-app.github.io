@@ -98,8 +98,8 @@ function coachWeek(){
   const n7=S.workouts.filter(w=>w.start>=Date.now()-7*DAY).length;
   if(!S.workouts.length)return [];
   if(n7<(S.settings.weekGoal||3))tips.push(`Aquests 7 dies has entrenat ${n7} ${n7===1?'cop':'cops'} (objectiu ${S.settings.weekGoal}).`);
-  if(low.length&&n7)tips.push(`Poc volum (menys de 6 sèries/setmana): <b>${low.map(k=>MUSCLES[k]).join(', ')}</b>.`);
-  if(high.length)tips.push(`Molt volum (més de 22 sèries): <b>${high.map(k=>MUSCLES[k]).join(', ')}</b>. Vigila la recuperació.`);
+  if(low.length&&n7)tips.push(`Poc volum (menys de 6 sèries/setmana): <b>${low.map(k=>t(MUSCLES[k])).join(', ')}</b>.`);
+  if(high.length)tips.push(`Molt volum (més de 22 sèries): <b>${high.map(k=>t(MUSCLES[k])).join(', ')}</b>. Vigila la recuperació.`);
   if(push>8&&pull<push*0.7)tips.push('Fas més empenta que tracció: afegeix rems o dominades per equilibrar les espatlles.');
   if(pull>8&&push<pull*0.6)tips.push('Fas molta més tracció que empenta.');
   const stalls=[...hist().keys()].filter(id=>{const H=exHistory(id);if(H.length<5||H[0].w.start<Date.now()-30*DAY)return false;const c=coachFor(id);return c&&c.kind==='deload'});

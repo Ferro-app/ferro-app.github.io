@@ -1,7 +1,7 @@
 'use strict';
 /* ===== Mode guiat: encadena sèries i descansos sense tocar el mòbil (ideal per a escalfaments, mobilitat i estiraments) ===== */
 let GD=null;
-function gdSay(t){if(S.settings.sound===false||!('speechSynthesis' in window))return;try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.lang='ca-ES';u.rate=1.05;speechSynthesis.speak(u)}catch(e){}}
+function gdSay(t){if(S.settings.sound===false||!('speechSynthesis' in window))return;try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(window.t?window.t(t):t);u.lang=LOC;u.rate=1.05;speechSynthesis.speak(u)}catch(e){}}
 function gdQueue(){const w=S.active;const q=[];if(!w)return q;w.exercises.forEach((x,xi)=>x.sets.forEach((s,si)=>{if(!s.done&&!(GD&&GD.skip&&GD.skip.has(xi+':'+si)))q.push([xi,si])}));return q}
 function gdSecs(x,s){const p=(x._prev||[])[x.sets.indexOf(s)];return s.t||(p&&p.t)||30}
 function guidedStart(){
@@ -18,7 +18,7 @@ function gdNext(first){if(!GD)return;const q=gdQueue();
   const [xi,si]=q[0];const x=S.active.exercises[xi],e=exOf(x.exId),s=x.sets[si];GD.cur=[xi,si];
   const dur=e.type==='dur'||e.type==='wt';
   GD.phase='prep';GD.end=Date.now()+(first?5000:4000);GD.dur=dur;GD.secs=dur?gdSecs(x,s):0;
-  gdSay(`${first?'Comencem':'Següent'}: ${e.name}${dur?`, ${GD.secs} segons`:s.r?`, ${s.r} repeticions`:''}`);gdRender()}
+  gdSay(`${t(first?'Comencem':'Següent')}: ${e.name}${dur?`, ${GD.secs} ${t('segons')}`:s.r?`, ${s.r} ${t('repeticions')}`:''}`);gdRender()}
 function gdGo(){const [xi,si]=GD.cur;const x=S.active.exercises[xi],s=x.sets[si];
   if(GD.dur){if(s.t==null)s.t=GD.secs;GD.phase='work';GD.end=Date.now()+GD.secs*1000;gdSay('Ara')}else{GD.phase='reps';gdSay('Endavant')}gdRender()}
 function gdDone(){if(!GD||!GD.cur)return;const [xi,si]=GD.cur;const s=S.active.exercises[xi].sets[si];
