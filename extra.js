@@ -3,56 +3,45 @@
 const imgSrc=(e,k=0)=>e&&e.img?`img/${e.img}_${k}.jpg`:null;
 function exAnim(e){
   if(!e.img)return'';
-  return `<div class="anim"><img src="${imgSrc(e,0)}" alt=""><img class="b" src="${imgSrc(e,1)}" alt="" onerror="this.remove()"></div>`;
+  return `<div class="anim" onclick="this.classList.toggle('paused')"><img src="${imgSrc(e,0)}" alt=""><img class="b" src="${imgSrc(e,1)}" alt="" onerror="this.remove()"><span class="ph">Inici ⇄ final · toca per pausar</span></div>`;
 }
-// regions: [muscle, svg element]
-const BODY_F=[
- ['neck','<rect x="45" y="25" width="10" height="8" rx="3"/>'],
- ['traps','<path d="M45 29 L37 35 L45 35Z M55 29 L63 35 L55 35Z"/>'],
- ['shoulders','<ellipse cx="31" cy="41" rx="8" ry="7"/><ellipse cx="69" cy="41" rx="8" ry="7"/>'],
- ['chest','<path d="M49.5 36 Q39 34 34 43 Q35 55 49.5 55Z M50.5 36 Q61 34 66 43 Q65 55 50.5 55Z"/>'],
- ['biceps','<ellipse cx="27" cy="58" rx="5" ry="10"/><ellipse cx="73" cy="58" rx="5" ry="10"/>'],
- ['forearms','<ellipse cx="23" cy="82" rx="4.5" ry="12"/><ellipse cx="77" cy="82" rx="4.5" ry="12"/>'],
- ['abs','<rect x="42.5" y="57" width="15" height="33" rx="5"/><ellipse cx="37.5" cy="72" rx="4" ry="12"/><ellipse cx="62.5" cy="72" rx="4" ry="12"/>'],
- ['abduct','<ellipse cx="33.5" cy="99" rx="4" ry="8"/><ellipse cx="66.5" cy="99" rx="4" ry="8"/>'],
- ['quads','<ellipse cx="40.5" cy="122" rx="7.5" ry="22"/><ellipse cx="59.5" cy="122" rx="7.5" ry="22"/>'],
- ['adduct','<ellipse cx="47.6" cy="113" rx="2.6" ry="12"/><ellipse cx="52.4" cy="113" rx="2.6" ry="12"/>'],
- ['calves','<ellipse cx="40" cy="170" rx="4.5" ry="15"/><ellipse cx="60" cy="170" rx="4.5" ry="15"/>'],
-];
-const BODY_B=[
- ['neck','<rect x="45" y="25" width="10" height="7" rx="3"/>'],
- ['traps','<path d="M50 29 L63 37 L50 53 L37 37Z"/>'],
- ['shoulders','<ellipse cx="31" cy="41" rx="8" ry="7"/><ellipse cx="69" cy="41" rx="8" ry="7"/>'],
- ['upper','<path d="M40 41 L48 47 L48 62 L41 56Z M60 41 L52 47 L52 62 L59 56Z"/>'],
- ['lats','<path d="M38 47 Q33 62 41 80 L48 70 L48 64 L40 58Z M62 47 Q67 62 59 80 L52 70 L52 64 L60 58Z"/>'],
- ['triceps','<ellipse cx="27" cy="58" rx="5" ry="10"/><ellipse cx="73" cy="58" rx="5" ry="10"/>'],
- ['forearms','<ellipse cx="23" cy="82" rx="4.5" ry="12"/><ellipse cx="77" cy="82" rx="4.5" ry="12"/>'],
- ['lower','<rect x="43.5" y="72" width="13" height="16" rx="4"/>'],
- ['glutes','<ellipse cx="42.5" cy="100" rx="8.5" ry="9.5"/><ellipse cx="57.5" cy="100" rx="8.5" ry="9.5"/>'],
- ['hams','<ellipse cx="41.5" cy="129" rx="7" ry="18"/><ellipse cx="58.5" cy="129" rx="7" ry="18"/>'],
- ['calves','<ellipse cx="40.5" cy="166" rx="5.5" ry="14"/><ellipse cx="59.5" cy="166" rx="5.5" ry="14"/>'],
-];
-const BODY_BASE='<circle cx="50" cy="14" r="10"/><ellipse cx="21" cy="99" rx="3.5" ry="5"/><ellipse cx="79" cy="99" rx="3.5" ry="5"/><ellipse cx="40.5" cy="148" rx="4.5" ry="4"/><ellipse cx="59.5" cy="148" rx="4.5" ry="4"/><ellipse cx="39" cy="190" rx="5" ry="3.5"/><ellipse cx="61" cy="190" rx="5" ry="3.5"/><rect x="34" y="88" width="32" height="10" rx="5"/>';
-// fill(m) → color
-function bodySVG(fill){
-  const fig=(R,dx,lbl)=>`<g transform="translate(${dx} 0)"><g fill="var(--body)">${BODY_BASE}</g>${R.map(([m,s])=>`<g fill="${fill(m)}">${s}</g>`).join('')}<text x="50" y="205" text-anchor="middle" font-size="8" fill="var(--tx3)">${lbl}</text></g>`;
-  return `<svg class="body" viewBox="0 0 200 210">${fig(BODY_F,0,'Davant')}${fig(BODY_B,100,'Darrere')}</svg>`;
+// fill(m) → color. Cada polígon pot correspondre a més d'un múscul nostre (p. ex. trapezi + esquena alta)
+let _bodyN=0;
+function bodySVG(fill,info){
+  const base='var(--body2)';
+  const col=keys=>{for(const k of keys){const c=fill(k);if(c&&c!==base)return c}return base};
+  const fig=(R,tr,lbl)=>`<g transform="${tr}">${R.map(([k,ps])=>{const keys=k?k.split(','):[];const c=keys.length?col(keys):'var(--body)';
+    return ps.map(p=>`<polygon points="${p}" fill="${c}"${keys.length?` data-m="${k}"`:''}/>`).join('')}).join('')}</g><text x="${tr.includes('112')?162:50}" y="207" text-anchor="middle" font-size="7" fill="var(--tx3)">${lbl}</text>`;
+  const id='bd'+(++_bodyN);
+  return `<div class="bodywrap"${info?` data-info="${esc(JSON.stringify(info))}"`:''}><svg class="body" id="${id}" viewBox="-2 -2 216 214">${fig(BODY_POLY.f,'translate(0 4)','Davant')}${fig(BODY_POLY.b,'translate(112 4) translate(50 0) scale(.89) translate(-50 0)','Darrere')}</svg><div class="bodytip muted small">Toca un múscul per veure'n el nom</div></div>`;
 }
+function bodyTap(poly){
+  const svg=poly.closest('svg'),wrap=svg.parentNode,k=poly.dataset.m;
+  svg.querySelectorAll('polygon.sel').forEach(p=>p.classList.remove('sel'));
+  svg.querySelectorAll(`polygon[data-m="${k}"]`).forEach(p=>p.classList.add('sel'));
+  const info=wrap.dataset.info?JSON.parse(wrap.dataset.info):{};
+  const tip=wrap.querySelector('.bodytip');
+  tip.innerHTML=k.split(',').map(m=>`<b>${MUSCLES[m]}</b>${info[m]?` <span class="muted">(${info[m]})</span>`:''}`).join(' · ');
+  tip.classList.remove('muted');
+}
+document.addEventListener('click',ev=>{const p=ev.target.closest&&ev.target.closest('svg.body polygon[data-m]');if(p){ev.stopPropagation();bodyTap(p)}},true);
 function exBody(e){
   const sec=new Set(e.sec||[]);
-  return bodySVG(m=>m===e.muscle?'var(--ac)':sec.has(m)?'rgba(255,107,44,.42)':'var(--body2)')+
+  const info={};Object.keys(MUSCLES).forEach(m=>info[m]=m===e.muscle?'principal':sec.has(m)?'secundari':'no treballa');
+  return bodySVG(m=>m===e.muscle?'var(--ac)':sec.has(m)?'rgba(255,107,44,.42)':'var(--body2)',info)+
   `<div class="legend"><span><i style="background:var(--ac)"></i>Principal: <b>${MUSCLES[e.muscle]}</b></span>${sec.size?`<span><i style="background:rgba(255,107,44,.42)"></i>Secundaris: <b>${[...sec].map(s=>MUSCLES[s]).join(', ')}</b></span>`:''}</div>`;
 }
 function heatBody(map){
   const mx=Math.max(1,...Object.values(map));
-  return bodySVG(m=>{const v=map[m]||0;if(!v)return'var(--body2)';return `rgba(255,107,44,${(0.22+0.78*v/mx).toFixed(2)})`});
+  const info={};Object.keys(MUSCLES).forEach(m=>{const v=Math.round((map[m]||0)*10)/10;info[m]=v?`${String(v).replace('.',',')} ${v===1?'sèrie':'sèries'}`:'0 sèries'});
+  return bodySVG(m=>{const v=map[m]||0;if(!v)return'var(--body2)';return `rgba(255,107,44,${(0.22+0.78*v/mx).toFixed(2)})`},info);
 }
 let _instr=null;
 async function loadInstr(){if(_instr)return _instr;try{_instr=await (await fetch('instr.json')).json()}catch(e){_instr={}}return _instr}
 function exMediaCard(e){
-  return `<div class="card media">${exAnim(e)}${exBody(e)}${e.img?`<details class="howto" data-img="${e.img}"><summary>Com es fa (instruccions en anglès)</summary><ol class="small muted" id="howto"></ol></details>`:''}</div>`;
+  return `<div class="card media">${exAnim(e)}${exBody(e)}${tipsHTML(e)}${e.img?`<details class="howto" data-img="${e.img}"><summary>Pas a pas detallat (en anglès)</summary><ol class="small muted" id="howto"></ol></details>`:''}</div>`;
 }
-document.addEventListener('toggle',async ev=>{const d=ev.target;if(!d.classList||!d.classList.contains('howto')||!d.open)return;const I=await loadInstr();const ol=d.querySelector('ol');ol.innerHTML=(I[d.dataset.img]||[]).map(s=>`<li>${esc(s)}</li>`).join('')||'<li>Sense instruccions</li>'},true);
+document.addEventListener('toggle',async ev=>{const d=ev.target;if(!d.classList||!d.classList.contains('howto')||!d.dataset.img||!d.open)return;const I=await loadInstr();const ol=d.querySelector('ol');ol.innerHTML=(I[d.dataset.img]||[]).map(s=>`<li>${esc(s)}</li>`).join('')||'<li>Sense instruccions</li>'},true);
 
 /* ===== COACH: suggeriments de progressió ===== */
 function coachFor(exId,routineSets){
