@@ -120,10 +120,10 @@ document.addEventListener('click',async e=>{
   try{await loadAll()}catch(e){document.body.innerHTML='<p style="padding:30px">No es pot obrir la base de dades: '+esc(e.message)+'</p>';return}
   applyTheme();matchMedia('(prefers-color-scheme: light)').addEventListener('change',applyTheme);
   window._ferroReady=true;render();
-  checkIncomingRoutine();
-  if(needsOnboarding()&&!location.hash.includes('r='))setTimeout(onboarding,300);else if(!S.settings.onboarded&&(S.workouts.length||S.routines.length)){S.settings.onboarded=Date.now();saveSettings()}
-  gpsBoot();
-  stravaCheckReturn();
+  try{checkIncomingRoutine();}catch(e){logErr(e.message,e.stack)}
+  if(typeof needsOnboarding==='function'&&needsOnboarding()&&!location.hash.includes('r='))setTimeout(onboarding,300);else if(!S.settings.onboarded&&(S.workouts.length||S.routines.length)){S.settings.onboarded=Date.now();saveSettings()}
+  try{gpsBoot();}catch(e){logErr(e.message,e.stack)}
+  try{stravaCheckReturn();}catch(e){logErr(e.message,e.stack)}
   if(typeof socialBoot==='function')socialBoot();
   const qa=new URLSearchParams(location.search).get('a');if(qa){history.replaceState(null,'',location.pathname);if(qa==='empty')setTimeout(()=>startWorkout(null),300);else if(qa==='timer')setTimeout(timerTool,300);else if(qa==='routines')goTab('routines')}
   if(S.active){S.active.exercises.forEach(x=>{if(!x._prev)x._prev=lastSets(x.exId,S.active.id)});renderMini();startTick()}
