@@ -260,7 +260,7 @@ table.tbl th{font-size:12px;color:var(--tx3);font-weight:700}
 .anim .ph{position:absolute;left:8px;bottom:6px;font-size:11px;color:#555;background:rgba(255,255,255,.85);padding:2px 7px;border-radius:8px}
 svg.body{width:100%;max-width:300px;display:block;margin:0 auto;-webkit-tap-highlight-color:transparent}
 svg.body polygon{stroke-linejoin:round;transition:filter .15s}
-svg.body polygon[data-m]{cursor:pointer}
+svg.body{cursor:pointer;touch-action:manipulation}
 svg.body polygon.sel{stroke:var(--tx);stroke-width:.9;filter:brightness(1.25)}
 .bodytip{text-align:center;margin-top:4px;min-height:18px}
 .legend{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--tx2);margin-top:6px}

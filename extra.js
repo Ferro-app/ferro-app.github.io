@@ -24,7 +24,24 @@ function bodyTap(poly){
   tip.innerHTML=k.split(',').map(m=>`<b>${MUSCLES[m]}</b>${info[m]?` <span class="muted">(${info[m]})</span>`:''}`).join(' · ');
   tip.classList.remove('muted');
 }
-document.addEventListener('click',ev=>{const p=ev.target.closest&&ev.target.closest('svg.body polygon[data-m]');if(p){ev.stopPropagation();bodyTap(p)}},true);
+// toc generós: si no encertes cap polígon, agafa el múscul més proper (fins a ~9 unitats)
+function bodyPick(svg,cx,cy){
+  let best=null,bd=1e9;
+  svg.querySelectorAll('polygon[data-m]').forEach(p=>{
+    const m=p.getScreenCTM();if(!m)return;const inv=m.inverse();
+    const x=inv.a*cx+inv.c*cy+inv.e,y=inv.b*cx+inv.d*cy+inv.f;
+    const pts=p.points;let inside=false,d=1e9;
+    for(let i=0,j=pts.numberOfItems-1;i<pts.numberOfItems;j=i++){
+      const a=pts.getItem(i),b=pts.getItem(j);
+      if(((a.y>y)!==(b.y>y))&&(x<(b.x-a.x)*(y-a.y)/(b.y-a.y)+a.x))inside=!inside;
+      const dx=b.x-a.x,dy=b.y-a.y,l=dx*dx+dy*dy||1,t=Math.max(0,Math.min(1,((x-a.x)*dx+(y-a.y)*dy)/l));
+      d=Math.min(d,Math.hypot(a.x+t*dx-x,a.y+t*dy-y));
+    }
+    if(inside)d=0;if(d<bd){bd=d;best=p}
+  });
+  return bd<9?best:null;
+}
+document.addEventListener('click',ev=>{const svg=ev.target.closest&&ev.target.closest('svg.body');if(!svg)return;const p=bodyPick(svg,ev.clientX,ev.clientY);if(p){ev.stopPropagation();bodyTap(p)}},true);
 function exBody(e){
   const sec=new Set(e.sec||[]);
   const info={};Object.keys(MUSCLES).forEach(m=>info[m]=m===e.muscle?'principal':sec.has(m)?'secundari':'no treballa');
