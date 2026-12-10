@@ -57,7 +57,7 @@ document.addEventListener('visibilitychange',()=>{if(G&&!document.hidden){gpsWak
 function gpsSave(){clearTimeout(gpsSaveT);gpsSaveT=setTimeout(()=>DB.put('kv',{id:'gps',g:G}),800)}
 async function gpsPickSport(){
   if(G){gpsOpen();return}
-  if(S.active){toast('Acaba primer l\'entrenament de força');return}
+  if(S.active){toast('Acaba primer l\'entrenament que tens en marxa');return}
   const kind=await menuSheet('Nova activitat',[{label:'📡  Amb GPS (córrer, bici, muntanya...)',v:'gps'},{label:'⏱️  Sense GPS (ioga, pàdel, gimnàs...)',v:'time'},{label:'📥  Importa un fitxer GPX (rellotge)',v:'gpx'}]);if(!kind)return;
   if(kind==='gpx'){importGPX();return}
   const list=kind==='gps'?SPORTS:SPORTS_NOGPS;
