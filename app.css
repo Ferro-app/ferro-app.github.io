@@ -322,3 +322,6 @@ html:not(.light) .leaflet-tile-pane{filter:brightness(.75) contrast(1.1) saturat
 .shc img{width:100%;max-height:62vh;object-fit:contain;border-radius:14px;display:block;background:#0b0c10}
 .shc img.tr{background:repeating-conic-gradient(#3a3f4a 0 25%,#2a2e37 0 50%) 0 0/24px 24px}
 .shdots{display:flex;justify-content:center;gap:6px;margin-top:10px}.shdots i{width:7px;height:7px;border-radius:50%;background:var(--card2)}.shdots i.on{background:var(--ac)}
+
+#errbar{position:fixed;left:10px;right:10px;top:calc(10px + env(safe-area-inset-top));z-index:9999;display:flex;gap:8px;align-items:center;background:#7f1d1d;color:#fff;padding:10px 12px;border-radius:14px;font-size:14px;box-shadow:0 8px 30px #0008}
+#errbar span{flex:1}#errbar button{background:#fff2;color:#fff;border:0;border-radius:10px;padding:8px 12px;font-weight:700}

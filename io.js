@@ -23,7 +23,8 @@ async function exportJSON(){
 async function importJSON(file){
   file=file||await pickFile('.json,application/json');if(!file)return;
   let d;try{d=JSON.parse(await file.text())}catch(e){toast('El fitxer no és vàlid');return}
-  if(d.app!=='ferro'){toast('No és una còpia de Ferro');return}
+  if(!d||d.app!=='ferro'){toast('No és una còpia de Ferro');return}
+  const settingsIn=d.settings;d={...d,...cleanBackup(d)};
   const v=await menuSheet(`Còpia del ${fDateS(d.exported||Date.now())} · ${d.workouts?.length||0} entrenaments`,[
     {label:'Combina amb les dades actuals',icon:'copy',v:'merge'},{label:'Substitueix-ho tot',icon:'trash',v:'replace',bad:true}]);
   if(!v)return;
@@ -31,7 +32,7 @@ async function importJSON(file){
     for(const s of ['ex','routines','folders','workouts','measures'])await DB.clear(s)}
   await DB.putMany('ex',d.exercises||[]);await DB.putMany('routines',d.routines||[]);await DB.putMany('folders',d.folders||[]);
   await DB.putMany('workouts',d.workouts||[]);await DB.putMany('measures',d.measures||[]);
-  if(v==='replace'&&d.settings){S.settings={...DEF_SETTINGS,...d.settings,id:'settings'};await saveSettings()}
+  if(v==='replace'&&settingsIn&&typeof settingsIn==='object'){S.settings={...DEF_SETTINGS,...pickObj(settingsIn,Object.keys(settingsIn)),plates:Array.isArray(settingsIn.plates)?settingsIn.plates.map(Number).filter(Number.isFinite):DEF_SETTINGS.plates,id:'settings'};await saveSettings()}
   S.ex=new Map();await loadAll();_prCache.clear();applyTheme();render();toast(`Importat ✓ ${d.routines?.length||0} rutines · ${d.workouts?.length||0} entrenaments`);
 }
 
@@ -151,9 +152,13 @@ function settingsSheet(){
     ${stravaSettingsHTML()}
     <div class="field"><label>Freqüència cardíaca màxima (per a les zones)</label><input class="inp" id="shr" inputmode="numeric" value="${s.hrMax||''}" placeholder="190 (o 220 menys l'edat)"></div>
     <div class="card list" style="padding:0 12px">${sw('sound','So en acabar el descans')}${sw('vibrate','Vibració')}${sw('wake','Pantalla sempre encesa','Mentre entrenes')}${sw('notify','Notificació de descans','Avisa encara que el mòbil estigui bloquejat')}${sw('rpe','Columna RPE','Esforç percebut (1-10)')}</div>
+    <div class="sec"><h2>Sense connexió</h2></div>
+    <div class="card" style="margin-bottom:12px"><div class="small muted" style="margin-bottom:8px">L'app ja funciona sense cobertura. Les imatges dels exercicis es guarden quan les veus; si vols, descarrega-les totes ara (uns 15 MB).</div>
+      <button class="btn block" id="soff">📥 Descarrega totes les imatges</button><div class="tiny dim" id="soffst" style="margin-top:6px"></div></div>
     <div class="sec"><h2>Perill</h2></div>
     <button class="btn bad block" id="swipe">${ic('trash')} Esborra totes les dades</button>
-    <p class="tiny dim center" style="margin-top:16px">Ferro v1.0</p>`,onClose:()=>render(true)});
+    <p class="tiny dim center" style="margin-top:16px">Ferro ${APP_VERSION}</p>
+    <button class="btn sm block" id="serr" style="margin-top:6px">Registre d'errors (${errLog().length})</button>`,onClose:()=>render(true)});
   const B=L.body;const save=()=>saveSettings();
   B.querySelector('#sn').onchange=e=>{s.name=e.target.value.trim();save()};
   B.querySelector('#su').onclick=e=>{const b=e.target.closest('[data-u]');if(!b)return;s.unit=b.dataset.u;$$('#su button',B).forEach(z=>z.classList.toggle('on',z===b));B.querySelector('#sb').value=fmtN(toDisp(s.bar),1);save()};
@@ -164,6 +169,9 @@ function settingsSheet(){
   B.querySelector('#sh').onchange=e=>{s.heightCm=num(e.target.value);save()};
   B.querySelector('#shrb').onclick=async()=>{const old=s.hrName;if(HR.on)HR.disconnect();s.hrName=null;s.hrId=null;if(!await HR.connect()){s.hrName=old}save();const d=B.querySelector('#shrb').previousElementSibling.querySelector('.small');d.textContent=s.hrName||'Cap'};
   stravaSettingsBind(B);
+  B.querySelector('#soff').onclick=()=>downloadAllImages(B.querySelector('#soff'),B.querySelector('#soffst'));
+  imgCacheCount().then(n=>{const el=B.querySelector('#soffst');if(el&&n!=null)el.textContent=`${n} de ${allImageUrls().length} imatges guardades al mòbil`});
+  B.querySelector('#serr').onclick=()=>showErrLog();
   B.querySelector('#shr').onchange=e=>{s.hrMax=num(e.target.value)||null;save()};
   $$('[data-sw]',B).forEach(i=>i.onchange=async()=>{s[i.dataset.sw]=i.checked;
     if(i.dataset.sw==='notify'&&i.checked&&'Notification' in window){const p=await Notification.requestPermission();if(p!=='granted'){i.checked=false;s.notify=false;toast('Cal donar permís de notificacions')}}
@@ -174,3 +182,17 @@ function settingsSheet(){
 }
 function applyTheme(){const t=S.settings.theme;const light=t==='light'||(t==='auto'&&matchMedia('(prefers-color-scheme: light)').matches);
   document.documentElement.classList.toggle('light',light);const m=$('meta[name=theme-color]');if(m)m.content=light?'#f3f4f7':'#0e0f12'}
+
+/* ===== imatges sense connexió ===== */
+function allImageUrls(){const set=new Set();S.ex.forEach(e=>{if(e.img&&/^[\w\-]+$/.test(e.img)){set.add(`img/${e.img}_0.jpg`);set.add(`img/${e.img}_1.jpg`)}});return [...set]}
+async function imgCacheCount(){try{if(!('caches' in window))return null;const c=await caches.open('ferro-img');return (await c.keys()).length}catch(e){return null}}
+async function downloadAllImages(btn,st){
+  if(!('caches' in window)){toast('Aquest navegador no ho permet');return}
+  const urls=allImageUrls();const c=await caches.open('ferro-img');const have=new Set((await c.keys()).map(r=>new URL(r.url).pathname.split('/img/')[1]));
+  const todo=urls.filter(u=>!have.has(u.slice(4)));let ok=0,fail=0;btn.disabled=true;
+  const upd=()=>{st.textContent=`Descarregant… ${ok+fail}/${todo.length}`};upd();
+  let i=0;const worker=async()=>{while(i<todo.length){const u=todo[i++];try{const r=await fetch(u);if(r.ok){await c.put(u,r);ok++}else fail++}catch(e){fail++}upd()}};
+  await Promise.all([1,2,3,4,5,6].map(worker));
+  btn.disabled=false;const n=await imgCacheCount();st.textContent=`${n} de ${urls.length} imatges guardades al mòbil${fail?` · ${fail} han fallat, torna-ho a provar amb connexió`:''}`;
+  toast(fail?'Algunes imatges no s\'han pogut baixar':'Imatges descarregades ✓');
+}

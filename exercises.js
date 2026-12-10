@@ -39,6 +39,9 @@ Negative Pull Up|Dominades negatives|lats|bw|bw|biceps
 Lat Pulldown (Cable)|Jaló al pit (politja)|lats|cable|wr|biceps
 Lat Pulldown - Close Grip (Cable)|Jaló agafada estreta (politja)|lats|cable|wr|biceps
 Lat Pulldown (Machine)|Jaló al pit (màquina)|lats|mach|wr|biceps
+Lat Pulldown (Divergent Machine)|Jaló divergent (màquina)|lats|mach|wr|biceps,upper
+Seated Dip Machine|Fons asseguts (màquina)|triceps|mach|wr|chest,shoulders
+Bear Hold|Posició d'ós (isomètric)|abs|bw|dur|shoulders,quads
 Single Arm Lat Pulldown|Jaló a una mà|lats|cable|wr|biceps
 Straight Arm Lat Pulldown (Cable)|Pullover a la politja (braços estirats)|lats|cable|wr|
 Bent Over Row (Barbell)|Rem inclinat (barra)|upper|bar|wr|lats,biceps
@@ -460,4 +463,4 @@ Zottman Curl (Dumbbell)|Curl Zottman (manuelles)|biceps|db|wr|forearms
 `;
 
 // Noms de Hevy que corresponen a exercicis que ja tenim amb un altre nom
-const EX_ALIAS={"Bench Press - Close Grip (Barbell)": "Close Grip Bench Press", "Kneeling Push Up": "Knee Push Ups", "Rear Delt Reverse Fly (Dumbbell)": "Reverse Fly (Dumbbell)", "Seated Wrist Curl (Barbell)": "Wrist Curl (Barbell)", "Dumbbell Step Up": "Step Up (Dumbbell)", "Pull Up (Weighted)": "Weighted Pull Up", "Plate Front Raise": "Front Raise (Plate)", "Kettlebell Turkish Get Up": "Turkish Get Up", "Calf Press (Machine)": "Calf Press on Leg Press"};
+const EX_ALIAS={"Bench Press - Close Grip (Barbell)": "Close Grip Bench Press", "Kneeling Push Up": "Knee Push Ups", "Rear Delt Reverse Fly (Dumbbell)": "Reverse Fly (Dumbbell)", "Seated Wrist Curl (Barbell)": "Wrist Curl (Barbell)", "Dumbbell Step Up": "Step Up (Dumbbell)", "Pull Up (Weighted)": "Weighted Pull Up", "Plate Front Raise": "Front Raise (Plate)", "Kettlebell Turkish Get Up": "Turkish Get Up", "Calf Press (Machine)": "Calf Press on Leg Press", "Dorsal En Polea Alta Divergente": "Lat Pulldown (Divergent Machine)", "Hex Press (Dumbbell)": "Dumbbell Squeeze Press", "High Knees": "High Knees (Warm Up)"};

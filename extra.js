@@ -1,6 +1,6 @@
 'use strict';
 /* ===== imatges i mapa muscular ===== */
-const imgSrc=(e,k=0)=>e&&e.img?`img/${e.img}_${k}.jpg`:null;
+const imgSrc=(e,k=0)=>e&&e.img&&/^[\w\-]+$/.test(e.img)?`img/${e.img}_${k}.jpg`:null;
 function exAnim(e){
   if(!e.img)return'';
   return `<div class="anim" onclick="this.classList.toggle('paused')"><img src="${imgSrc(e,0)}" alt=""><img class="b" src="${imgSrc(e,1)}" alt="" onerror="this.remove()"><span class="ph">Inici ⇄ final · toca per pausar</span></div>`;
@@ -206,11 +206,12 @@ async function shareRoutine(r){
 async function checkIncomingRoutine(){
   const m=location.hash.match(/#r=([A-Za-z0-9_-]+)/);if(!m)return;history.replaceState(null,'',location.pathname+location.search);
   let o;try{o=JSON.parse(await unzip(b64u.dec(m[1])))}catch(e){toast('L\'enllaç de la rutina no és vàlid');return}
+  if(!o||!Array.isArray(o.x)){toast('L\'enllaç de la rutina no és vàlid');return}
   const ok=await confirmSheet('Afegir rutina compartida?',`<b>${esc(o.n)}</b> · ${o.x.length} exercicis<br><span class="small">${o.x.map(x=>esc((S.ex.get(x.e)||(o.c||[]).find(c=>c.id===x.e)||{name:'?'}).name)).join(' · ')}</span>`,'Afegeix-la');
   if(!ok)return;
-  for(const c of o.c||[])if(!S.ex.has(c.id)){const e={...c,custom:true};S.ex.set(e.id,e);await DB.put('ex',e)}
-  const r={id:'r_'+uid(),name:o.n,folderId:null,order:S.routines.length,notes:o.no||'',exercises:o.x.map(x=>({exId:x.e,notes:x.no||'',rest:x.r??null,ss:x.s??null,timer:x.tm||null,sets:x.z.map(z=>({type:z[0],w:z[1],r:z[2],r2:z[3],t:z[4],d:z[5]}))}))};
-  S.routines.push(r);await DB.put('routines',r);goTab('routines');toast('Rutina afegida ✓');
+  for(const c0 of o.c||[]){const c=cleanEx(c0);if(c&&!S.ex.has(c.id)){const e={...c,custom:true};S.ex.set(e.id,e);await DB.put('ex',e)}}
+  const r0={id:'r_'+uid(),name:o.n,folderId:null,order:S.routines.length,notes:o.no||'',exercises:o.x.map(x=>({exId:x.e,notes:x.no||'',rest:x.r??null,ss:x.s??null,timer:x.tm||null,sets:x.z.map(z=>({type:z[0],w:z[1],r:z[2],r2:z[3],t:z[4],d:z[5]}))}))};
+  const r=cleanRoutine(r0);S.routines.push(r);await DB.put('routines',r);goTab('routines');toast('Rutina afegida ✓');
 }
 
 /* ===== programes de diverses setmanes amb descàrrega ===== */

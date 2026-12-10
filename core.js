@@ -1,3 +1,20 @@
+const APP_VERSION='v14';
+/* ===== errors: registre local + avís amb botó de recàrrega (mai pantalla en blanc) ===== */
+function errLog(){try{return JSON.parse(localStorage.getItem('ferro-err')||'[]')}catch(e){return []}}
+function logErr(msg,stack){try{const L=errLog();L.push({t:Date.now(),v:APP_VERSION,m:String(msg).slice(0,300),s:String(stack||'').slice(0,800)});localStorage.setItem('ferro-err',JSON.stringify(L.slice(-30)))}catch(e){}
+  showErrBanner()}
+let _errShown=false;
+function showErrBanner(){if(_errShown||!document.body)return;_errShown=true;
+  const d=document.createElement('div');d.id='errbar';d.setAttribute('role','alert');
+  d.innerHTML='<span>Alguna cosa ha fallat. Les teves dades estan bé.</span><button id="errre">Recarrega</button><button id="errx" aria-label="Tanca">✕</button>';
+  document.body.appendChild(d);d.querySelector('#errre').onclick=()=>{try{flushActive()}catch(e){}location.reload()};d.querySelector('#errx').onclick=()=>{d.remove();_errShown=false}}
+addEventListener('error',e=>{if(e.message&&!/ResizeObserver|Script error/.test(e.message))logErr(e.message,e.error&&e.error.stack)});
+addEventListener('unhandledrejection',e=>{const r=e.reason;const m=r&&r.message||String(r);if(/AbortError|NotAllowedError|NotFoundError|share|bluetooth|cancel/i.test(m))return;logErr(m,r&&r.stack)});
+function showErrLog(){const L=errLog();const txt=L.map(x=>`${new Date(x.t).toLocaleString('ca')} ${x.v}\n${x.m}\n${x.s}`).join('\n\n')||'Cap error registrat 👍';
+  const S0=openSheet({title:'Registre d\'errors',full:true,body:`<p class="small muted">Si alguna cosa falla, copia això i envia-m'ho.</p><pre class="tiny" style="white-space:pre-wrap;word-break:break-all;max-height:55vh;overflow:auto">${esc(txt)}</pre>
+    <div class="row"><button class="btn grow" id="ecp">Copia</button><button class="btn grow" id="ecl">Buida</button></div>`});
+  S0.body.querySelector('#ecp').onclick=()=>navigator.clipboard.writeText(txt).then(()=>toast('Copiat'));
+  S0.body.querySelector('#ecl').onclick=()=>{localStorage.removeItem('ferro-err');closeSheet(S0);toast('Registre buidat')}}
 'use strict';
 /* ===== utilitats ===== */
 const $=(s,el=document)=>el.querySelector(s);
@@ -104,19 +121,27 @@ async function mergeCustomIntoLibrary(lib){
   const idx=new Map();lib.forEach(e=>idx.set(norm(e.en),e.id));
   if(typeof EX_ALIAS!=='undefined')Object.entries(EX_ALIAS).forEach(([h,en])=>{const id=idx.get(norm(en));if(id)idx.set(norm(h),id)});
   const remap=new Map();
-  [...S.ex.values()].forEach(e=>{if(!e.custom)return;const id=idx.get(norm(e.en||e.name))||idx.get(norm(e.name));if(id&&id!==e.id)remap.set(e.id,id)});
+  // exercicis de la biblioteca que s'han fusionat amb un altre
+  const LIB_RENAMED={x_dead_hang_mobility:'x_dead_hang'};
+  const used=new Set();S.workouts.forEach(w=>(w.exercises||[]).forEach(x=>used.add(x.exId)));S.routines.forEach(r=>(r.exercises||[]).forEach(x=>used.add(x.exId)));
+  Object.entries(LIB_RENAMED).forEach(([a,b])=>{if(used.has(a)&&!S.ex.has(a)&&S.ex.has(b))remap.set(a,b)});
+  const keepType=[];
+  [...S.ex.values()].forEach(e=>{if(!e.custom)return;const id=idx.get(norm(e.en||e.name))||idx.get(norm(e.name));if(id&&id!==e.id){remap.set(e.id,id);const L=S.ex.get(id);if(L&&e.type&&TYPES[e.type]&&e.type!==L.type)keepType.push([id,e.type])}});
   if(!remap.size)return;
+  for(const [id,t] of keepType){const L=S.ex.get(id);const o={...L,type:t,edited:true};S.ex.set(id,o);await DB.put('ex',o)}
   const fix=list=>{let ch=false;(list||[]).forEach(x=>{const n=remap.get(x.exId);if(n){x.exId=n;ch=true}});return ch};
   const ws=S.workouts.filter(w=>fix(w.exercises));const rs=S.routines.filter(r=>fix(r.exercises));
   if(S.active&&fix(S.active.exercises))saveActive();
   if(ws.length)await DB.putMany('workouts',ws);if(rs.length)await DB.putMany('routines',rs);
-  for(const id of remap.keys()){S.ex.delete(id);await DB.del('ex',id)}
+  for(const id of remap.keys()){if(S.ex.has(id)&&S.ex.get(id).custom){S.ex.delete(id);await DB.del('ex',id)}}
   console.log('Ferro: fusionats',remap.size,'exercicis personalitzats amb la biblioteca');
 }
 const saveSettings=()=>DB.put('kv',S.settings);
 const saveActive=()=>DB.put('kv',{id:'active',w:S.active});
 let _saveT=null;
-function saveActiveSoon(){clearTimeout(_saveT);_saveT=setTimeout(saveActive,400)}
+function saveActiveSoon(){clearTimeout(_saveT);_saveT=setTimeout(()=>{_saveT=null;saveActive()},250)}
+function flushActive(){if(_saveT){clearTimeout(_saveT);_saveT=null;if(S.active)saveActive()}}
+addEventListener('pagehide',flushActive);document.addEventListener('visibilitychange',()=>{if(document.hidden)flushActive()});
 
 /* ===== unitats ===== */
 const LB=2.20462;
@@ -150,7 +175,7 @@ const usesR=t=>['wr','bw','wbw','abw'].includes(t);
 const usesT=t=>['dur','dist','wt'].includes(t);
 const usesD=t=>['dist','wd'].includes(t);
 const initials=n=>{const w=n.replace(/\(.*?\)/g,'').split(/\s+/).filter(x=>x.length>2||/^[A-Z]/.test(x));return ((w[0]||n)[0]+(w[1]?w[1][0]:'')).toUpperCase()};
-const avatar=e=>e.img?`<div class="av img"><img src="img/${e.img}_0.jpg" loading="lazy" alt=""></div>`:`<div class="av" style="background:${MUSCLE_COL[e.muscle]||'#64748b'}">${esc(initials(e.name))}</div>`;
+const avatar=e=>e.img?`<div class="av img"><img src="img/${esc(e.img)}_0.jpg" loading="lazy" alt=""></div>`:`<div class="av" style="background:${MUSCLE_COL[e.muscle]||'#64748b'}">${esc(initials(e.name))}</div>`;
 
 /* ===== càlculs ===== */
 const e1rm=(w,r)=>(!w||!r)?0:r===1?w:w*(1+r/30);
@@ -226,3 +251,34 @@ function muscleSets(from,to=Infinity){
       m[e.muscle]=(m[e.muscle]||0)+n;(e.sec||[]).forEach(s=>m[s]=(m[s]||0)+n*.5)})});
   return m;
 }
+
+/* ===== neteja de dades que venen de fora (enllaços, còpies, núvol) ===== */
+const _ID=/^[\w.\-]{1,100}$/;
+const safeId=(v,pre='x')=>typeof v==='string'&&_ID.test(v)?v:pre+'_'+uid();
+const safeStr=(v,n=2000)=>v==null?'':String(v).slice(0,n);
+const safeNum=v=>v==null||v===''?null:(Number.isFinite(+v)?+v:null);
+function cleanEx(e){if(!e||typeof e!=='object')return null;
+  return {...pickObj(e,['notes','edited','timer','rest','fav','hidden','unit','es']),id:safeId(e.id,'c'),name:safeStr(e.name,120)||'Exercici',en:safeStr(e.en||e.name,120),
+    muscle:MUSCLES[e.muscle]?e.muscle:'other',equip:EQUIP[e.equip]?e.equip:'other',type:TYPES[e.type]?e.type:'wr',
+    sec:Array.isArray(e.sec)?e.sec.filter(m=>MUSCLES[m]):[],img:typeof e.img==='string'&&/^[\w\-]{1,80}$/.test(e.img)?e.img:null,custom:!!e.custom,
+    notes:safeStr(e.notes),es:safeStr(e.es,120)}}
+function pickObj(o,keys){const r={};keys.forEach(k=>{if(o[k]!=null&&typeof o[k]!=='function'&&typeof o[k]!=='object')r[k]=o[k]});return r}
+function cleanSet(z){const t=['n','w','f','d','x','dr'].includes(z&&z.type)?z.type:(z&&typeof z.type==='string'&&/^[a-z]{1,3}$/.test(z.type)?z.type:'n');
+  const o={type:t,w:safeNum(z&&z.w),r:safeNum(z&&z.r),t:safeNum(z&&z.t),d:safeNum(z&&z.d)};
+  ['r2','rpe','pain'].forEach(k=>{if(z&&z[k]!=null)o[k]=safeNum(z[k])});if(z&&'done' in z)o.done=!!z.done;if(z&&z.pr)o.pr=!!z.pr;return o}
+function cleanBlock(x){return {...x,exId:safeId(x&&x.exId,'c'),notes:safeStr(x&&x.notes),rest:safeNum(x&&x.rest),ss:x&&x.ss!=null?safeStr(x.ss,40).replace(/[^\w\-]/g,''):null,
+  sets:Array.isArray(x&&x.sets)?x.sets.map(cleanSet):[]}}
+function cleanRoutine(r){if(!r||typeof r!=='object')return null;return {...r,id:safeId(r.id,'r'),name:safeStr(r.name,120),notes:safeStr(r.notes),folderId:r.folderId?safeId(r.folderId,'f'):null,
+  order:safeNum(r.order)||0,exercises:Array.isArray(r.exercises)?r.exercises.map(cleanBlock):[]}}
+function cleanWorkout(w){if(!w||typeof w!=='object')return null;const o={...w,id:safeId(w.id,'w'),name:safeStr(w.name,120),notes:safeStr(w.notes),start:safeNum(w.start)||Date.now(),end:safeNum(w.end),
+  routineId:w.routineId?safeId(w.routineId,'r'):null,exercises:Array.isArray(w.exercises)?w.exercises.map(cleanBlock):[]};
+  if(o.gps&&typeof o.gps==='object'){o.gps={...o.gps,sport:safeStr(o.gps.sport,30).replace(/[^\w]/g,''),unit:safeNum(o.gps.unit)||1000}}else delete o.gps;
+  if(o.gps){const g=o.gps;['dist','moving','elapsed','up','down'].forEach(k=>g[k]=safeNum(g[k])||0);g.splits=Array.isArray(g.splits)?g.splits.map(x=>Array.isArray(x)?x.map(safeNum):safeNum(x)):[];
+    g.tr=Array.isArray(g.tr)?g.tr.filter(Array.isArray).map(p=>p.map(safeNum)):[]}
+  if(o.hr){const h=o.hr;o.hr=h&&typeof h==='object'&&!Array.isArray(h)?{avg:safeNum(h.avg),max:safeNum(h.max),min:safeNum(h.min),s:Array.isArray(h.s)?h.s.filter(Array.isArray).map(p=>p.map(safeNum)):[]}:null}
+  if(o.strava)o.strava={id:safeNum(o.strava.id)};return o}
+function cleanFolder(f){return f&&typeof f==='object'?{id:safeId(f.id,'f'),name:safeStr(f.name,80),order:safeNum(f.order)||0}:null}
+function cleanMeasure(m){if(!m||typeof m!=='object')return null;const o={id:safeId(m.id,'m'),date:safeNum(m.date)||Date.now()};
+  Object.keys(m).forEach(k=>{if(k!=='id'&&k!=='date'&&/^[a-zA-Z]{1,20}$/.test(k))o[k]=typeof m[k]==='string'?safeStr(m[k],500):safeNum(m[k])});return o}
+function cleanBackup(d){return {exercises:(d.exercises||[]).map(cleanEx).filter(Boolean),routines:(d.routines||[]).map(cleanRoutine).filter(Boolean),
+  folders:(d.folders||[]).map(cleanFolder).filter(Boolean),workouts:(d.workouts||[]).map(cleanWorkout).filter(Boolean),measures:(d.measures||[]).map(cleanMeasure).filter(Boolean)}}

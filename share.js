@@ -2,7 +2,7 @@
 /* ===== Targetes per compartir (xarxes socials) ===== */
 const SH_W=1080,SH_H=1350;// format 4:5 (Instagram); la de stories és 1080×1920
 const SH_FONT='-apple-system,"Segoe UI",Roboto,"Inter",sans-serif';
-let _shLogo=null;function shLogo(){if(_shLogo)return _shLogo;_shLogo=new Promise(r=>{const i=new Image();i.onload=()=>r(i);i.onerror=()=>r(null);i.src='icon-192.png'});return _shLogo}
+let _shLogo=null;function shLogo(){if(_shLogo)return _shLogo;_shLogo=new Promise(r=>{const i=new Image();i.onload=()=>r(i);i.onerror=()=>r(null);i.src='icon2-192.png'});return _shLogo}
 function shBg(c,w,h){const g=c.createLinearGradient(0,0,w,h);g.addColorStop(0,'#16120f');g.addColorStop(1,'#0b0c10');c.fillStyle=g;c.fillRect(0,0,w,h);
   const r=c.createRadialGradient(w*.85,h*.08,10,w*.85,h*.08,w*.9);r.addColorStop(0,'rgba(255,107,44,.38)');r.addColorStop(1,'rgba(255,107,44,0)');c.fillStyle=r;c.fillRect(0,0,w,h)}
 function shTxt(c,t,x,y,{size=40,w=600,col='#fff',align='left',max=0}={}){c.font=`${w} ${size}px ${SH_FONT}`;c.fillStyle=col;c.textAlign=align;c.textBaseline='alphabetic';

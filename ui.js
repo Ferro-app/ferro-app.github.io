@@ -242,23 +242,37 @@ VIEWS.exercises=()=>{
   <div class="search">${ic('search')}<input class="inp" id="exq" placeholder="Cerca en català, castellà o anglès…" value="${esc(S.ui.exq||'')}" autocomplete="off"></div>
   <div class="chips" style="margin-top:10px" id="exm">${['',...Object.keys(MUSCLES)].map(k=>`<button class="chip ${(S.ui.exm||'')===k?'on':''}" data-a="exMuscle" data-k="${k}">${k?MUSCLES[k]:'Tots'}</button>`).join('')}</div>
   <div class="chips" id="exe">${['',...Object.keys(EQUIP)].map(k=>`<button class="chip ${(S.ui.exe||'')===k?'on':''}" data-a="exEquip" data-k="${k}">${k?EQUIP[k]:'Tot el material'}</button>`).join('')}</div>
-  <div class="chips" id="exo">${[['','Tots'],['custom','Personalitzats'],['used','Els que he fet'],['lib','De la biblioteca'],['mob','🧘 Mobilitat i estiraments']].map(([k,l])=>`<button class="chip ${(S.ui.exo||'')===k?'on':''}" data-a="exOrigin" data-k="${k}">${l}</button>`).join('')}</div>
+  <div class="chips" id="exo">${EX_ORIG.map(([k,l])=>`<button class="chip ${(S.ui.exo||'')===k?'on':''}" data-a="exOrigin" data-k="${k}">${l}</button>`).join('')}</div>
   <div class="small muted" id="excount" style="margin:8px 4px 0"></div>
   <div class="card list" id="exlist" style="padding:4px 12px"></div>`;
 };
-AFTER.exercises=()=>{const i=$('#exq');i.oninput=()=>{S.ui.exq=i.value;fillExList()};fillExList()};
+AFTER.exercises=()=>{const i=$('#exq');let t=null;i.oninput=()=>{S.ui.exq=i.value;clearTimeout(t);t=setTimeout(fillExList,140)};fillExList()};
+const _coll=new Intl.Collator('ca');const _sk=new WeakMap();
+const exKey=x=>{let k=_sk.get(x);if(!k||k.n!==x.name){k={n:x.name,s:norm(x.name+' '+(x.en||'')+' '+(x.es||''))};_sk.set(x,k)}return k.s};
 function filterEx(q,m,e){
   const qs=norm(q).split(' ').filter(Boolean);const cnt=usageCount();
-  return [...S.ex.values()].filter(x=>!x.hidden&&(!m||x.muscle===m||(x.sec||[]).includes(m)&&false)&&(!e||x.equip===e)&&(!qs.length||qs.every(w=>norm(x.name+' '+(x.en||'')+' '+(x.es||'')).includes(w))))
-    .sort((a,b)=>(cnt[b.id]||0)-(cnt[a.id]||0)||a.name.localeCompare(b.name,'ca'));
+  return [...S.ex.values()].filter(x=>!x.hidden&&(!m||x.muscle===m)&&(!e||x.equip===e)&&(!qs.length||qs.every(w=>exKey(x).includes(w))))
+    .sort((a,b)=>(cnt[b.id]||0)-(cnt[a.id]||0)||_coll.compare(a.name,b.name));
+}
+const EX_ORIG=[['','Tots'],['used','Els que he fet'],['custom','Personalitzats'],['mob','🧘 Mobilitat i estiraments'],['lib','De la biblioteca']];
+function exOrigin(x,o,cnt){return !o||(o==='custom'?x.custom:o==='lib'?!x.custom:o==='mob'?x.cat==='mob':!!cnt[x.id])}
+// pinta llistes llargues a trossos: primer el que es veu, la resta quan t'hi acostes
+function renderChunked(el,items,row,first=60,step=120){if(!el)return;
+  if(el._io){el._io.disconnect();el._io=null}
+  el.innerHTML=items.slice(0,first).map(row).join('');let n=first;
+  if(items.length<=n)return;
+  const sent=document.createElement('div');sent.className='small dim center';sent.style.padding='14px';sent.textContent='Carregant…';el.appendChild(sent);
+  const io=new IntersectionObserver(es=>{if(!es.some(x=>x.isIntersecting))return;sent.insertAdjacentHTML('beforebegin',items.slice(n,n+step).map(row).join(''));n+=step;
+    if(n>=items.length){io.disconnect();sent.remove();el._io=null}},{rootMargin:'600px'});io.observe(sent);el._io=io;
 }
 let _cnt=null;function usageCount(){if(_cnt&&_cnt.n===S.workouts.length)return _cnt.c;const c={};hist().forEach((v,k)=>c[k]=v.length);_cnt={n:S.workouts.length,c};return c}
 function exRow(x,extra=''){const c=usageCount()[x.id];return `${avatar(x)}<div class="grow" style="min-width:0"><b class="ell" style="display:block">${esc(x.name)}</b><span class="small muted ell" style="display:block">${MUSCLES[x.muscle]||''} · ${EQUIP[x.equip]||''}${c?` · ${c}×`:''}${x.custom?' · personalitzat':''}${x.cat==='mob'?' · mobilitat':''}</span></div>${extra}`}
-function fillExList(){
+function fillExList(){if(!$('#exlist'))return;
   const o=S.ui.exo||'',cnt=usageCount();
-  const L=filterEx(S.ui.exq,S.ui.exm,S.ui.exe).filter(x=>!o||(o==='custom'?x.custom:o==='lib'?!x.custom:o==='mob'?x.cat==='mob':!!cnt[x.id]));
+  const L=filterEx(S.ui.exq,S.ui.exm,S.ui.exe).filter(x=>exOrigin(x,o,cnt));
   const c=$('#excount');if(c)c.textContent=`${L.length} ${L.length===1?'exercici':'exercicis'}`;
-  $('#exlist').innerHTML=L.length?L.slice(0,1000).map(x=>`<div class="li" data-a="openEx" data-id="${x.id}" style="cursor:pointer">${exRow(x,ic('right','dim'))}</div>`).join(''):S.ui.exo==='custom'&&!S.ui.exq?`<div class="empty">No tens cap exercici personalitzat.<br><button class="btn sm pri" style="margin-top:10px" data-a="newExercise">Crea'n un</button></div>`:`<div class="empty">Cap resultat.<br><button class="btn sm pri" style="margin-top:10px" data-a="newExercise">Crea "${esc(S.ui.exq||'')}"</button></div>`;
+  if(L.length){renderChunked($('#exlist'),L,x=>`<div class="li" data-a="openEx" data-id="${esc(x.id)}" style="cursor:pointer">${exRow(x,ic('right','dim'))}</div>`);return}
+  $('#exlist').innerHTML=S.ui.exo==='custom'&&!S.ui.exq?`<div class="empty">No tens cap exercici personalitzat.<br><button class="btn sm pri" style="margin-top:10px" data-a="newExercise">Crea'n un</button></div>`:`<div class="empty">Cap resultat.<br><button class="btn sm pri" style="margin-top:10px" data-a="newExercise">Crea "${esc(S.ui.exq||'')}"</button></div>`;
 }
 
 /* --- Detall d'exercici --- */

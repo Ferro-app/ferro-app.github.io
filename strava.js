@@ -29,24 +29,32 @@ function toTCX(w){
 async function stravaManual(w){
   const hasData=(w.gps&&w.gps.tr&&w.gps.tr.length>1)||(w.hr&&w.hr.s&&w.hr.s.length);
   if(hasData)await saveFile(`ferro-${new Date(w.start).toISOString().slice(0,10)}.tcx`,toTCX(w),'application/vnd.garmin.tcx+xml');
-  const L=openSheet({title:'Penjar a Strava',body:`${hasData?'<p>He desat el fitxer <b>.tcx</b> amb el recorregut i les pulsacions.</p><ol class="small" style="padding-left:20px;line-height:1.7"><li>Obre la pàgina de pujada de Strava (botó de sota).</li><li>Tria el fitxer que acabes de desar.</li><li>Desa l\'activitat.</li></ol>':'<p class="small">Aquest entrenament no té recorregut ni pulsacions, així que a Strava s\'ha de crear com a activitat manual. Si connectes Strava a Configuració, Ferro ho fa sol.</p>'}
+  const half=ST.cfg.id&&!ST.cfg.refresh;
+  const L=openSheet({title:'Penjar a Strava',body:`${half?`<div class="card" style="margin-bottom:12px;border:1px solid var(--ac)"><b>La connexió amb Strava no es va acabar de completar.</b><p class="small muted" style="margin:6px 0 10px">Torna a connectar: autoritza a Strava i espera que torni a Ferro.</p><button class="btn pri block" id="streconn">Torna a connectar Strava</button></div>`:''}${hasData?'<p>He desat el fitxer <b>.tcx</b> amb el recorregut i les pulsacions.</p><ol class="small" style="padding-left:20px;line-height:1.7"><li>Obre la pàgina de pujada de Strava (botó de sota).</li><li>Tria el fitxer que acabes de desar.</li><li>Desa l\'activitat.</li></ol>':'<p class="small">Aquest entrenament no té recorregut ni pulsacions, així que a Strava s\'ha de crear com a activitat manual. Si connectes Strava a Configuració, Ferro ho fa sol.</p>'}
     <a class="btn pri block" href="https://www.strava.com/upload/select" target="_blank" rel="noopener">Obre Strava</a>
-    <p class="small dim" style="margin-top:10px">Per no haver de fer res cada vegada: Configuració → Strava → Connecta.</p>`});return L}
+    <p class="small dim" style="margin-top:10px">Per no haver de fer res cada vegada: Configuració → Strava → Connecta.</p>`});
+  const rc=L.body.querySelector('#streconn');if(rc)rc.onclick=()=>stravaAuthorize();return L}
 /* ---------- OAuth i API ---------- */
 function stravaAuthorize(){const c=ST.cfg;if(!c.id){toast('Primer posa el Client ID');return}
-  const redir=location.origin+location.pathname;sessionStorage.setItem('ferro-strava-state','1');
-  location.href=`https://www.strava.com/oauth/mobile/authorize?client_id=${encodeURIComponent(c.id)}&redirect_uri=${encodeURIComponent(redir)}&response_type=code&approval_prompt=auto&scope=activity:write,activity:read`}
+  const redir=location.origin+location.pathname;const st=Math.random().toString(36).slice(2,12);localStorage.setItem('ferro-strava-state',st);
+  location.href=`https://www.strava.com/oauth/mobile/authorize?client_id=${encodeURIComponent(c.id)}&redirect_uri=${encodeURIComponent(redir)}&response_type=code&approval_prompt=auto&scope=activity:write,activity:read&state=${st}`}
 async function stravaToken(body){const c=ST.cfg;
   const r=await fetch('https://www.strava.com/oauth/token',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({client_id:c.id,client_secret:c.secret,...body})});
   const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.message||('Strava '+r.status));
   ST.cfg={...ST.cfg,access:j.access_token,refresh:j.refresh_token,exp:j.expires_at,athlete:j.athlete?`${j.athlete.firstname||''} ${j.athlete.lastname||''}`.trim():ST.cfg.athlete};return j}
 async function stravaAccess(){const c=ST.cfg;if(!c.refresh)throw new Error('Strava no connectat');if(c.access&&c.exp*1000>Date.now()+60000)return c.access;
   await stravaToken({grant_type:'refresh_token',refresh_token:c.refresh});return ST.cfg.access}
-async function stravaCheckReturn(){const u=new URL(location.href);const code=u.searchParams.get('code');if(!code||!sessionStorage.getItem('ferro-strava-state'))return;
-  sessionStorage.removeItem('ferro-strava-state');history.replaceState(null,'',location.pathname+location.hash);
+async function stravaCheckReturn(){const u=new URL(location.href);const code=u.searchParams.get('code');const err=u.searchParams.get('error');
+  if(!code&&!err)return;history.replaceState(null,'',location.pathname+location.hash);
+  if(err){toast('Strava: no s\'ha donat permís');return}
+  const st=localStorage.getItem('ferro-strava-state');const back=u.searchParams.get('state');
+  if(st&&back&&st!==back){toast('Strava: la connexió ha caducat, torna-ho a provar');return}
+  localStorage.removeItem('ferro-strava-state');
+  if(!ST.cfg.id||!ST.cfg.secret){toast('Falta el Client ID o el Secret a Configuració → Strava');return}
   if(!/activity:write/.test(u.searchParams.get('scope')||'')){toast('Cal donar permís per pujar activitats');return}
-  try{await stravaToken({code,grant_type:'authorization_code'});toast(`✓ Strava connectat${ST.cfg.athlete?': '+esc(ST.cfg.athlete):''}`)}
-  catch(e){toast('No s\'ha pogut connectar Strava: '+esc(e.message))}}
+  try{await stravaToken({code,grant_type:'authorization_code'});ST.cfg={...ST.cfg,auto:ST.cfg.auto!==false};
+    confirmSheet('✓ Strava connectat',`${ST.cfg.athlete?esc(ST.cfg.athlete)+': ':''}a partir d'ara els entrenaments es pengen sols en acabar-los (ho pots canviar a Configuració → Strava).<br><br><span class="small muted">Si aquesta pàgina s'ha obert al navegador i no a l'app, ja la pots tancar i tornar a Ferro.</span>`,'Entesos')}
+  catch(e){logErr('Strava token: '+e.message);toast('No s\'ha pogut connectar Strava: '+esc(e.message))}}
 async function stravaUpload(w,quiet){
   if(w.strava&&w.strava.id){if(!quiet)window.open('https://www.strava.com/activities/'+w.strava.id,'_blank');return}
   if(!stravaReady()){if(!quiet)stravaManual(w);return}

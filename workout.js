@@ -137,24 +137,31 @@ function exQuick(id){
 
 /* ====== selector d'exercicis ====== */
 function pickExercises(multi=true){
-  return new Promise(res=>{let done=false;const sel=[];let q='',m='';
+  return new Promise(res=>{let done=false;const sel=[];let q='',m='',o='';
     const L=openSheet({full:true,head:`<div class="sh-head"><button class="ibtn" data-close>${ic('x')}</button><h2>${multi?'Afegeix exercicis':'Tria un exercici'}</h2><button class="ibtn" data-new style="color:var(--ac)">${ic('plus')}</button></div>
       <div style="padding:0 16px"><div class="search">${ic('search')}<input class="inp" id="pq" placeholder="Cerca…" autocomplete="off"></div>
-      <div class="chips" style="margin-top:8px" id="pm">${['',...Object.keys(MUSCLES)].map(k=>`<button class="chip ${k===''?'on':''}" data-m="${k}">${k?MUSCLES[k]:'Tots'}</button>`).join('')}</div></div>`,
+      <div class="chips" style="margin-top:8px" id="po">${EX_ORIG.slice(0,4).map(([k,l])=>`<button class="chip ${k===''?'on':''}" data-o="${k}">${l}</button>`).join('')}</div>
+      <div class="chips" style="margin-top:4px" id="pm">${['',...Object.keys(MUSCLES)].map(k=>`<button class="chip ${k===''?'on':''}" data-m="${k}">${k?MUSCLES[k]:'Tots'}</button>`).join('')}</div></div>`,
       body:`<div class="list" id="pl"></div><div style="height:70px"></div>`,onClose:()=>{if(!done)res(null)}});
     const foot=document.createElement('div');foot.style.cssText='position:absolute;left:16px;right:16px;bottom:calc(14px + var(--safe-b))';
     foot.innerHTML=`<button class="btn pri block hide" id="padd"></button>`;L.sheet.appendChild(foot);
-    const fill=()=>{let list=filterEx(q,m,'');
-      if(!q&&!m){const rec=[];const seen=new Set();for(const w of S.workouts.slice(0,30))for(const x of w.exercises)if(!seen.has(x.exId)&&S.ex.has(x.exId)){seen.add(x.exId);rec.push(exOf(x.exId))}
+    const badge=id=>sel.includes(id)?`<span class="chk" style="background:var(--ac);color:#fff;margin:0">${multi?sel.indexOf(id)+1:ic('check')}</span>`:'';
+    const updSel=()=>{L.body.querySelectorAll('#pl .li[data-id]').forEach(r=>{const c=r.querySelector('.chk');if(c)c.remove();const b=badge(r.dataset.id);if(b)r.insertAdjacentHTML('beforeend',b)});
+      const bt=foot.querySelector('#padd');bt.classList.toggle('hide',!sel.length);bt.textContent=`Afegeix ${sel.length} ${sel.length===1?'exercici':'exercicis'}`};
+    const fill=()=>{const cnt=usageCount();let list=filterEx(q,m,'').filter(x=>exOrigin(x,o,cnt));
+      if(!q&&!m&&!o){const rec=[];const seen=new Set();for(const w of S.workouts.slice(0,30))for(const x of w.exercises)if(!seen.has(x.exId)&&S.ex.has(x.exId)){seen.add(x.exId);rec.push(exOf(x.exId))}
         const recIds=new Set(rec.slice(0,12).map(r=>r.id));
         list=[...rec.slice(0,12),...list.filter(x=>!recIds.has(x.id))];}
-      L.body.querySelector('#pl').innerHTML=list.slice(0,300).map((x,i)=>`${!q&&!m&&i===0&&S.workouts.length?'<div class="small dim" style="padding:8px 2px 0;font-weight:700">RECENTS</div>':''}<div class="li" data-id="${x.id}" style="cursor:pointer">${exRow(x,sel.includes(x.id)?`<span class="chk" style="background:var(--ac);color:#fff;margin:0">${multi?sel.indexOf(x.id)+1:ic('check')}</span>`:'')}</div>`).join('')||`<div class="empty">Cap resultat. Toca + per crear-lo.</div>`;
+      const pl=L.body.querySelector('#pl');const rec0=!q&&!m&&!o&&S.workouts.length;
+      if(list.length)renderChunked(pl,list,x=>`${rec0&&x===list[0]?'<div class="small dim" style="padding:8px 2px 0;font-weight:700">RECENTS</div>':''}<div class="li" data-id="${esc(x.id)}" style="cursor:pointer">${exRow(x,badge(x.id))}</div>`);
+      else pl.innerHTML=`<div class="empty">Cap resultat. Toca + per crear-lo.</div>`;
       const b=foot.querySelector('#padd');b.classList.toggle('hide',!sel.length);b.textContent=`Afegeix ${sel.length} ${sel.length===1?'exercici':'exercicis'}`};
-    const qi=L.sheet.querySelector('#pq');qi.oninput=()=>{q=qi.value;fill()};
+    const qi=L.sheet.querySelector('#pq');let qt=null;qi.oninput=()=>{q=qi.value;clearTimeout(qt);qt=setTimeout(fill,140)};
+    L.sheet.querySelector('#po').onclick=e=>{const c=e.target.closest('[data-o]');if(!c)return;o=c.dataset.o;L.sheet.querySelectorAll('#po .chip').forEach(z=>z.classList.toggle('on',z===c));fill()};
     L.sheet.querySelector('#pm').onclick=e=>{const c=e.target.closest('[data-m]');if(!c)return;m=c.dataset.m;$$('#pm .chip',L.sheet).forEach(z=>z.classList.toggle('on',z===c));fill()};
     L.body.onclick=e=>{const r=e.target.closest('[data-id]');if(!r)return;const id=r.dataset.id;
       if(!multi){done=true;closeSheet(L);res([id]);return}
-      const k=sel.indexOf(id);k<0?sel.push(id):sel.splice(k,1);fill()};
+      const k=sel.indexOf(id);k<0?sel.push(id):sel.splice(k,1);updSel()};
     foot.querySelector('#padd').onclick=()=>{done=true;closeSheet(L);res(sel.slice())};
     L.sheet.querySelector('[data-new]').onclick=async()=>{const ne=await exerciseForm(null,q);if(ne){if(!multi){done=true;closeSheet(L);res([ne.id]);return}sel.push(ne.id);q='';qi.value='';fill()}};
     fill();
@@ -301,7 +308,7 @@ function restDone(){restEnd=0;clearTimeout(restT);renderRest();renderMini();
   toast('⏱ Descans acabat · som-hi!')}
 function scheduleRestNotif(){clearTimeout(restT);restT=setTimeout(()=>{if(restEnd&&Date.now()>=restEnd-300)tick()},restEnd-Date.now()+50)}
 function showNotif(){if(!S.settings.notify||!('Notification' in window)||Notification.permission!=='granted')return;
-  navigator.serviceWorker&&navigator.serviceWorker.ready.then(r=>r.showNotification('Descans acabat ⏱',{body:'Torna-hi! Següent sèrie de '+(restName||'l\'exercici'),tag:'rest',renotify:true,vibrate:[300,120,300],icon:'icon-192.png',badge:'icon-192.png'})).catch(()=>{})}
+  navigator.serviceWorker&&navigator.serviceWorker.ready.then(r=>r.showNotification('Descans acabat ⏱',{body:'Torna-hi! Següent sèrie de '+(restName||'l\'exercici'),tag:'rest',renotify:true,vibrate:[300,120,300],icon:'icon2-192.png',badge:'badge.png',badge:'icon2-192.png'})).catch(()=>{})}
 function unlockAudio(){try{if(!audioCtx)audioCtx=new (window.AudioContext||window.webkitAudioContext)();if(audioCtx.state==='suspended')audioCtx.resume()}catch(e){}}
 function beep(f,d){try{if(!audioCtx)return;const o=audioCtx.createOscillator(),g=audioCtx.createGain();o.frequency.value=f;o.type='sine';g.gain.setValueAtTime(.0001,audioCtx.currentTime);g.gain.exponentialRampToValueAtTime(.35,audioCtx.currentTime+.01);g.gain.exponentialRampToValueAtTime(.0001,audioCtx.currentTime+d);o.connect(g).connect(audioCtx.destination);o.start();o.stop(audioCtx.currentTime+d+.02)}catch(e){}}
 async function requestWake(){if(!S.settings.wake||!('wakeLock' in navigator)||!S.active)return;try{if(!wakeLock||wakeLock.released)wakeLock=await navigator.wakeLock.request('screen')}catch(e){}}
@@ -349,7 +356,7 @@ function runTimer({title='Temporitzador',phases=[],up=false,sub=''}){
   });
 }
 function notify(title,body){if(!('Notification' in window)||Notification.permission!=='granted')return;
-  navigator.serviceWorker&&navigator.serviceWorker.ready.then(r=>r.showNotification(title,{body,tag:'ferro-timer',renotify:true,vibrate:[300,120,300],icon:'icon-192.png',badge:'icon-192.png'})).catch(()=>{})}
+  navigator.serviceWorker&&navigator.serviceWorker.ready.then(r=>r.showNotification(title,{body,tag:'ferro-timer',renotify:true,vibrate:[300,120,300],icon:'icon2-192.png',badge:'badge.png',badge:'icon2-192.png'})).catch(()=>{})}
 /* temporitzador de sèrie (planxes, cadireta…): compte enrere amb 3-2-1 o cronòmetre */
 async function setTimer(xi,si){
   const x=S.active.exercises[xi],s=x.sets[si],e=exOf(x.exId);const p=(x._prev||[])[si];

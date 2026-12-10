@@ -58,7 +58,7 @@ async function cloudRestore(){
   if(!meta.exists()){toast('Encara no hi ha cap còpia al núvol');return}
   const M=meta.data();if(!await confirmSheet('Restaurar des del núvol?',`Còpia del ${fDateS(M.at)} amb ${M.workouts} entrenaments. Es combinarà amb el que tens al mòbil.`,'Restaura'))return;
   let b='';for(let i=0;i<M.n;i++){const d=await m.getDoc(D('users',FB.user.uid,'private','b'+i));b+=d.data().d}
-  const d=JSON.parse(await unzip(b64u.dec(b)));
+  const d=cleanBackup(JSON.parse(await unzip(b64u.dec(b))));
   await DB.putMany('ex',d.exercises||[]);await DB.putMany('routines',d.routines||[]);await DB.putMany('folders',d.folders||[]);await DB.putMany('workouts',d.workouts||[]);await DB.putMany('measures',d.measures||[]);
   S.ex=new Map();await loadAll();_prCache.clear();render();toast(`Restaurat ✓ ${d.workouts.length} entrenaments`);
 }
@@ -109,22 +109,22 @@ VIEWS.friends=()=>{
     <p class="muted small">També es fa una <b>còpia de seguretat automàtica</b> al núvol, només per a tu.</p>
     <button class="btn pri block" data-a="fbSignIn">Entra amb Google</button></div>`;
   const P=FB.profile||{};
-  return head+`<div class="card row"><img src="${esc(P.photo||'icon-192.png')}" class="avatar-u" referrerpolicy="no-referrer"><div class="grow"><b>${esc(P.name||'')}</b><div class="small muted">El teu codi d'amic</div><div class="fcode">${esc(P.code||'')}</div></div>
+  return head+`<div class="card row"><img src="${esc(P.photo||'icon2-192.png')}" class="avatar-u" referrerpolicy="no-referrer"><div class="grow"><b>${esc(P.name||'')}</b><div class="small muted">El teu codi d'amic</div><div class="fcode">${esc(P.code||'')}</div></div>
     <button class="btn sm" data-a="shareCode">${ic('share')}</button></div>
   <div class="row" style="margin-bottom:10px"><input class="inp grow" id="fcode" placeholder="Codi d'un amic (ex: K7P2QX)" maxlength="8" style="text-transform:uppercase" value="${esc(S.ui.pendingCode||'')}"><button class="btn pri" data-a="addFriend">Afegeix</button></div>
-  ${SOC.requests.length?`<div class="sec"><h2>Sol·licituds</h2></div><div class="card list">${SOC.requests.map(r=>`<div class="li"><img src="${esc(r.fromPhoto||'icon-192.png')}" class="avatar-u sm" referrerpolicy="no-referrer"><b class="grow">${esc(r.fromName)}</b><button class="btn sm" data-a="declineReq" data-id="${r.from}">No</button><button class="btn sm pri" data-a="acceptReq" data-id="${r.from}">Accepta</button></div>`).join('')}</div>`:''}
+  ${SOC.requests.length?`<div class="sec"><h2>Sol·licituds</h2></div><div class="card list">${SOC.requests.map(r=>`<div class="li"><img src="${esc(r.fromPhoto||'icon2-192.png')}" class="avatar-u sm" referrerpolicy="no-referrer"><b class="grow">${esc(r.fromName)}</b><button class="btn sm" data-a="declineReq" data-id="${r.from}">No</button><button class="btn sm pri" data-a="acceptReq" data-id="${r.from}">Accepta</button></div>`).join('')}</div>`:''}
   ${SOC.sent.length?`<p class="small muted">Esperant resposta: ${SOC.sent.length} ${SOC.sent.length===1?'sol·licitud enviada':'sol·licituds enviades'}</p>`:''}
   <div class="sec"><h2>Activitat</h2><button data-a="refreshSocial">Actualitza</button></div>
   ${SOC.loading&&!SOC.at?'<div class="empty">Carregant…</div>':SOC.feed.length?SOC.feed.map(feedCard).join(''):`<div class="card empty small">${SOC.friends.length?'Els teus amics encara no han entrenat aquests dies.':'Encara no tens amics. Comparteix el teu codi!'}</div>`}
-  ${SOC.friends.length?`<div class="sec"><h2>Amics (${SOC.friends.length})</h2></div><div class="card list">${SOC.friends.map(f=>`<div class="li"><img src="${esc(f.photo||'icon-192.png')}" class="avatar-u sm" referrerpolicy="no-referrer"><b class="grow">${esc(f.name)}</b><button class="ibtn" data-a="friendMenu" data-id="${f.uid}">${ic('dots')}</button></div>`).join('')}</div>`:''}`;
+  ${SOC.friends.length?`<div class="sec"><h2>Amics (${SOC.friends.length})</h2></div><div class="card list">${SOC.friends.map(f=>`<div class="li"><img src="${esc(f.photo||'icon2-192.png')}" class="avatar-u sm" referrerpolicy="no-referrer"><b class="grow">${esc(f.name)}</b><button class="ibtn" data-a="friendMenu" data-id="${f.uid}">${ic('dots')}</button></div>`).join('')}</div>`:''}`;
 };
 AFTER.friends=async()=>{if(!FB.user)return;const was=SOC.at;await loadSocial();if(SOC.at!==was)render(true)};
 function feedCard(f){
   const d=(f.end-f.start)/1000;
-  return `<div class="card"><div class="row" style="margin-bottom:8px"><img src="${esc(f.u&&f.u.photo||'icon-192.png')}" class="avatar-u sm" referrerpolicy="no-referrer"><div class="grow"><b>${esc(f.u&&f.u.name||'')}</b><div class="small muted">${relDay(f.start)} · ${fTime(f.start)}</div></div>${f.prs?`<span class="pill gold">${ic('trophy')} ${f.prs}</span>`:''}</div>
-  <h3>${esc(f.name)}</h3><div class="row small" style="gap:14px;margin:6px 0 8px"><span>${ic('clock','dim')} ${fDurLong(d)}</span><span>${ic('dumb','dim')} ${fVol(f.vol)}</span><span class="muted">${f.sets} sèries</span></div>
-  ${(f.ex||[]).slice(0,5).map(x=>`<div class="row small" style="gap:8px;margin:3px 0"><span class="dim" style="width:24px">${x.k}×</span><span class="grow ell">${esc(x.n)}</span><span class="muted">${esc(x.b)}</span></div>`).join('')}
-  <button class="btn sm" style="margin-top:8px" data-a="likeW" data-u="${f.uid}" data-w="${f.id}">💪 Ànims</button></div>`;
+  return `<div class="card"><div class="row" style="margin-bottom:8px"><img src="${esc(f.u&&f.u.photo||'icon2-192.png')}" class="avatar-u sm" referrerpolicy="no-referrer"><div class="grow"><b>${esc(f.u&&f.u.name||'')}</b><div class="small muted">${relDay(f.start)} · ${fTime(f.start)}</div></div>${f.prs?`<span class="pill gold">${ic('trophy')} ${esc(f.prs)}</span>`:''}</div>
+  <h3>${esc(f.name)}</h3><div class="row small" style="gap:14px;margin:6px 0 8px"><span>${ic('clock','dim')} ${fDurLong(d)}</span><span>${ic('dumb','dim')} ${fVol(+f.vol||0)}</span><span class="muted">${esc(f.sets)} sèries</span></div>
+  ${(f.ex||[]).slice(0,5).map(x=>`<div class="row small" style="gap:8px;margin:3px 0"><span class="dim" style="width:24px">${esc(x.k)}×</span><span class="grow ell">${esc(x.n)}</span><span class="muted">${esc(x.b)}</span></div>`).join('')}
+  <button class="btn sm" style="margin-top:8px" data-a="likeW" data-u="${esc(f.uid)}" data-w="${esc(f.id)}">💪 Ànims</button></div>`;
 }
 Object.assign(ACT,{
   friends:()=>{pushView({v:'friends'});if(FB_CONFIG&&!FB.ready)fbInit().then(()=>render(true))},
