@@ -161,6 +161,7 @@ function settingsSheet(){
     <div class="sec"><h2>Perill</h2></div>
     <button class="btn bad block" id="swipe">${ic('trash')} Esborra totes les dades</button>
     <p class="tiny dim center" style="margin-top:16px">Ferro ${APP_VERSION}</p>
+    <button class="btn sm block" id="sob" style="margin-top:6px">Torna a veure la benvinguda</button>
     <button class="btn sm block" id="serr" style="margin-top:6px">Registre d'errors (${errLog().length})</button>`,onClose:()=>render(true)});
   const B=L.body;const save=()=>saveSettings();
   B.querySelector('#sn').onchange=e=>{s.name=e.target.value.trim();save()};
@@ -175,6 +176,7 @@ function settingsSheet(){
   B.querySelector('#soff').onclick=()=>downloadAllImages(B.querySelector('#soff'),B.querySelector('#soffst'));
   imgCacheCount().then(n=>{const el=B.querySelector('#soffst');if(el&&n!=null)el.textContent=`${n} de ${allImageUrls().length} imatges guardades al mòbil`});
   B.querySelector('#serr').onclick=()=>showErrLog();
+  B.querySelector('#sob').onclick=()=>{closeSheet(L);onboarding()};
   B.querySelector('#shr').onchange=e=>{s.hrMax=num(e.target.value)||null;save()};
   $$('[data-sw]',B).forEach(i=>i.onchange=async()=>{s[i.dataset.sw]=i.checked;
     if(i.dataset.sw==='notify'&&i.checked&&'Notification' in window){const p=await Notification.requestPermission();if(p!=='granted'){i.checked=false;s.notify=false;toast('Cal donar permís de notificacions')}}

@@ -7,6 +7,7 @@ const b = await chromium.launch();
 const p = await (await b.newContext({ viewport: { width: 400, height: 860 } })).newPage();
 const errs = []; p.on('pageerror', e => errs.push(e.message));
 await p.goto(URL); await p.waitForSelector('#tabs button'); await p.waitForTimeout(600);
+ok(!!(await p.$('.obsheet')), 'benvinguda la primera vegada'); await p.click('#obskip'); await p.waitForTimeout(400);
 ok(await p.evaluate(() => S.ex.size > 600), 'biblioteca amb més de 600 exercicis');
 for (const t of ['home', 'routines', 'exercises', 'history', 'profile']) { await p.click(`#tabs [data-tab=${t}]`); await p.waitForTimeout(150); }
 ok(errs.length === 0, 'les 5 pestanyes es pinten sense errors');

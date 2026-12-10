@@ -114,10 +114,6 @@ document.addEventListener('click',async e=>{
 });
 
 /* ===== instal·lació ===== */
-let installEvt=null;
-window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();installEvt=e;
-  if(!localStorage.getItem('ferro-noinstall'))setTimeout(()=>{if(!installEvt)return;
-    menuSheet('Instal·la Ferro',[{label:'Afegeix-la a la pantalla d\'inici',icon:'download',v:'y'},{label:'Ara no',icon:'x',v:'n'}]).then(v=>{if(v==='y')installEvt.prompt();else localStorage.setItem('ferro-noinstall','1')})},4000)});
 
 /* ===== inici ===== */
 (async function init(){
@@ -125,6 +121,7 @@ window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();installEvt=
   applyTheme();matchMedia('(prefers-color-scheme: light)').addEventListener('change',applyTheme);
   render();
   checkIncomingRoutine();
+  if(needsOnboarding()&&!location.hash.includes('r='))setTimeout(onboarding,300);else if(!S.settings.onboarded&&(S.workouts.length||S.routines.length)){S.settings.onboarded=Date.now();saveSettings()}
   gpsBoot();
   stravaCheckReturn();
   if(typeof socialBoot==='function')socialBoot();

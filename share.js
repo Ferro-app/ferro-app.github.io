@@ -79,7 +79,7 @@ async function shareCards(w){
 
 /* ===== targetes divertides: comparacions amb coses reals, energia, setmana, progrés, fites ===== */
 const SH_OBJ=[['🐈','gat','gats',4.5],['🐕','gos gran','gossos grans',35],['🛵','Vespa','Vespes',110],['🎹','piano de cua','pianos de cua',450],['🐄','vaca','vaques',650],
-  ['🚗','cotxe','cotxes',1300],['🦏','rinoceront','rinoceronts',2300],['🐘','elefant','elefants',6000],['🦖','T-rex','T-rex',8000],['🏰','pinya castellera (150 persones)','pinyes castelleres (150 persones)',10500],
+  ['🚗','cotxe','cotxes',1300],['🦏','rinoceront','rinoceronts',2300],['🐘','elefant','elefants',6000],['🦖','T-rex','T-rex',8000],
   ['🚌','autobús','autobusos',12000],['🚋','vagó de tren','vagons de tren',40000],['🐋','balena blava','balenes blaves',150000],['✈️','Boeing 747','Boeing 747',180000],
   ['🗽','Estàtua de la Llibertat','Estàtues de la Llibertat',204000],['🗼','Torre Eiffel','Torres Eiffel',7300000]];
 const SH_DIST=[['⚽','camp de futbol','camps de futbol',105],['🏟️','volta a la pista','voltes a la pista',400],['🌉','Golden Gate','Golden Gates',2737],

@@ -339,3 +339,10 @@ html:not(.light) .leaflet-tile-pane{filter:brightness(.75) contrast(1.1) saturat
 :focus-visible{outline:2px solid var(--ac);outline-offset:2px}
 .chip{min-height:36px}.ibtn{min-width:40px;min-height:40px}
 @media (prefers-reduced-motion:reduce){*{animation-duration:.01ms!important;transition-duration:.01ms!important}}
+
+.dq{margin:2px 0 8px;font-size:13px;font-weight:600;font-style:italic;opacity:.9;display:-webkit-box;-webkit-line-clamp:1;-webkit-box-orient:vertical;overflow:hidden;cursor:pointer}
+.dq.open{-webkit-line-clamp:unset}
+.ob{text-align:center;padding:6px 2px}.ob h2{font-size:26px;margin:6px 0}.obhero{font-size:64px;margin-top:6px}
+.obgoal{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}.obgoal button{min-width:52px;height:52px;border-radius:16px;background:var(--card2);color:var(--tx);font-weight:800;font-size:18px;border:0;padding:0 12px}
+.obgoal button.on{background:var(--ac);color:#fff}
+.obdots{display:flex;gap:6px;justify-content:center;margin-top:18px}.obdots i{width:7px;height:7px;border-radius:50%;background:var(--line)}.obdots i.on{background:var(--ac);width:20px;border-radius:4px}
