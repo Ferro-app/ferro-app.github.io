@@ -143,7 +143,7 @@ VIEWS.home=()=>{
   return `<div class="vhead"><div class="grow"><div class="muted small">${fDate(now)}</div><h1>${hi}${S.settings.name?', '+esc(S.settings.name):''}</h1></div>
     <button class="ibtn" data-a="friends">${ic('users')}</button><button class="ibtn" data-a="settings">${ic('gear')}</button></div>
   ${progState()?programBanner():''}
-  ${S.active?'':`<div class="hero"><h2>Som-hi?</h2><p style="margin:4px 0 14px;opacity:.85">${sug?`Et toca <b>${esc(sug.name)}</b>`:'Comença un entrenament nou o crea la primera rutina.'}</p>
+  ${S.active?'':`<div class="hero"><h2>LET'S GO! 🔥</h2><p style="margin:4px 0 14px;opacity:.85">${sug?`Et toca <b>${esc(sug.name)}</b>`:'Comença un entrenament nou o crea la primera rutina.'}</p>
     <div class="row wrap">${sug?`<button class="btn" data-a="startRoutine" data-id="${sug.id}">${ic('play')} Comença</button>`:''}<button class="btn ${sug?'ghost':''}" style="${sug?'background:rgba(29,13,0,.12);color:#1d0d00':''}" data-a="startEmpty">${ic('plus')} Entrenament buit</button><button class="btn ghost" style="background:rgba(29,13,0,.12);color:#1d0d00" data-a="gpsStart">📍 Activitat</button></div></div>`}
   ${onboardHTML()}
   <div class="card"><div class="row">
