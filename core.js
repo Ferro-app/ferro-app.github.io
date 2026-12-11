@@ -1,4 +1,4 @@
-const APP_VERSION='v48';
+const APP_VERSION='v49';
 /* ===== errors: registre local + avís amb botó de recàrrega (mai pantalla en blanc) ===== */
 function errLog(){try{return JSON.parse(localStorage.getItem('ferro-err')||'[]')}catch(e){return []}}
 function logErr(msg,stack){try{const L=errLog();L.push({t:Date.now(),v:APP_VERSION,m:String(msg).slice(0,300),s:String(stack||'').slice(0,800)});localStorage.setItem('ferro-err',JSON.stringify(L.slice(-30)))}catch(e){}
@@ -186,7 +186,8 @@ const isWork=s=>s.done!==false&&s.type!=='w';
 function setVol(s,t){if(!['wr','wbw'].includes(t))return 0;return (s.w||0)*(s.r||0)}
 function wkStats(w){
   let vol=0,sets=0,reps=0;
-  w.exercises.forEach(x=>{const t=exOf(x.exId).type;x.sets.forEach(s=>{if(s.done===false)return;sets++;reps+=s.r||0;if(s.type!=='w')vol+=setVol(s,t)})});
+  // exercicis d'un sol costat: les reps són per costat, i el volum compta els dos costats
+  w.exercises.forEach(x=>{const t=exOf(x.exId).type,k=x.uni?2:1;x.sets.forEach(s=>{if(s.done===false)return;sets++;reps+=(s.r||0)*k;if(s.type!=='w')vol+=setVol(s,t)*k})});
   return {vol,sets,reps,dur:w.end&&w.start?(w.end-w.start)/1000:0};
 }
 /* molèsties: músculs que l'usuari ha marcat; avisa quan un exercici els treballa */
@@ -287,6 +288,8 @@ function cleanBlock(x){const o={...x,exId:safeId(x&&x.exId,'c'),notes:safeStr(x&
   // camps niats: només valors coneguts (dades que poden venir d'un enllaç o d'una còpia)
   if('timer' in o){const t=cleanTimer(o.timer);if(t)o.timer=t;else delete o.timer}
   if('tmode' in o&&!['dur','bw','reps'].includes(o.tmode))delete o.tmode;
+  if('tempo' in o){if(!(typeof o.tempo==='string'&&/^[0-9X]{1,2}(-[0-9X]{1,2}){3}$/.test(o.tempo)))delete o.tempo}
+  if('uni' in o)o.uni=o.uni===true;
   if('voice' in o)o.voice=Array.isArray(o.voice)?o.voice.filter(v=>v&&typeof v==='object').map(v=>({id:safeStr(v.id,60).replace(/[^\w\-]/g,''),d:safeNum(v.d)||0})):[];
   return o}
 function cleanRoutine(r){if(!r||typeof r!=='object')return null;return {...r,id:safeId(r.id,'r'),name:safeStr(r.name,120),notes:safeStr(r.notes),folderId:r.folderId?safeId(r.folderId,'f'):null,

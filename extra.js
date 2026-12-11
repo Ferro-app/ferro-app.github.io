@@ -80,7 +80,7 @@ function coachFor(exId,routineSets){
     const reps=Math.min(...atTop.map(s=>s.r||0));const target=hi||Math.max(...atTop.map(s=>s.r||0));
     const hard=atTop.some(s=>s.rpe>=9.5||s.type==='f');const easy=atTop.length&&atTop.every(s=>s.rpe&&s.rpe<=7);
     if(stalled){const dw=rnd(Math.round(top*0.9/inc)*inc);return {txt:`Fa unes setmanes que no superes el teu 1RM. Prova una descàrrega: ${fW(dw)} × ${reps}`,w:dw,r:reps,kind:'deload'}}
-    if(easy&&reps<target){const nw=rnd(top+inc);return {txt:`${t('L\'últim dia et sobraven repeticions')} (${S.settings.rir?'RIR ≥ 3':'RPE ≤ 7'}). ${t('Avui puja a')} <b>${fW(nw)} × ${reps}</b>`,w:nw,r:reps,kind:'up'}}
+    if(easy&&reps<target){const nw=rnd(top+inc);return {txt:`${window.t('L\'últim dia et sobraven repeticions')} (${S.settings.rir?'RIR ≥ 3':'RPE ≤ 7'}). ${window.t('Avui puja a')} <b>${fW(nw)} × ${reps}</b>`,w:nw,r:reps,kind:'up'}}
     if(reps>=target&&!hard){const nw=rnd(top+inc);return {txt:`Has fet ${reps} reps a ${fW(top)}. Avui puja a <b>${fW(nw)} × ${lo||Math.max(1,reps-2)}</b>`,w:nw,r:lo||Math.max(1,reps-2),kind:'up'}}
     return {txt:`Manté <b>${fW(top)}</b> i intenta <b>${Math.min(target,reps+1)} reps</b> a totes les sèries`,w:top,r:Math.min(target,reps+1),kind:'reps'};
   }
