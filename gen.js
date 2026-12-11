@@ -41,7 +41,7 @@ const GEN_SPORT={
   foot:{n:'Futbol / bàsquet',s:['squat','hams','lunge','adduct','plyo','core','calves','hipabd']},
   ski:{n:'Esquí / muntanya',s:['squat','lunge','quadiso','hinge','core','plyo','calves']},
 };
-const GEN_EQ={gym:'Gimnàs complet',db:'Manuelles',bw:'Pes corporal'};
+const GEN_EQ={gym:'🏋️ Gimnàs',bw:'🏠 Casa (pes corporal)',db:'🏠 Casa amb manuelles'};
 function genWorkout(o,seed=Math.random()){
   let rnd=seed*9301+49297;const R=()=>{rnd=(rnd*9301+49297)%233280;return rnd/233280};
   const plan=o.focus==='sport'?GEN_SPORT[o.sport]||GEN_SPORT.run:GEN_FOCUS[o.focus]||GEN_FOCUS.full;
@@ -63,10 +63,10 @@ function genSheet(){
   const L=openSheet({title:'⚡ Genera un entrenament',full:true,body:`<div id="gform"></div><div id="gprev" style="margin-top:14px"></div>
     <div class="col" style="margin-top:12px"><button class="btn pri block" id="ggo">${ic('play')} Comença</button><div class="row"><button class="btn grow" id="gnew">🔀 Un altre</button><button class="btn grow" id="gsave">${ic('list')} Desa com a rutina</button></div></div>`});
   const B=L.body;
-  const form=()=>{B.querySelector('#gform').innerHTML=`<div class="field"><label>Temps que tens</label>${seg('gmin',[[15,'15 min'],[30,'30 min'],[45,'45 min'],[60,'60 min']],o.min)}</div>
+  const form=()=>{B.querySelector('#gform').innerHTML=`<div class="field"><label>On entrenes?</label><div class="chips" id="geq" style="flex-wrap:wrap">${Object.entries(GEN_EQ).map(([k,l])=>`<button class="chip ${o.eq===k?'on':''}" data-v="${k}">${l}</button>`).join('')}</div></div>
+    <div class="field"><label>Temps que tens</label>${seg('gmin',[[15,'15 min'],[30,'30 min'],[45,'45 min'],[60,'60 min']],o.min)}</div>
     <div class="field"><label>Què vols treballar?</label><div class="chips" id="gfoc">${[...Object.entries(GEN_FOCUS).map(([k,v])=>[k,v.n]),['sport','🏅 Per a un esport']].map(([k,l])=>`<button class="chip ${o.focus===k?'on':''}" data-v="${k}">${l}</button>`).join('')}</div></div>
     ${o.focus==='sport'?`<div class="field"><label>Quin esport?</label><div class="chips" id="gsp">${Object.entries(GEN_SPORT).map(([k,v])=>`<button class="chip ${o.sport===k?'on':''}" data-v="${k}">${v.n}</button>`).join('')}</div></div>`:''}
-    <div class="field"><label>Material</label>${seg('geq',Object.entries(GEN_EQ),o.eq)}</div>
     <label class="row" style="gap:10px;margin:4px 0"><input type="checkbox" id="gsh" ${o.shoulder?'checked':''}> <span class="small">Espatlla delicada: evita exercicis per sobre del cap i fondos</span></label>`};
   const prev=()=>{W=genWorkout(o,seed);B.querySelector('#gprev').innerHTML=`<div class="card"><b>${esc(W.name)}</b>${W.exercises.map(x=>{const e=exOf(x.exId);const s=x.sets[0];
       return `<div class="row" style="margin-top:8px">${avatar(e)}<div class="grow"><div class="small"><b>${esc(e.name)}</b></div><div class="tiny muted">${x.sets.length} × ${s.t?fDur(s.t):s.r2?s.r+'-'+s.r2:s.r||''}${s.type==='w'?' · '+t('escalfament'):''}</div></div></div>`}).join('')}</div>`};
