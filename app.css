@@ -257,7 +257,7 @@ table.tbl th{font-size:12px;color:var(--tx3);font-weight:700}
 .anim img.b{animation:fadeAB 3.6s infinite cubic-bezier(.45,0,.55,1)}
 .anim.paused img.b{animation-play-state:paused}
 @keyframes fadeAB{0%,22%{opacity:0}45%,72%{opacity:1}95%,100%{opacity:0}}
-.anim .ph{position:absolute;left:8px;bottom:6px;font-size:11px;color:#555;background:rgba(255,255,255,.85);padding:2px 7px;border-radius:8px}
+.anim .animlbl{position:absolute;left:8px;bottom:6px;font-size:11px;color:#555;background:rgba(255,255,255,.85);padding:2px 7px;border-radius:8px}
 svg.body{width:100%;max-width:300px;display:block;margin:0 auto;-webkit-tap-highlight-color:transparent}
 svg.body polygon{stroke-linejoin:round;transition:filter .15s}
 svg.body{cursor:pointer;touch-action:manipulation}
@@ -265,7 +265,7 @@ svg.body polygon.sel{stroke:var(--tx);stroke-width:.9;filter:brightness(1.25)}
 .b3dwrap{display:none;position:relative}.b3dwrap.ready{display:block}
 .bodywrap.has3d svg.body{margin-top:10px;max-width:260px}
 .b3dback{display:none}.bodywrap.has3d.flat .b3dback{display:block;margin:6px auto 0;background:var(--card2);border:0;color:var(--tx);border-radius:10px;padding:6px 12px;font:inherit;font-size:13px}
-canvas.b3d{width:100%;height:380px;display:block;touch-action:none;background:radial-gradient(ellipse at 50% 40%,var(--card2),transparent 70%);border-radius:12px}
+canvas.b3d{width:100%;height:380px;display:block;touch-action:pan-y;background:radial-gradient(ellipse at 50% 40%,var(--card2),transparent 70%);border-radius:12px}
 .b3dbtns{display:flex;gap:6px;justify-content:center;flex-wrap:wrap;margin-top:6px}
 .b3dbtns button{background:var(--card2);border:0;color:var(--tx);border-radius:10px;padding:6px 11px;font:inherit;font-size:13px}
 .b3dcred{text-align:center;font-size:10px;color:var(--tx3);margin-top:4px}

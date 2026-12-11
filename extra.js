@@ -3,7 +3,7 @@
 const imgSrc=(e,k=0)=>e&&e.img&&/^[\w\-]+$/.test(e.img)?`img/${e.img}_${k}.jpg`:null;
 function exAnim(e){
   if(!e.img)return'';
-  return `<div class="anim" onclick="this.classList.toggle('paused')"><img src="${imgSrc(e,0)}" alt=""><img class="b" src="${imgSrc(e,1)}" alt="" onerror="this.remove()"><span class="ph">Inici ⇄ final · toca per pausar</span></div>`;
+  return `<div class="anim" onclick="this.classList.toggle('paused')"><img src="${imgSrc(e,0)}" alt=""><img class="b" src="${imgSrc(e,1)}" alt="" onerror="this.remove()"><span class="animlbl">Inici ⇄ final · toca per pausar</span></div>`;
 }
 // fill(m) → color. Cada polígon pot correspondre a més d'un múscul nostre (p. ex. trapezi + esquena alta)
 let _bodyN=0;
@@ -13,7 +13,7 @@ function bodySVG(fill,info,d3){
   const fig=(R,tr,lbl)=>`<g transform="${tr}">${R.map(([k,ps])=>{const keys=k?k.split(','):[];const c=keys.length?col(keys):'var(--body)';
     return ps.map(p=>`<polygon points="${p}" fill="${c}"${keys.length?` data-m="${k}"`:''}/>`).join('')}).join('')}</g><text x="${tr.includes('112')?162:50}" y="207" text-anchor="middle" font-size="7" fill="var(--tx3)">${lbl}</text>`;
   const id='bd'+(++_bodyN);
-  const b3=d3?`<div class="b3dwrap" ${d3}${info?` data-info="${esc(JSON.stringify(info))}"`:''}><div class="b3dbtns"><button data-b3d="f">Davant</button><button data-b3d="b">Darrere</button><button data-b3d="up" aria-label="Amunt">▲</button><button data-b3d="dn" aria-label="Avall">▼</button><button data-b3d="r" aria-label="Restableix">↺</button></div><div class="b3dhint">Arrossega per girar · pessiga per fer zoom</div><div class="b3dcred">Model 3D: BodyParts3D © DBCLS, CC BY 4.0</div></div>`:'';
+  const b3=d3?`<div class="b3dwrap" ${d3}${info?` data-info="${esc(JSON.stringify(info))}"`:''}><div class="b3dbtns"><button data-b3d="f">Davant</button><button data-b3d="b">Darrere</button><button data-b3d="up" aria-label="Amunt">▲</button><button data-b3d="dn" aria-label="Avall">▼</button><button data-b3d="r" aria-label="Restableix">↺</button></div><div class="b3dhint">Llisca de costat per girar · pessiga per fer zoom</div><div class="b3dcred">Model 3D: BodyParts3D © DBCLS, CC BY 4.0</div></div>`:'';
   return `<div class="bodywrap"${info?` data-info="${esc(JSON.stringify(info))}"`:''}>${b3}<div class="bodytip muted small">Toca un múscul per veure'n el nom</div><svg class="body" id="${id}" viewBox="-2 -2 216 214">${fig(BODY_POLY.f,'translate(0 4)','Davant')}${fig(BODY_POLY.b,'translate(112 4) translate(50 0) scale(.89) translate(-50 0)','Darrere')}</svg></div>`;
 }
 function bodyTap(poly){
