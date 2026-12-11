@@ -41,7 +41,7 @@ function loadLeaflet(){if(window.L&&L.map)return Promise.resolve();if(_leaf)retu
     const s=document.createElement('script');s.src='lib/leaflet.js';s.onload=res;s.onerror=rej;document.head.appendChild(s)});return _leaf}
 async function makeMap(el,pts){await loadLeaflet();
   const m=L.map(el,{zoomControl:false,attributionControl:true});L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap'}).addTo(m);
-  const line=L.polyline(pts||[],{color:'#ff6b2c',weight:5,opacity:.95}).addTo(m);
+  const line=L.polyline(pts||[],{color:acc(),weight:5,opacity:.95}).addTo(m);
   if(pts&&pts.length>1)m.fitBounds(line.getBounds(),{padding:[24,24]});else if(pts&&pts.length)m.setView(pts[0],16);else m.setView([41.56,2.01],13);
   return {m,line}}
 /* mini mapa SVG sense xarxa (per a les targetes) */
@@ -94,7 +94,7 @@ function gpsOpen(){
     <div id="gGps" class="small muted" style="text-align:center;margin:6px 0"></div>
     <div class="row" style="gap:10px"><button class="btn block" id="gPause"></button><button class="btn pri block" id="gEnd">${ic('check')} Finalitza</button></div>
     <p class="small dim" style="text-align:center;margin-top:10px">${G.nogps?'El temps compta encara que tanquis l\'app.':'Deixa la pantalla encesa i l\'app oberta: el navegador atura el GPS si bloqueges el mòbil.'}</p>`});
-  gpsMap=null;if(!G.nogps)makeMap(L0.body.querySelector('#gmap'),G.tr.map(p=>[p[0],p[1]])).then(o=>{gpsMap=o;gpsMap.me=L.circleMarker([0,0],{radius:7,color:'#fff',weight:3,fillColor:'#ff6b2c',fillOpacity:1});gpsRender(true)}).catch(()=>{L0.body.querySelector('#gmap').innerHTML='<div class="small muted" style="padding:30px;text-align:center">Mapa no disponible sense connexió. El recorregut es grava igualment.</div>'});
+  gpsMap=null;if(!G.nogps)makeMap(L0.body.querySelector('#gmap'),G.tr.map(p=>[p[0],p[1]])).then(o=>{gpsMap=o;gpsMap.me=L.circleMarker([0,0],{radius:7,color:'#fff',weight:3,fillColor:acc(),fillOpacity:1});gpsRender(true)}).catch(()=>{L0.body.querySelector('#gmap').innerHTML='<div class="small muted" style="padding:30px;text-align:center">Mapa no disponible sense connexió. El recorregut es grava igualment.</div>'});
   L0.body.querySelector('#gPause').onclick=gpsTogglePause;L0.body.querySelector('#gEnd').onclick=gpsFinish;
   gpsRender(true);
 }

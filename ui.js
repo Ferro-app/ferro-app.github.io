@@ -81,7 +81,7 @@ function lineChart(pts,{fmt=v=>fmtN(v),xfmt=fDateS,h=190,bars=false,col}={}){
     body=pts.map(p=>`<rect x="${X(p.x)-bw/2}" y="${Y(p.y)}" width="${bw}" height="${Math.max(0,Y(mn)-Y(p.y))}" rx="3" fill="${col||'var(--ac)'}" opacity=".9"/>`).join('');
   }else{
     const d=pts.map((p,i)=>(i?'L':'M')+X(p.x).toFixed(1)+' '+Y(p.y).toFixed(1)).join(' ');
-    body=`<defs><linearGradient id="cg" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#ff6b2c" stop-opacity=".35"/><stop offset="1" stop-color="#ff6b2c" stop-opacity="0"/></linearGradient></defs>
+    body=`<defs><linearGradient id="cg" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="${acc()}" stop-opacity=".35"/><stop offset="1" stop-color="${acc()}" stop-opacity="0"/></linearGradient></defs>
     <path class="ar" d="${d} L${X(pts[pts.length-1].x)} ${Y(mn)} L${X(pts[0].x)} ${Y(mn)}Z"/><path class="ln" d="${d}"/>`+
     (pts.length<=40?pts.map(p=>`<circle class="pt" cx="${X(p.x)}" cy="${Y(p.y)}" r="3.2"/>`).join(''):'');
   }

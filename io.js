@@ -153,7 +153,8 @@ function settingsSheet(){
     <p class="tiny dim center" style="margin-top:16px" id="sver">Ferro ${APP_VERSION}</p>
     ${panel('app',`<div class="field"><label data-notr>Idioma · Language</label><div class="seg" id="slang" data-notr>${Object.entries(LANGS).map(([k,v])=>`<button data-l="${k}" class="${LANG===k?'on':''}">${v}</button>`).join('')}</div></div>
     <div class="field"><label>Unitats de pes</label><div class="seg" id="su"><button data-u="kg" class="${s.unit==='kg'?'on':''}">Quilos (kg)</button><button data-u="lb" class="${s.unit==='lb'?'on':''}">Lliures (lb)</button></div></div>
-    <div class="field"><label>Tema</label><div class="seg" id="sth"><button data-t="dark" class="${s.theme==='dark'?'on':''}">Fosc</button><button data-t="light" class="${s.theme==='light'?'on':''}">Clar</button><button data-t="auto" class="${s.theme==='auto'?'on':''}">Automàtic</button></div></div>`)}
+    <div class="field"><label>Tema</label><div class="seg" id="sth"><button data-t="dark" class="${s.theme==='dark'?'on':''}">Fosc</button><button data-t="light" class="${s.theme==='light'?'on':''}">Clar</button><button data-t="auto" class="${s.theme==='auto'?'on':''}">Automàtic</button></div></div>
+    <div class="field"><label>Color</label><div class="acrow" id="sacc"><button class="chip ${(s.accent||'daily')==='daily'?'on':''}" data-acc="daily">🎨 Canvia cada dia</button>${Object.entries(ACCENTS).map(([k,v])=>`<button class="acsw ${s.accent===k?'on':''}" data-acc="${k}" style="background:${v[0]}" aria-label="${v[3]}" title="${v[3]}"></button>`).join('')}</div></div>`)}
     ${panel('profile',`<div class="field"><label>El teu nom</label><input class="inp" id="sn" value="${esc(s.name||'')}" placeholder="Per saludar-te"></div>
     <div class="row"><div class="field grow"><label>Edat</label><input class="inp" id="sage" inputmode="numeric" value="${s.age||''}" placeholder="Per a calories i zones"></div>
     <div class="field grow"><label>Alçada (cm)</label><input class="inp" id="sh" inputmode="numeric" value="${s.heightCm||''}" placeholder="Per a l'IMC"></div></div>
@@ -182,6 +183,7 @@ function settingsSheet(){
   B.querySelector('#slang').onclick=e=>{const b=e.target.closest('[data-l]');if(b&&b.dataset.l!==LANG)setLang(b.dataset.l)};
   B.querySelector('#sn').onchange=e=>{s.name=e.target.value.trim();save()};
   B.querySelector('#su').onclick=e=>{const b=e.target.closest('[data-u]');if(!b)return;s.unit=b.dataset.u;$$('#su button',B).forEach(z=>z.classList.toggle('on',z===b));B.querySelector('#sb').value=fmtN(toDisp(s.bar),1);save()};
+  B.querySelector('#sacc').onclick=e=>{const b=e.target.closest('[data-acc]');if(!b)return;s.accent=b.dataset.acc;$$('#sacc [data-acc]',B).forEach(z=>z.classList.toggle('on',z===b));applyAccent();save()};
   B.querySelector('#sth').onclick=e=>{const b=e.target.closest('[data-t]');if(!b)return;s.theme=b.dataset.t;$$('#sth button',B).forEach(z=>z.classList.toggle('on',z===b));applyTheme();save()};
   B.querySelector('#sg').onchange=e=>{s.weekGoal=+e.target.value;save()};
   B.querySelector('#sr').onchange=e=>{s.rest=+e.target.value;save()};
@@ -204,7 +206,15 @@ function settingsSheet(){
     if(!await confirmSheet('N\'estàs segur del tot?','Aquesta acció no es pot desfer.','Sí, esborra-ho',true))return;
     for(const st of STORES)await DB.clear(st);try{await PH.clear()}catch(e){}try{await VN.clear()}catch(e){}location.reload()};
 }
-function applyTheme(){const t=S.settings.theme;const light=t==='light'||(t==='auto'&&matchMedia('(prefers-color-scheme: light)').matches);
+/* colors del trencadís: el color principal pot canviar cada dia */
+const ACCENTS={orange:['#ff6b2c','#ff9a3d','#ffc03d','Taronja'],blue:['#3d8bff','#5fb0ff','#8fd3ff','Blau'],green:['#22c55e','#5ad98a','#b5e86b','Verd'],
+  yellow:['#f5b82e','#ffd45c','#fff09a','Groc'],red:['#f04848','#ff7a59','#ffb15c','Vermell'],teal:['#14b8a6','#3fd0c0','#8ee8d8','Turquesa'],
+  purple:['#9f7aea','#b794f6','#e3a8ff','Lila'],pink:['#ec4899','#ff6fae','#ffb0c8','Rosa']};
+function accentKey(){const a=S.settings.accent||'daily';if(a!=='daily'&&ACCENTS[a])return a;const d=new Date();const doy=Math.floor((Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())-Date.UTC(d.getFullYear(),0,1))/864e5);const K=Object.keys(ACCENTS);return K[doy%K.length]}
+function applyAccent(){const [a,b,c]=ACCENTS[accentKey()];const r=document.documentElement.style;const rgb=[1,3,5].map(i=>parseInt(a.slice(i,i+2),16)).join(',');
+  r.setProperty('--ac',a);r.setProperty('--ac2',b);r.setProperty('--acrgb',rgb);r.setProperty('--hero1',a);r.setProperty('--hero2',b);r.setProperty('--hero3',c)}
+const acc=()=>ACCENTS[accentKey()][0];const accRGB=()=>getComputedStyle(document.documentElement).getPropertyValue('--acrgb').trim()||'255,107,44';
+function applyTheme(){applyAccent();const t=S.settings.theme;const light=t==='light'||(t==='auto'&&matchMedia('(prefers-color-scheme: light)').matches);
   document.documentElement.classList.toggle('light',light);const m=$('meta[name=theme-color]');if(m)m.content=light?'#f3f4f7':'#0e0f12'}
 
 /* ===== imatges sense connexió ===== */
