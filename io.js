@@ -186,6 +186,7 @@ function settingsSheet(){
   B.querySelector('#ssex').onchange=e=>{s.sex=e.target.value||null;save()};
   B.querySelector('#shr').onchange=e=>{s.hrMax=num(e.target.value)||null;save()};
   $$('[data-sw]',B).forEach(i=>i.onchange=async()=>{s[i.dataset.sw]=i.checked;
+    if(i.dataset.sw==='notify'&&i.checked&&!notifOk()){i.checked=false;s.notify=false;notifHelp();return}
     if(i.dataset.sw==='notify'&&i.checked&&'Notification' in window){const p=await Notification.requestPermission();if(p!=='granted'){i.checked=false;s.notify=false;toast('Cal donar permís de notificacions')}}
     save()});
   B.querySelector('#swipe').onclick=async()=>{if(!await confirmSheet('Esborrar-ho tot?','S\'esborraran tots els entrenaments, rutines i mesures d\'aquest mòbil. Fes abans una còpia de seguretat!','Esborra-ho tot',true))return;

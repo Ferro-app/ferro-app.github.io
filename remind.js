@@ -34,6 +34,7 @@ function bindRemind(B){const box=B.querySelector('#rmon');if(!box)return;
     el.textContent=bg?t('✓ T\'avisarà encara que l\'app estigui tancada. Android tria el moment exacte, així que pot arribar una mica més tard.')
       :t('Amb l\'app tancada només funciona si està instal·lada a la pantalla d\'inici. Si no, l\'avís surt quan obres l\'app.')};
   box.onchange=async()=>{const r={...rmCfg(),on:box.checked};
+    if(r.on&&!notifOk()&&IS_IOS)notifHelp();
     if(r.on&&'Notification' in window&&Notification.permission!=='granted'){const p=await Notification.requestPermission();if(p!=='granted')toast(t('Sense permís de notificacions, només veuràs l\'avís dins l\'app'))}
     S.settings.remind=r;B.querySelector('#rmopts').style.display=r.on?'':'none';save()};
   $$('#rmdays [data-d]',B).forEach(b=>b.onclick=()=>{const r={...rmCfg()};const d=+b.dataset.d;r.days=r.days.includes(d)?r.days.filter(x=>x!==d):[...r.days,d];

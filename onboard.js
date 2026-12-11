@@ -58,7 +58,7 @@ function onboarding(){
     if(q('#obsx'))q('#obsx').onclick=e=>{const b=e.target.closest('[data-x]');if(!b)return;D.weight=q('#obw').value;D.height=q('#obh').value;D.age=q('#oba').value;s.sex=b.dataset.x||null;saveSettings();draw()};
     if(q('#obg'))q('#obg').onclick=e=>{const b=e.target.closest('[data-g]');if(!b)return;D.goal=+b.dataset.g;draw()};
     if(q('#obr'))q('#obr').onclick=e=>{const b=e.target.closest('[data-r]');if(!b)return;D.rest=+b.dataset.r;draw()};
-    if(q('#obnot'))q('#obnot').onclick=async()=>{if(!('Notification' in window)){toast('Aquest navegador no permet notificacions');return}
+    if(q('#obnot'))q('#obnot').onclick=async()=>{if(!notifOk()){notifHelp();return}
       const p=await Notification.requestPermission();s.notify=p==='granted';await saveSettings();if(!s.notify)toast('Sense permís: ho pots activar més tard a Configuració');draw()};
     [['#obsnd','sound'],['#obvib','vibrate'],['#obwake','wake']].forEach(([id,k])=>{if(q(id))q(id).onchange=e=>{s[k]=e.target.checked;saveSettings()}})};
   const finish=async()=>{done=true;await save();await onboardDone();closeSheet(L);render(true)};
@@ -69,7 +69,7 @@ function onboarding(){
     else if(a==='hevy'){await finish();importHevy()}
     else if(a==='backup'){await finish();importJSON()}
     else if(a==='tpl'){await finish();goTab('routines');routineTemplates()}
-    else if(a==='install'){if(_installEvt){_installEvt.prompt();try{await _installEvt.userChoice}catch(x){}_installEvt=null;draw()}else toast('Al menú ⋮ de Chrome, toca «Instal·la l\'aplicació»')}});
+    else if(a==='install'){if(_installEvt){_installEvt.prompt();try{await _installEvt.userChoice}catch(x){}_installEvt=null;draw()}else installHelp()}});
   L.sheet.querySelector('#obskip').onclick=finish;
   draw();
 }
