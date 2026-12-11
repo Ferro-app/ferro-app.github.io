@@ -39,7 +39,8 @@ async function stravaManual(w){
   const rc=L.body.querySelector('#streconn');if(rc)rc.onclick=()=>stravaAuthorize();return L}
 /* ---------- OAuth i API ---------- */
 function stravaAuthorize(){if(STRAVA_SHARED&&!ST.cfg.secret)ST.cfg={...ST.cfg,id:STRAVA_SHARED.id,shared:true};const c=ST.cfg;if(!c.id){toast('Primer posa el Client ID');return}
-  const redir=location.origin+location.pathname;const st=[...crypto.getRandomValues(new Uint8Array(12))].map(b=>b.toString(16).padStart(2,'0')).join('');localStorage.setItem('ferro-strava-state',st);
+  // a l'APK, Strava torna a una pàgina de la web que reobre l'app (ferro://strava)
+  const redir=IS_APK?'https://ferro-app.github.io/strava-apk.html':location.origin+location.pathname;const st=[...crypto.getRandomValues(new Uint8Array(12))].map(b=>b.toString(16).padStart(2,'0')).join('');localStorage.setItem('ferro-strava-state',st);
   location.href=`https://www.strava.com/oauth/mobile/authorize?client_id=${encodeURIComponent(c.id)}&redirect_uri=${encodeURIComponent(redir)}&response_type=code&approval_prompt=auto&scope=activity:write,activity:read_all&state=${st}`}
 async function stravaToken(body){const c=ST.cfg;
   const r=c.shared&&STRAVA_SHARED?await fetch(STRAVA_SHARED.proxy,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)})
@@ -48,8 +49,8 @@ async function stravaToken(body){const c=ST.cfg;
   ST.cfg={...ST.cfg,access:j.access_token,refresh:j.refresh_token,exp:j.expires_at,athlete:j.athlete?`${j.athlete.firstname||''} ${j.athlete.lastname||''}`.trim():ST.cfg.athlete};return j}
 async function stravaAccess(){const c=ST.cfg;if(!c.refresh)throw new Error('Strava no connectat');if(c.access&&c.exp*1000>Date.now()+60000)return c.access;
   await stravaToken({grant_type:'refresh_token',refresh_token:c.refresh});return ST.cfg.access}
-async function stravaCheckReturn(){const u=new URL(location.href);const code=u.searchParams.get('code');const err=u.searchParams.get('error');
-  if(!code&&!err)return;history.replaceState(null,'',location.pathname+location.hash);
+async function stravaCheckReturn(url){const u=new URL(url||location.href);const code=u.searchParams.get('code');const err=u.searchParams.get('error');
+  if(!code&&!err)return;if(!url)history.replaceState(null,'',location.pathname+location.hash);
   if(err){toast('Strava: no s\'ha donat permís');return}
   const st=localStorage.getItem('ferro-strava-state');const back=u.searchParams.get('state');
   if(!st||!back||st!==back){toast('Strava: la connexió ha caducat, torna-ho a provar');return}
@@ -138,3 +139,6 @@ function stravaAddImage(w){
     <div class="col"><button class="btn pri block" data-img>${ic('share')} Tria i desa una imatge</button><button class="btn block" data-open>Obre l'activitat a Strava</button><button class="btn block" data-close>Ara no</button></div>`});
   L.body.querySelector('[data-img]').onclick=()=>{closeSheet(L);shareCards(w)};
   L.body.querySelector('[data-open]').onclick=()=>{window.open('https://www.strava.com/activities/'+w.strava.id,'_blank','noopener')}}
+
+/* APK: quan Strava torna a l'app (ferro://strava?code=… o l'enllaç verificat de la web) */
+if(IS_APK&&window.Capacitor.Plugins&&window.Capacitor.Plugins.App)window.Capacitor.Plugins.App.addListener('appUrlOpen',e=>{if(e&&e.url&&/strava/.test(e.url))stravaCheckReturn(e.url)});

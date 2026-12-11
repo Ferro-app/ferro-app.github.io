@@ -14,11 +14,17 @@ const SPORTS_NOGPS=[['yoga','Ioga','🧘'],['pilates','Pilates','🤸'],['stretc
  ['rowerg','Màquina de rem','🚣'],['swimpool','Natació a piscina','🏊'],['castells','Assaig casteller','🏰'],['custom','Altres (escriu-lo)','✨']];
 const sportOf=k=>{const n=SPORTS_NOGPS.find(x=>x[0]===k);if(n)return {k:n[0],name:n[1],emo:n[2],mode:'time',max:99,nogps:true};
   const s=SPORTS.find(x=>x[0]===k)||SPORTS[SPORTS.length-1];return {k:s[0],name:s[1],emo:s[2],mode:s[3],max:s[4]*3/3.6+6}};
+/* A l'APK d'Android (Capacitor) fa servir el GPS natiu en segon pla: funciona amb la pantalla apagada */
 const FerroGeo={
-  _id:null,
-  start(onPos,onErr){if(!('geolocation' in navigator)){onErr&&onErr({message:'Aquest dispositiu no té GPS'});return}
+  _id:null,_nid:null,
+  start(onPos,onErr){
+    const BG=IS_APK&&window.Capacitor.Plugins&&window.Capacitor.Plugins.BackgroundGeolocation;
+    if(BG){BG.addWatcher({backgroundTitle:'Ferro',backgroundMessage:window.t('Gravant l\'activitat amb GPS'),requestPermissions:true,stale:false,distanceFilter:0},(l,e)=>{
+        if(e){if(e.code==='NOT_AUTHORIZED'){onErr&&onErr({code:1});confirmSheet(window.t('Cal permís d\'ubicació'),window.t('Obre la configuració i dona permís d\'ubicació a Ferro.'),window.t('Obre la configuració')).then(ok=>{if(ok)BG.openSettings()})}else onErr&&onErr({code:2});return}
+        if(l)onPos({lat:l.latitude,lon:l.longitude,alt:l.altitude,acc:l.accuracy,spd:l.speed,t:l.time||Date.now()})}).then(id=>{this._nid=id});return}
+    if(!('geolocation' in navigator)){onErr&&onErr({message:'Aquest dispositiu no té GPS'});return}
     this._id=navigator.geolocation.watchPosition(p=>onPos({lat:p.coords.latitude,lon:p.coords.longitude,alt:p.coords.altitude,acc:p.coords.accuracy,spd:p.coords.speed,t:p.timestamp||Date.now()}),onErr,{enableHighAccuracy:true,maximumAge:0,timeout:30000})},
-  stop(){if(this._id!=null)navigator.geolocation.clearWatch(this._id);this._id=null}
+  stop(){if(this._id!=null)navigator.geolocation.clearWatch(this._id);this._id=null;if(this._nid!=null){try{window.Capacitor.Plugins.BackgroundGeolocation.removeWatcher({id:this._nid})}catch(e){}this._nid=null}}
 };
 function hav(a,b){const R=6371e3,r=Math.PI/180;const dLa=(b.lat-a.lat)*r,dLo=(b.lon-a.lon)*r;const x=Math.sin(dLa/2)**2+Math.cos(a.lat*r)*Math.cos(b.lat*r)*Math.sin(dLo/2)**2;return 2*R*Math.asin(Math.sqrt(x))}
 const fKm=m=>(m/1000).toFixed(m<10000?2:1).replace('.',DEC)+' km';

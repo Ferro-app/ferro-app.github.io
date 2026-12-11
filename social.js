@@ -32,12 +32,16 @@ function consentSheet(){return new Promise(res=>{let done=false;
   const ok=L.body.querySelector('[data-ok]'),c1=L.body.querySelector('[data-c1]'),c2=L.body.querySelector('[data-c2]');
   const up=()=>{ok.disabled=!(c1.checked&&c2.checked)};c1.onchange=up;c2.onchange=up;
   ok.onclick=()=>{done=true;FB.shareChoice=L.body.querySelector('[data-c3]').checked;closeSheet(L);res(true)}})}
+/* a l'APK, el compte de Google es tria amb la finestra nativa d'Android i el testimoni passa a Firebase */
+async function apkGoogleCred(){const FA=window.Capacitor.Plugins.FirebaseAuthentication;if(!FA)throw new Error(t("A l'APK encara no es pot entrar amb Google: fes-ho des de la web"));
+  const r=await FA.signInWithGoogle({skipNativeAuth:true});const tok=r&&r.credential&&r.credential.idToken;if(!tok)throw new Error('cancel·lat');return FB.m.GoogleAuthProvider.credential(tok)}
 async function fbSignIn(){
   if(!FB_CONFIG){toast('Els amics encara no estan configurats');return}
   if((S.settings.consentV||0)<CONSENT_V){if(!await consentSheet())return;S.settings.consentV=CONSENT_V;S.settings.consentAt=Date.now();await saveSettings()}
   if(!await fbInit()){toast('Els amics encara no estan configurats');return}
   const m=FB.m,p=new m.GoogleAuthProvider();
-  try{await m.signInWithPopup(FB.auth,p)}catch(e){if(/popup/i.test(e.code||''))return m.signInWithRedirect(FB.auth,p);toast('No s\'ha pogut entrar: '+esc(e.code||e.message));return}
+  if(IS_APK){try{await m.signInWithCredential(FB.auth,await apkGoogleCred())}catch(e){toast('No s\'ha pogut entrar: '+esc(e.code||e.message||''));return}}
+  else try{await m.signInWithPopup(FB.auth,p)}catch(e){if(/popup/i.test(e.code||''))return m.signInWithRedirect(FB.auth,p);toast('No s\'ha pogut entrar: '+esc(e.code||e.message));return}
   FB.user=FB.auth.currentUser;await ensureProfile();await backfillFeed();render(true);if(typeof syncStart==='function')syncStart();toast('Hola, '+esc(FB.user.displayName||'')+' 👋');
 }
 async function fbSignOut(){if(!FB.ready)return;await FB.m.signOut(FB.auth);FB.user=null;FB.profile=null;localStorage.removeItem('ferro-fb');render(true)}
@@ -283,7 +287,7 @@ async function deleteAccount(){
   if(!FB.user)return;
   if(!await confirmSheet('Esborrar el compte?','S\'esborraran del núvol el teu perfil, els entrenaments compartits (amb els ànims i comentaris), els comentaris i ànims que has deixat als altres, les amistats, les sol·licituds i la còpia de seguretat. Les dades del mòbil es queden. No es pot desfer.','Esborra-ho tot',true))return;
   const m=FB.m,me=FB.user.uid;
-  try{await m.reauthenticateWithPopup(FB.user,new m.GoogleAuthProvider())}catch(e){toast('Cal tornar a confirmar amb Google per esborrar el compte');return}
+  try{if(IS_APK)await m.reauthenticateWithCredential(FB.user,await apkGoogleCred());else await m.reauthenticateWithPopup(FB.user,new m.GoogleAuthProvider())}catch(e){toast('Cal tornar a confirmar amb Google per esborrar el compte');return}
   toast('Esborrant…');
   try{const all=async(...p)=>(await m.getDocs(m.collection(FB.db,...p))).docs;
     for(const w of await all('users',me,'workouts')){for(const c of ['likes','comments'])for(const d of await all('users',me,'workouts',w.id,c))await m.deleteDoc(d.ref);await m.deleteDoc(w.ref)}

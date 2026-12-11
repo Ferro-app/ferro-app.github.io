@@ -149,6 +149,7 @@ VIEWS.home=()=>{
     <button class="ibtn" data-a="exList" aria-label="Exercicis">${ic('dumb')}</button><button class="ibtn" data-a="settings">${ic('gear')}</button></div>
   ${progState()?programBanner():''}
   ${typeof remindBanner==='function'?remindBanner():''}
+  ${typeof apkBanner==='function'?apkBanner():''}
   ${typeof wrappedBanner==='function'?wrappedBanner():''}
   ${S.active?'':`<div class="hero">${isBirthday()?`<h2 data-notr>${esc(t('Per molts anys'))}${S.settings.name?', '+esc(S.settings.name.split(' ')[0]):''}! 🎂</h2><p class="dq open" data-notr>${esc(t('Avui fas'))} ${userAge()} ${esc(t('anys'))}. ${esc(t('El millor regal: un bon entrenament 💪'))}</p>`:`<h2>LET'S GO! 🔥</h2><p class="dq" data-notr data-tog="open">${esc(dailyQuote())}</p>`}<p style="margin:0 0 14px;opacity:.85">${sug?`Et toca <b>${esc(sug.name)}</b>`:'Comença un entrenament nou o crea la primera rutina.'}</p>
     <div class="row wrap">${sug?`<button class="btn" data-a="startRoutine" data-id="${sug.id}">${ic('play')} Comença</button>`:''}<button class="btn ${sug?'ghost':''}" style="${sug?'background:rgba(29,13,0,.12);color:#1d0d00':''}" data-a="startEmpty">${ic('plus')} Entrenament buit</button><button class="btn ghost" style="background:rgba(29,13,0,.12);color:#1d0d00" data-a="genWorkout">⚡ Genera</button><button class="btn ghost" style="background:rgba(29,13,0,.12);color:#1d0d00" data-a="gpsStart">📍 Activitat</button></div></div>`}

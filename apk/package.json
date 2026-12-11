@@ -1,0 +1,17 @@
+{
+  "name": "ferro-apk",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Ferro com a app d'Android (Capacitor). El web \u00e9s el mateix de l'arrel del repositori.",
+  "dependencies": {
+    "@capacitor/android": "9.1.1",
+    "@capacitor/core": "9.1.1",
+    "@capacitor-community/background-geolocation": "2.0.0",
+    "@capacitor/app": "9.0.2",
+    "@capacitor-firebase/authentication": "8.7.0",
+    "firebase": "^12.6.0"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "9.1.1"
+  }
+}
