@@ -1,4 +1,4 @@
-const APP_VERSION='v36';
+const APP_VERSION='v37';
 /* ===== errors: registre local + avís amb botó de recàrrega (mai pantalla en blanc) ===== */
 function errLog(){try{return JSON.parse(localStorage.getItem('ferro-err')||'[]')}catch(e){return []}}
 function logErr(msg,stack){try{const L=errLog();L.push({t:Date.now(),v:APP_VERSION,m:String(msg).slice(0,300),s:String(stack||'').slice(0,800)});localStorage.setItem('ferro-err',JSON.stringify(L.slice(-30)))}catch(e){}
@@ -189,6 +189,9 @@ function wkStats(w){
   w.exercises.forEach(x=>{const t=exOf(x.exId).type;x.sets.forEach(s=>{if(s.done===false)return;sets++;reps+=s.r||0;if(s.type!=='w')vol+=setVol(s,t)})});
   return {vol,sets,reps,dur:w.end&&w.start?(w.end-w.start)/1000:0};
 }
+/* molèsties: músculs que l'usuari ha marcat; avisa quan un exercici els treballa */
+const soreSet=()=>new Set(Array.isArray(S.settings.sore)?S.settings.sore:[]);
+function soreHit(e){const s=soreSet();if(!s.size||!e)return [];return [e.muscle,...(e.sec||[])].filter((m,i,a)=>m&&s.has(m)&&a.indexOf(m)===i)}
 /* tipus efectiu d'un exercici dins d'un entrenament: es pot registrar per temps (x.tmode='dur') */
 const xType=x=>x&&(x.tmode==='dur'||x.tmode==='bw')?x.tmode:exOf(x.exId).type;
 function fmtSet(s,t){

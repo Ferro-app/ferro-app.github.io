@@ -173,6 +173,9 @@ function bindPain(root,w){const r=root.querySelector('#plvl');if(!r)return;const
   r.oninput=()=>{v.textContent=r.value+'/10';v.style.color=painCol(+r.value)};}
 function readPain(root,w){const r=root.querySelector('#plvl');if(!r)return false;const lvl=+r.value,zone=root.querySelector('#pzone').value.trim();
   const old=JSON.stringify(w.pain||null);w.pain=lvl||zone?{lvl,zone}:null;if(zone){S.settings.painZone=zone;saveSettings()}return JSON.stringify(w.pain)!==old}
+function soreCard(){const s=soreSet();
+  return `<div class="sec"><h2>Tens molèsties?</h2></div><div class="card"><p class="small muted" style="margin:0 0 10px">${t('Marca on et fa mal i t\'avisaré quan un exercici ho treballi. El generador també ho evitarà.')}</p>
+  <div class="chips" style="flex-wrap:wrap">${Object.entries(MUSCLES).filter(([k])=>!['full','cardio','other'].includes(k)).map(([k,l])=>`<button class="chip ${s.has(k)?'on':''}" data-a="soreTog" data-k="${k}">${l}</button>`).join('')}</div></div>`}
 function painCard(){
   const pts=S.workouts.filter(w=>w.pain&&w.pain.lvl!=null).map(w=>({x:w.start,y:w.pain.lvl,lbl:w.pain.zone})).reverse();
   if(!pts.length)return '';const last=pts[pts.length-1];

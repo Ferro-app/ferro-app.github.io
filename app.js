@@ -49,6 +49,7 @@ const ACT={
   importHevy:()=>importHevy(),
   stravaImport:()=>stravaImport(),
   replay:el=>replayWorkout(el.dataset.id),
+  soreTog:async el=>{const s=soreSet();const k=el.dataset.k;if(!MUSCLES[k])return;s.has(k)?s.delete(k):s.add(k);S.settings.sore=[...s];await saveSettings();render(true)},
   exportJSON:()=>exportJSON(),
   importJSON:()=>importJSON(),
   exportCSV:()=>exportCSV(),

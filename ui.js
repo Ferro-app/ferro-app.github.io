@@ -272,7 +272,7 @@ function renderChunked(el,items,row,first=60,step=120){if(!el)return;
     if(n>=items.length){io.disconnect();sent.remove();el._io=null}},{rootMargin:'600px'});io.observe(sent);el._io=io;
 }
 let _cnt=null;function usageCount(){if(_cnt&&_cnt.n===S.workouts.length)return _cnt.c;const c={};hist().forEach((v,k)=>c[k]=v.length);_cnt={n:S.workouts.length,c};return c}
-function exRow(x,extra=''){const c=usageCount()[x.id];return `${avatar(x)}<div class="grow" style="min-width:0"><b class="ell" style="display:block">${esc(x.name)}</b><span class="small muted ell" style="display:block">${MUSCLES[x.muscle]||''} · ${EQUIP[x.equip]||''}${c?` · ${c}×`:''}${x.custom?' · personalitzat':''}${x.cat==='mob'?' · mobilitat':''}</span></div>${extra}`}
+function exRow(x,extra=''){const c=usageCount()[x.id];return `${avatar(x)}<div class="grow" style="min-width:0"><b class="ell" style="display:block">${esc(x.name)}</b><span class="small muted ell" style="display:block">${MUSCLES[x.muscle]||''} · ${EQUIP[x.equip]||''}${c?` · ${c}×`:''}${x.custom?' · personalitzat':''}${x.cat==='mob'?' · mobilitat':''}${soreHit(x).length?' · <span style="color:var(--warm)">⚠️ '+t('molèstia')+'</span>':''}</span></div>${extra}`}
 function fillExList(){if(!$('#exlist'))return;
   const o=S.ui.exo||'',cnt=usageCount();
   const L=filterEx(S.ui.exq,S.ui.exm,S.ui.exe).filter(x=>exOrigin(x,o,cnt));
@@ -416,6 +416,7 @@ VIEWS.profile=()=>{
   ${typeof strengthCard==='function'?strengthCard():''}
   ${typeof badgesCard==='function'?badgesCard():''}`;
   if(tab==='body')return head+`
+  ${soreCard()}
   <div class="sec"><h2>Mesures corporals</h2><button data-a="addMeasure">+ Afegeix</button></div>
   <div class="card">${lastM?`<div class="row between"><div><span class="small muted">Pes actual</span><h2>${fW(lastM.weight)}</h2></div>${S.settings.heightCm?`<span class="pill">IMC ${fmtN(lastM.weight/((S.settings.heightCm/100)**2),1)}</span>`:''}</div>${lineChart(wpts,{fmt:v=>fmtN(v,1)+' '+U()})}`:'<div class="empty small">Registra el pes i les mesures per veure com evolucionen.</div>'}
     <div class="row" style="gap:8px;margin-top:10px">${S.measures.length?`<button class="btn sm grow" data-a="measures">Totes les mesures</button>`:''}<button class="btn sm grow" data-a="photos">📷 Fotos de progrés</button></div></div>

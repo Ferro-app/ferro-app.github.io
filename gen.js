@@ -41,39 +41,82 @@ const GEN_SPORT={
   foot:{n:'Futbol / bàsquet',s:['squat','hams','lunge','adduct','plyo','core','calves','hipabd']},
   ski:{n:'Esquí / muntanya',s:['squat','lunge','quadiso','hinge','core','plyo','calves']},
 };
-const GEN_EQ={gym:'🏋️ Gimnàs',bw:'🏠 Casa (pes corporal)',db:'🏠 Casa amb manuelles'};
+const GEN_EQ={gym:'🏋️ Gimnàs',home:'🏠 Casa'};
+// material de casa: el pes corporal sempre hi és
+const GEN_MAT=[['db','Manuelles'],['bar','Barra i discos'],['kb','Kettlebell'],['band','Gomes'],['pull','Barra de dominades'],['bench','Banc'],['susp','TRX']];
+const GEN_LVL={nov:'Novell',mid:'Intermedi',exp:'Expert'};
+const GEN_INT={low:'Suau',mid:'Moderada',high:'Alta'};
+const GEN_CARDIO={no:'Sense cardio',end:'Cardio al final',hiit:'HIIT al final'};
+const GEN_HARD=/pistol|nordic|muscle up|dragon|front lever|handstand|clap|snatch|clean|jerk|one arm push|l-sit|planche|kipping/i;
+const GEN_COMPOUND=new Set(['squat','hinge','lunge','hpush','vpush','hpull','vpull']);
+function genAllowed(e,o){
+  if(o.eq==='gym')return true;
+  const m=new Set(o.mat||[]);const n=(e.en||e.name||'');
+  const eqOk={bw:1,none:1,other:1,db:m.has('db'),bar:m.has('bar'),ez:m.has('bar'),plate:m.has('bar'),kb:m.has('kb'),band:m.has('band'),susp:m.has('susp')}[e.equip];
+  if(!eqOk)return false;
+  if(/pull ?up|chin ?up|hang|muscle up|toes to bar|knee raise|^dips?\b|chest dip|triceps dip/i.test(n)&&!m.has('pull'))return false;
+  if(/bench|incline|decline|step up|chest supported|seated|bulgarian|hip thrust/i.test(n)&&!/floor/i.test(n)&&!m.has('bench'))return false;
+  return true}
 function genWorkout(o,seed=Math.random()){
   let rnd=seed*9301+49297;const R=()=>{rnd=(rnd*9301+49297)%233280;return rnd/233280};
   const plan=o.focus==='sport'?GEN_SPORT[o.sport]||GEN_SPORT.run:GEN_FOCUS[o.focus]||GEN_FOCUS.full;
-  const nEx=Math.max(2,Math.min(8,Math.round((o.min-(o.min>=30?6:3))/7)));const sets=o.min<=15?2:3;
+  const lvl=o.lvl||'mid',int=o.int||'mid',cardio=o.cardio||'no';
+  const cMin=cardio==='end'?(o.min>=45?12:8):cardio==='hiit'?5:0;
+  const work=Math.max(8,o.min-cMin);
+  let nEx=Math.max(2,Math.min(9,Math.round((work-(work>=30?6:3))/7)+(lvl==='exp'?1:0)));
+  const sets=lvl==='nov'?(work<=15?2:3):lvl==='exp'&&work>=40?4:(work<=15?2:3);
+  const sore=o.avoidSore!==false?soreSet():new Set();
   const cnt=usageCount();const used=new Set();const out=[];
-  const pickFrom=slot=>{const P=GEN_POOL[slot];if(!P)return null;let c=(P[o.eq]||P.bw).map(en=>tplExId(en)).filter(id=>id&&!used.has(id));
-    if(o.shoulder)c=c.filter(id=>!SHOULDER_RISK.test(exOf(id).en||exOf(id).name));
-    if(!c.length)return null;c.sort((a,b)=>((cnt[b]?1.5:0)+R())-((cnt[a]?1.5:0)+R()));return c[0]};
-  for(const slot of plan.s){if(out.length>=nEx)break;let id=pickFrom(slot);if(!id&&o.shoulder&&(slot==='vpush'||slot==='delts'))id=pickFrom('rotator');if(id){used.add(id);out.push(id)}}
-  const ex=out.map(id=>{const e=exOf(id);const dur=e.type==='dur';const core=['abs','obliques'].includes(e.muscle)||dur;
-    return {exId:id,notes:'',rest:dur?45:(o.min<=20?60:90),ss:null,timer:null,sets:Array.from({length:sets},()=>({type:'n',w:null,r:dur?null:(core?10:8),r2:dur?null:(core?15:12),t:dur?30:null,d:null}))}});
+  const okEx=id=>{const e=exOf(id);if(!genAllowed(e,o))return false;if(lvl==='nov'&&GEN_HARD.test(e.en||e.name))return false;
+    if(sore.size&&soreHit(e).length)return false;if(sore.has('shoulders')&&SHOULDER_RISK.test(e.en||e.name))return false;return true};
+  const pickFrom=(slot,free)=>{const P=GEN_POOL[slot];if(!P)return null;
+    const order=o.eq==='gym'?['gym','db','bw']:['db','bw','gym'];const ens=[...new Set(order.flatMap(k=>P[k]||[]))];
+    let c=ens.map(en=>tplExId(en)).filter(id=>id&&!used.has(id)&&(free?genAllowed(exOf(id),o):okEx(id)));
+    if(!c.length)return null;c.sort((a,b)=>((cnt[b]?1.5:0)+R())-((cnt[a]?1.5:0)+R()));return {id:c[0],slot}};
+  for(const slot of plan.s){if(out.length>=nEx)break;let r=pickFrom(slot);
+    if(!r&&sore.has('shoulders')&&(slot==='vpush'||slot==='delts'))r=pickFrom('rotator',true);   // rehab suau d'espatlla
+    if(r){used.add(r.id);out.push(r)}}
+  const restF=int==='low'?1.3:int==='high'?.65:1;
+  const note=int==='low'?t('Còmode: deixa 3-4 repeticions a la recambra'):int==='high'?t('Intens: acaba a 1-2 repeticions del fallo'):'';
+  const ex=out.map(({id,slot})=>{const e=exOf(id);const dur=e.type==='dur';const core=['abs','obliques'].includes(e.muscle)||dur;const comp=GEN_COMPOUND.has(slot);
+    let [r1,r2]=core?[10,15]:comp?(lvl==='exp'?[6,10]:lvl==='nov'?[10,12]:[8,12]):[10,15];
+    if(int==='low'&&!core){r1+=2;r2+=2}
+    const rest=dur?45:Math.round((comp?(lvl==='exp'?120:90):60)*restF/5)*5;
+    return {exId:id,notes:note,rest,ss:null,timer:null,sets:Array.from({length:sets},()=>({type:'n',w:null,r:dur?null:r1,r2:dur?null:r2,t:dur?(int==='high'?45:30):null,d:null}))}});
   if(o.min>=30){const wu=['Jumping Jacks (Warm Up)',"World's Greatest Stretch"].map(tplExId).filter(Boolean);
     wu.reverse().forEach(id=>{const e=exOf(id);ex.unshift({exId:id,notes:'',rest:0,ss:null,timer:null,sets:[{type:'w',w:null,r:e.type==='dur'?null:5,t:e.type==='dur'?60:null,d:null}]})})}
+  if(cardio==='end'){const C=(o.eq==='gym'?['Treadmill','Indoor Cycling','Rowing Machine','Elliptical Trainer','Stair Machine (Steps)']:['Run Interval','Brisk Walk','Jump Rope']).map(tplExId).filter(Boolean)
+      .filter(id=>!(sore.size&&soreHit(exOf(id)).length));
+    const id=C.length?C[Math.floor(R()*C.length)]:null;
+    if(id)ex.push({exId:id,notes:int==='high'?t('Ritme exigent'):int==='low'?t('Ritme suau, que puguis parlar'):'',rest:0,ss:null,timer:null,sets:[{type:'n',w:null,r:null,t:cMin*60,d:null}]})}
+  if(cardio==='hiit'){const C=(o.eq==='gym'?['Air Bike','Spinning','Burpee','Mountain Climber']:['Burpee','Mountain Climber','Jumping Jack','Jump Squat']).map(tplExId).filter(Boolean)
+      .filter(id=>okEx(id));
+    const id=C.length?C[Math.floor(R()*C.length)]:null;const [w,rs]=int==='low'?[20,20]:int==='high'?[30,10]:[20,10];
+    if(id)ex.push({exId:id,tmode:'dur',notes:'',rest:0,ss:null,timer:{mode:'int',rounds:8,work:w,rest:rs},sets:Array.from({length:8},()=>({type:'n',w:null,r:null,t:w,d:null}))})}
   return {name:`⚡ ${plan.n} · ${o.min} min`,exercises:ex};
 }
 function genSheet(){
-  const o=Object.assign({min:45,focus:'full',sport:'run',eq:'gym',shoulder:false},S.settings.gen||{});let seed=Math.random();let W=null;
+  const o=Object.assign({min:45,focus:'full',sport:'run',eq:'gym',mat:[],lvl:'mid',int:'mid',cardio:'no',avoidSore:true},S.settings.gen||{});if(o.eq==='bw'){o.eq='home';o.mat=[]}else if(o.eq==='db'){o.eq='home';o.mat=['db']}delete o.shoulder;let seed=Math.random();let W=null;
   const seg=(id,opts,cur)=>`<div class="seg" id="${id}">${opts.map(([k,l])=>`<button data-v="${k}" class="${String(cur)===String(k)?'on':''}">${l}</button>`).join('')}</div>`;
   const L=openSheet({title:'⚡ Genera un entrenament',full:true,body:`<div id="gform"></div><div id="gprev" style="margin-top:14px"></div>
     <div class="col" style="margin-top:12px"><button class="btn pri block" id="ggo">${ic('play')} Comença</button><div class="row"><button class="btn grow" id="gnew">🔀 Un altre</button><button class="btn grow" id="gsave">${ic('list')} Desa com a rutina</button></div></div>`});
   const B=L.body;
   const form=()=>{B.querySelector('#gform').innerHTML=`<div class="field"><label>On entrenes?</label><div class="chips" id="geq" style="flex-wrap:wrap">${Object.entries(GEN_EQ).map(([k,l])=>`<button class="chip ${o.eq===k?'on':''}" data-v="${k}">${l}</button>`).join('')}</div></div>
+    ${o.eq==='home'?`<div class="field"><label>Quin material tens?</label><div class="chips" id="gmat" style="flex-wrap:wrap">${GEN_MAT.map(([k,l])=>`<button class="chip ${(o.mat||[]).includes(k)?'on':''}" data-v="${k}">${l}</button>`).join('')}</div><div class="tiny dim" style="margin-top:4px">${t('Si no en marques cap, només pes corporal.')}</div></div>`:''}
     <div class="field"><label>Temps que tens</label>${seg('gmin',[[15,'15 min'],[30,'30 min'],[45,'45 min'],[60,'60 min']],o.min)}</div>
     <div class="field"><label>Què vols treballar?</label><div class="chips" id="gfoc">${[...Object.entries(GEN_FOCUS).map(([k,v])=>[k,v.n]),['sport','🏅 Per a un esport']].map(([k,l])=>`<button class="chip ${o.focus===k?'on':''}" data-v="${k}">${l}</button>`).join('')}</div></div>
     ${o.focus==='sport'?`<div class="field"><label>Quin esport?</label><div class="chips" id="gsp">${Object.entries(GEN_SPORT).map(([k,v])=>`<button class="chip ${o.sport===k?'on':''}" data-v="${k}">${v.n}</button>`).join('')}</div></div>`:''}
-    <label class="row" style="gap:10px;margin:4px 0"><input type="checkbox" id="gsh" ${o.shoulder?'checked':''}> <span class="small">Espatlla delicada: evita exercicis per sobre del cap i fondos</span></label>`};
+    <div class="field"><label>Nivell</label>${seg('glvl',Object.entries(GEN_LVL),o.lvl)}</div>
+    <div class="field"><label>Intensitat</label>${seg('gint',Object.entries(GEN_INT),o.int)}</div>
+    <div class="field"><label>Cardio</label>${seg('gcar',Object.entries(GEN_CARDIO),o.cardio)}</div>
+    ${soreSet().size?`<label class="row" style="gap:10px;margin:4px 0"><input type="checkbox" id="gsore" ${o.avoidSore!==false?'checked':''}> <span class="small">${t('Evita els músculs amb molèsties')}: ${[...soreSet()].map(m=>esc(t(MUSCLES[m]||m))).join(', ')}</span></label>`:''}`};
   const prev=()=>{W=genWorkout(o,seed);B.querySelector('#gprev').innerHTML=`<div class="card"><b>${esc(W.name)}</b>${W.exercises.map(x=>{const e=exOf(x.exId);const s=x.sets[0];
       return `<div class="row" style="margin-top:8px">${avatar(e)}<div class="grow"><div class="small"><b>${esc(e.name)}</b></div><div class="tiny muted">${x.sets.length} × ${s.t?fDur(s.t):s.r2?s.r+'-'+s.r2:s.r||''}${s.type==='w'?' · '+t('escalfament'):''}</div></div></div>`}).join('')}</div>`};
   const save=()=>{S.settings.gen={...o};saveSettings()};
   B.addEventListener('click',e=>{const b=e.target.closest('[data-v]');if(!b)return;const p=b.parentElement.id;const v=b.dataset.v;
-    if(p==='gmin')o.min=+v;else if(p==='gfoc')o.focus=v;else if(p==='gsp')o.sport=v;else if(p==='geq')o.eq=v;else return;seed=Math.random();form();prev()});
-  B.addEventListener('change',e=>{if(e.target.id==='gsh'){o.shoulder=e.target.checked;prev()}});
+    if(p==='gmin')o.min=+v;else if(p==='gfoc')o.focus=v;else if(p==='gsp')o.sport=v;else if(p==='geq')o.eq=v;else if(p==='glvl')o.lvl=v;else if(p==='gint')o.int=v;else if(p==='gcar')o.cardio=v;
+    else if(p==='gmat'){const m=new Set(o.mat||[]);m.has(v)?m.delete(v):m.add(v);o.mat=[...m]}else return;seed=Math.random();form();prev()});
+  B.addEventListener('change',e=>{if(e.target.id==='gsore'){o.avoidSore=e.target.checked;prev()}});
   B.querySelector('#gnew').onclick=()=>{seed=Math.random();prev()};
   B.querySelector('#ggo').onclick=()=>{if(!W||!W.exercises.length)return;save();closeSheet(L);startWorkout({kind:'routine',r:{id:null,name:W.name,exercises:clone(W.exercises)}})};
   B.querySelector('#gsave').onclick=async()=>{if(!W||!W.exercises.length)return;save();const r={id:'r_'+uid(),name:W.name.replace(/^⚡ /,''),folderId:null,order:S.routines.length,notes:'',exercises:clone(W.exercises)};S.routines.push(r);await DB.put('routines',r);toast('Rutina desada ✓');render(true)};
