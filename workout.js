@@ -12,15 +12,16 @@ function colsFor(t,mode){
   else if(t==='dist')c.push(['d','KM'],['t','TEMPS']);
   else if(t==='wd')c.push(['w',U().toUpperCase()],['d','METRES']);
   else if(t==='wt')c.push(['w',U().toUpperCase()],['t','TEMPS']);
-  if(mode==='live'&&S.settings.rpe&&usesR(t))c.push(['rpe','RPE']);
+  if(mode==='live'&&S.settings.rpe&&usesR(t))c.push(['rpe',S.settings.rir?'RIR':'RPE']);
   return c;
 }
 function inVal(f,s,t){
-  const v=s[f];if(v==null)return'';
+  const v=s[f];if(f==='w'&&v==null&&s.pct)return s.pct+'%';if(v==null)return'';
   if(f==='w')return fmtN(toDisp(v),2).replace(/\s/g,'');
   if(f==='t')return fDur(v);
   if(f==='d')return t==='dist'?String(round(v/1000,3)).replace('.',DEC):String(v);
   if(f==='r'&&s.r2)return `${v}-${s.r2}`;
+  if(f==='rpe'&&S.settings.rir)return String(Math.max(0,round(10-v,1))).replace('.',DEC);
   return String(v).replace('.',DEC);
 }
 function phVal(f,p,t){ // placeholder a partir de la sèrie anterior
@@ -35,7 +36,7 @@ function editorHTML(obj,mode){
   return obj.exercises.map((x,xi)=>{
     const e=exOf(x.exId),t=xType(x);const C=colsFor(t,mode);
     const prev=mode==='live'?(x._prev||[]):[];
-    const rest=x.rest??S.settings.rest;
+    const rest=restFor(x);
     return `<div class="exb ${cols[xi]?'ss':''}" style="${cols[xi]?`--sscol:${cols[xi]}`:''}" data-xi="${xi}">
       <div class="exh">${avatar(e)}<div class="nm" data-a="exInfo" data-xi="${xi}">${esc(e.name)}<small>${cols[xi]?'Supersèrie · ':''}${MUSCLES[e.muscle]}</small></div><button class="ibtn" data-a="exMenu" data-xi="${xi}">${ic('dots')}</button></div>
       ${(()=>{const h=soreHit(e);return h.length?`<div class="sorew">⚠️ ${t('Treballa')} <b>${h.map(m=>esc(t(MUSCLES[m]||m))).join(', ')}</b>: ${t('hi tens molèsties, vés amb compte')}</div>`:''})()}
@@ -46,9 +47,9 @@ function editorHTML(obj,mode){
       ${x.sets.map((s,si)=>`<tr class="${mode==='live'&&s.done?'done':''}" data-si="${si}">
         <td><button class="sn ${s.type||''}" data-a="setMenu" data-xi="${xi}" data-si="${si}">${setLabel(x.sets,si)}${s.pr&&s.pr.length?'<span class="prb">🏆</span>':''}</button></td>
         ${mode==='live'?`<td><span class="prev" data-a="usePrev" data-xi="${xi}" data-si="${si}">${prevText(prev[si],t)}</span></td>`:''}
-        ${C.map(([f])=>`<td>${mode==='live'&&f==='t'?`<div class="tcell"><button class="tplay" data-a="setTimer" data-xi="${xi}" data-si="${si}">${ic('play')}</button>`:''}<input data-f="${f}" data-xi="${xi}" data-si="${si}" value="${esc(inVal(f,s,t))}" placeholder="${esc(mode==='live'?phVal(f,prev[si]||(s.rr?{rr:s.rr}:null),t)||(f==='rpe'?'':'–'):mode==='routine'&&f==='r'?'8-12':'')}" inputmode="${f==='t'?'numeric':f==='r'&&mode==='routine'?'tel':f==='r'?'numeric':'decimal'}" autocomplete="off" enterkeyhint="next">${mode==='live'&&f==='t'?'</div>':''}</td>`).join('')}
+        ${C.map(([f])=>`<td>${mode==='live'&&f==='t'?`<div class="tcell"><button class="tplay" data-a="setTimer" data-xi="${xi}" data-si="${si}">${ic('play')}</button>`:''}<input data-f="${f}" data-xi="${xi}" data-si="${si}" value="${esc(inVal(f,s,t))}" placeholder="${esc(mode==='live'?phVal(f,prev[si]||(s.rr?{rr:s.rr}:null),t)||(f==='rpe'?'':'–'):mode==='routine'&&f==='r'?'8-12':mode==='routine'&&f==='w'?U()+' / %':'')}" inputmode="${f==='t'?'numeric':f==='w'&&mode==='routine'?'text':f==='r'&&mode==='routine'?'tel':f==='r'?'numeric':'decimal'}" autocomplete="off" enterkeyhint="next">${mode==='live'&&f==='t'?'</div>':''}</td>`).join('')}
         ${mode==='live'?`<td><button class="chk" data-a="check" data-xi="${xi}" data-si="${si}">${ic('check')}</button></td>`:''}
-      </tr>`).join('')}</table>
+      </tr>${s.note?`<tr class="snote"><td></td><td colspan="${C.length+(mode==='live'?2:0)}"><span class="small muted">📝 ${esc(s.note)}</span></td></tr>`:''}`).join('')}</table>
       <button class="addset" data-a="addSet" data-xi="${xi}">+ Afegeix sèrie</button></div>`}).join('');
 }
 function bindEditor(root,obj,mode,onChange){
@@ -56,11 +57,11 @@ function bindEditor(root,obj,mode,onChange){
     const n=e.target.closest('[data-note]');if(n){obj.exercises[+n.dataset.note].notes=n.value;autoGrow(n);onChange();return}
     const i=e.target.closest('input[data-f]');if(!i)return;
     const x=obj.exercises[+i.dataset.xi],s=x.sets[+i.dataset.si],t=xType(x),f=i.dataset.f,v=i.value;
-    if(f==='w'){s.w=fromDisp(num(v))}
+    if(f==='w'){if(mode==='routine'&&/%\s*$/.test(v)){const p=num(v.replace('%',''));s.pct=p&&p>0&&p<=110?p:null;s.w=null}else{s.w=fromDisp(num(v));s.pct=null}}
     else if(f==='r'){if(mode==='routine'&&/\d\s*-\s*\d/.test(v)){const [a,b]=v.split('-').map(z=>parseInt(z));s.r=a;s.r2=b>a?b:null}else{s.r=num(v)==null?null:Math.round(num(v));s.r2=null}}
     else if(f==='t'){s.t=parseDur(v)}
     else if(f==='d'){const d=num(v);s.d=d==null?null:t==='dist'?Math.round(d*1000):d}
-    else if(f==='rpe'){const r=num(v);s.rpe=r==null?null:Math.min(10,Math.max(1,r))}
+    else if(f==='rpe'){const r=num(v);s.rpe=r==null?null:S.settings.rir?Math.min(10,Math.max(5,10-r)):Math.min(10,Math.max(1,r))}
     if(mode==='live'&&s.done&&s.pr){/* recalcula si canvien valors */s.pr=null}
     onChange(true);
   };
@@ -84,15 +85,17 @@ async function editorAction(a,el,ctx){
     setTimeout(()=>{const r=$$(`input[data-xi="${xi}"]`,ctx.root);const s=x.sets.length-1;const i=r.find(z=>+z.dataset.si===s);if(i&&mode!=='live')i.focus()},50);return true}
   if(a==='setMenu'){const t=xType(x);
     const v=await menuSheet(`Sèrie ${setLabel(x.sets,si)}`,[...SET_TYPES.map(([k,l,b])=>({label:`<b style="display:inline-block;width:22px;color:${k==='w'?'var(--warm)':k==='f'?'var(--fail)':k==='d'?'var(--drop)':'var(--tx)'}">${b||'1'}</b> ${l}`,v:'t:'+k,right:(x.sets[si].type||'n')===k?ic('check'):''})),
-      usesW(t)?{label:'Calculadora de discos',icon:'dumb',v:'plates'}:null,{label:'Duplica la sèrie',icon:'copy',v:'dup'},{label:'Elimina la sèrie',icon:'trash',v:'del',bad:true}]);
+      usesW(t)?{label:'Calculadora de discos',icon:'dumb',v:'plates'}:null,{label:x.sets[si].note?t('Edita la nota de la sèrie'):t('Nota de la sèrie'),icon:'note',v:'note'},{label:'Duplica la sèrie',icon:'copy',v:'dup'},{label:'Elimina la sèrie',icon:'trash',v:'del',bad:true}]);
     if(!v)return true;
     if(v.startsWith('t:'))x.sets[si].type=v.slice(2);
     else if(v==='del'){x.sets.splice(si,1)}
     else if(v==='dup'){const c=clone(x.sets[si]);if(mode==='live'){c.done=false;c.pr=null}x.sets.splice(si+1,0,c)}
+    else if(v==='note'){const n=await promptSheet(t('Nota de la sèrie'),x.sets[si].note||'',t('Ex: molt fàcil, tècnica bona'));if(n==null)return true;x.sets[si].note=String(n).trim().slice(0,140)||undefined}
     else if(v==='plates'){plateCalc(x.sets[si].w||(x._prev&&x._prev[si]&&x._prev[si].w)||0);return true}
     ctx.rerender();ctx.changed();return true}
   if(a==='restPick'){const opts=[0,30,45,60,75,90,105,120,150,180,240,300];
-    const v=await menuSheet('Temps de descans',opts.map(o=>({label:o?fDur(o):'Desactivat',v:'r'+o,right:(x.rest??S.settings.rest)===o?ic('check'):''})));
+    const v=await menuSheet('Temps de descans',opts.map(o=>({label:o?fDur(o):'Desactivat',v:'r'+o,right:restFor(x)===o?ic('check'):''})).concat([{label:t('Recorda-ho per a aquest exercici'),icon:'check',v:'mem',right:(S.settings.exRest||{})[x.exId]!=null?ic('check'):''}]));
+    if(v==='mem'){const m=S.settings.exRest=S.settings.exRest||{};if(m[x.exId]!=null){delete m[x.exId];toast(t('Ja no es recorda'))}else{m[x.exId]=restFor(x);toast(t('Aquest exercici sempre tindrà')+' '+(m[x.exId]?fDur(m[x.exId]):t('descans desactivat')))}await saveSettings();ctx.rerender();return true}
     if(v){x.rest=+v.slice(1);ctx.rerender();ctx.changed()}return true}
   if(a==='exInfo'){exQuick(x.exId);return true}
   if(a==='voiceNote'){const v=await vnRecord(exOf(x.exId).name);if(v){(x.voice=x.voice||[]).push(v);ctx.rerender();ctx.changed()}return true}
@@ -198,7 +201,7 @@ function startWorkout(src){
   const go=()=>{
     const w={id:'w_'+uid(),name:'',start:Date.now(),started:false,routineId:null,notes:'',exercises:[],rest:null};
     if(src&&src.kind==='routine'){const r=src.r;w.name=r.name;w.routineId=r.id;w.routineNotes=r.notes||'';
-      w.exercises=r.exercises.map(x=>({exId:x.exId,notes:x.notes||'',rest:x.rest,ss:x.ss??null,timer:x.timer||null,tmode:x.tmode||null,sets:x.sets.map(s=>({type:s.type||'n',w:s.w??null,r:s.r2?null:(s.r??null),rr:s.r2?`${s.r}-${s.r2}`:null,t:s.t??null,d:s.d??null,done:false}))}));}
+      w.exercises=r.exercises.map(x=>({exId:x.exId,notes:x.notes||'',rest:x.rest,ss:x.ss??null,timer:x.timer||null,tmode:x.tmode||null,sets:x.sets.map(s=>({type:s.type||'n',w:s.w??(s.pct?pctW(x.exId,s.pct):null),...(s.pct?{pct:s.pct}:{}),r:s.r2?null:(s.r??null),rr:s.r2?`${s.r}-${s.r2}`:null,t:s.t??null,d:s.d??null,done:false}))}));}
     else if(src&&src.kind==='workout'){const o=src.w;w.name=o.name;w.routineId=o.routineId||null;
       w.exercises=o.exercises.map(x=>({exId:x.exId,notes:x.notes||'',rest:x.rest,ss:x.ss??null,timer:x.timer||null,tmode:x.tmode||null,sets:x.sets.map(s=>({type:s.type||'n',w:null,r:null,t:null,d:null,done:false}))}));}
     else{const h=new Date().getHours();w.name=h<12?'Entrenament de matí':h<17?'Entrenament de migdia':h<21?'Entrenament de tarda':'Entrenament de nit'}
@@ -233,13 +236,13 @@ function renderWorkout(){
   const w=S.active;if(!w)return;
   $('#wk').innerHTML=`<div class="wk-top"><button class="ibtn" data-a="wkMin">${ic('min')}</button>
     <div class="t" data-a="wkRename"><b class="ell">${esc(w.name||'Entrenament')}</b><span data-elapsed>0:00</span></div>
-    <button class="ibtn" data-a="hrConnect" title="Pulsòmetre">❤</button><button class="ibtn" data-a="wkTimer" title="Temporitzador">${ic('timer')}</button>${w.started===false?`<button class="btn pri sm" data-a="wkBegin">${ic('play')} Comença</button>`:`<button class="btn ok sm" data-a="wkFinish">Acaba</button>`}</div>
+    <button class="ibtn hrb" data-a="hrConnect" title="Pulsòmetre" aria-label="${t('Pulsòmetre')}">❤<small>${t('Pulsòmetre')}</small></button><button class="ibtn" data-a="wkTimer" title="Temporitzador">${ic('timer')}</button>${w.started===false?`<button class="btn pri sm" data-a="wkBegin">${ic('play')} Comença</button>`:`<button class="btn ok sm" data-a="wkFinish">Acaba</button>`}</div>
     <div id="wkbody"></div><div id="rest" class="hide"></div>`;
   renderWorkoutBody();renderRest();tick();
 }
 function renderWorkoutBody(){
   const w=S.active,b=$('#wkbody');if(!w||!b)return;const st=b.scrollTop;
-  b.innerHTML=`<div class="wsum" id="wsum"></div>
+  b.innerHTML=`${w.started===false?`<div class="card row" style="gap:10px;align-items:center;background:rgba(255,200,61,.1);margin-bottom:12px"><span style="font-size:22px">⏸</span><div class="grow"><b>${t('Encara no has començat')}</b><div class="small muted">${t('El temps comença quan toques Comença o marques la primera sèrie.')}</div></div><button class="btn pri sm" data-a="wkBegin">${ic('play')} ${t('Comença')}</button></div>`:''}<div class="wsum" id="wsum"></div>
     ${w.exercises.length&&w.exercises.some(x=>x.sets.some(z=>!z.done))?`<button class="btn block" data-a="guided" style="margin:0 0 12px">▶ Mode guiat <span class="small muted">· encadena sèries i descansos</span></button>`:''}
     ${w.routineNotes?`<div class="card small muted" style="margin:0 0 12px">📝 ${esc(w.routineNotes)}</div>`:''}
     <div id="wked">${editorHTML(w,'live')}</div>
@@ -284,7 +287,7 @@ function checkSet(xi,si){
   else if(S.settings.vibrate&&navigator.vibrate)navigator.vibrate(25);
   // descans (en supersèries, només després de l'últim exercici del grup)
   const nx=w.exercises[xi+1];const inSSnotLast=x.ss!=null&&nx&&nx.ss===x.ss;
-  const rest=x.rest??S.settings.rest;if(rest>0&&!inSSnotLast)startRest(rest,exOf(x.exId).name);
+  const rest=restFor(x);if(rest>0&&!inSSnotLast)startRest(rest,exOf(x.exId).name);
   const row=$(`#wked tr[data-si="${si}"]`,$(`#wked .exb[data-xi="${xi}"]`)?$(`#wked .exb[data-xi="${xi}"]`).parentNode:document);
   renderWorkoutBody();saveActive();
   const b=$(`#wked .exb[data-xi="${xi}"] tr[data-si="${si}"] .chk`);if(b)b.classList.add('pop');
@@ -418,22 +421,35 @@ async function finishWorkout(){
   S.active=null;await DB.del('kv','active');restEnd=0;swRest();clearInterval(tickT);releaseWake();
   minimizeWorkout();render();summarySheet(out);socialAfterSave(out);if(typeof badgesAfterSave==='function')badgesAfterSave();if(typeof remindSync==='function')remindSync();
 }
+/* comparar-te amb tu mateix: el progrés més gran respecte de fa un mes (abans que amb ningú altre) */
+function selfCompare(w){let best=null;
+  for(const x of w.exercises){const e=exOf(x.exId),t=xType(x);if(!['wr','wbw'].includes(t))continue;
+    const top=s=>s.filter(isWork).filter(s=>s.w&&s.r&&s.r<=15).reduce((a,s)=>{const v=e1x(s.w,s.r,t);return !a||v>a.v?{v,s}:a},null);const now=top(x.sets);if(!now)continue;
+    const old=S.workouts.filter(o=>o.id!==w.id&&o.start<w.start-24*DAY&&o.start>w.start-50*DAY).flatMap(o=>o.exercises.filter(y=>y.exId===x.exId).map(y=>top(y.sets))).filter(Boolean).sort((a,b)=>b.v-a.v)[0];
+    if(old&&now.v>old.v*1.01&&(!best||now.v/old.v>best.r))best={r:now.v/old.v,e,o:old.s,n:now.s,t}}
+  return best?`<div class="card" style="background:rgba(74,222,128,.08)"><b>📈 ${t('Tu contra tu')}</b><div class="small" style="margin-top:4px">${esc(best.e.name)}: ${t('fa un mes')} ${fmtSet({...best.o,rpe:null},best.t)} → ${t('avui')} <b>${fmtSet({...best.n,rpe:null},best.t)}</b> (+${Math.round((best.r-1)*100)} %)</div></div>`:''}
 function summarySheet(w){
   const st=wkStats(w);const prs=workoutPRs(w);const n=S.workouts.length;
   const r=w.routineId&&S.routines.find(x=>x.id===w.routineId);
+  const XS=typeof xpSummary==='function'?xpSummary(w):{up:false,html:''};
   const L=openSheet({body:`<div class="center" style="padding:10px 0 6px"><div style="font-size:52px">${prs.length?'🏆':'💪'}</div><h1>Entrenament completat!</h1><p class="muted" style="margin:6px 0 16px">És el teu entrenament número <b>${n}</b></p></div>
     <div class="field"><input class="inp" id="sname" value="${esc(w.name)}"></div>
-    <div class="stats" style="margin-bottom:12px"><div class="stat"><b>${fDurLong(st.dur)}</b><span>Durada</span></div><div class="stat"><b>${fVol(st.vol)}</b><span>Volum</span></div><div class="stat"><b>${st.sets}</b><span>Sèries</span></div></div>${kcalLine(w)}
+    <div class="stats" style="margin-bottom:12px"><div class="stat"><b>${fDurLong(st.dur)}</b><span>Durada</span></div><div class="stat"><b>${fVol(st.vol)}</b><span>Volum</span></div><div class="stat"><b>${st.sets}</b><span>Sèries</span></div></div>${XS.html}${S.settings.why&&typeof WHY!=='undefined'&&WHY.find(x=>x[0]===S.settings.why)?`<p class="small muted center" style="margin:0 0 10px">${t('Un pas més')}: ${t(WHY.find(x=>x[0]===S.settings.why)[1]).toLowerCase()} ✓</p>`:''}${selfCompare(w)}${kcalLine(w)}
     ${prs.length?`<div class="card" style="background:rgba(255,200,61,.1)"><b style="color:var(--gold)">${prs.length} ${prs.length===1?'rècord nou':'rècords nous'}</b>${prs.map(p=>`<div class="small" style="margin-top:4px">${esc(exOf(p.exId).name)}: ${p.txt}</div>`).join('')}</div>`:''}
     <div class="field"><textarea class="inp" id="snotes" placeholder="Com t'has sentit? (opcional)">${esc(w.notes)}</textarea></div>
     ${painField(w)}
+    <div class="field"><label>${t('Com ha anat?')}</label><div class="seg" id="smood">${['😫','😕','😐','🙂','🤩'].map((e,i)=>`<button data-m="${i+1}" class="${w.mood===i+1?'on':''}" aria-label="${i+1}/5">${e}</button>`).join('')}</div></div>
+    ${typeof FB!=='undefined'&&FB.profile&&FB.profile.share?`<label class="row" style="gap:10px;margin:0 0 12px"><input type="checkbox" id="spriv" ${w.priv?'checked':''}><span class="small">${t('No el comparteixis amb els amics')}</span></label>`:''}
     <div class="col">${r?`<button class="btn block" id="supd">${ic('replay')} Actualitza la rutina amb aquests valors</button>`:`<button class="btn block" id="ssave">${ic('list')} Desa com a rutina</button>`}
     <button class="btn block" id="sshare">${ic('share')} Comparteix (imatges per a xarxes)</button>
     <button class="btn block" data-a="strava" data-id="${w.id}">🟧 ${w.strava?'Veure a Strava':'Penja a Strava'}</button>
     <button class="btn pri block" data-close>Fet</button></div>`,
-    onClose:async()=>{const nm=L.body.querySelector('#sname').value.trim()||w.name;const no=L.body.querySelector('#snotes').value;const pc=readPain(L.body,w);if(pc||nm!==w.name||no!==w.notes){w.name=nm;w.notes=no;await DB.put('workouts',w);render()}if(pc&&w.pain&&w.pain.lvl>=6)setTimeout(()=>painAdvice(w.pain),350)}});
+    onClose:async()=>{const nm=L.body.querySelector('#sname').value.trim()||w.name;const no=L.body.querySelector('#snotes').value;const pc=readPain(L.body,w);
+      const mo=+((L.body.querySelector('#smood .on')||{}).dataset||{}).m||null;const pvE=L.body.querySelector('#spriv');const pv=pvE?pvE.checked:!!w.priv;const soc=pv!==!!w.priv||nm!==w.name;
+      if(pc||nm!==w.name||no!==w.notes||mo!==(w.mood||null)||pv!==!!w.priv){w.name=nm;w.notes=no;w.mood=mo;w.priv=pv;await DB.put('workouts',w);render();if(soc&&typeof socialAfterSave==='function')socialAfterSave(w)}if(pc&&w.pain&&w.pain.lvl>=6)setTimeout(()=>painAdvice(w.pain),350)}});
   bindPain(L.body,w);
-  if(prs.length)setTimeout(confetti,350);
+  L.body.querySelectorAll('#smood button').forEach(b=>b.onclick=()=>{const on=b.classList.contains('on');L.body.querySelectorAll('#smood button').forEach(x=>x.classList.remove('on'));if(!on)b.classList.add('on')});
+  if(prs.length||XS.up)setTimeout(confetti,350);
   const u=L.body.querySelector('#supd');if(u)u.onclick=async()=>{
     // actualitza els valors però conserva els rangs de repeticions i els exercicis que avui t'has saltat
     const upd=x=>{const old=r.exercises.find(y=>y.exId===x.exId)||{};return {exId:x.exId,notes:old.notes||x.notes||'',rest:x.rest,ss:x.ss,timer:x.timer||null,tmode:x.tmode||null,
@@ -464,7 +480,7 @@ function openRoutineEditor(r){
     body:`<input class="inp" id="rn" placeholder="Nom de la rutina (ex: Tors A)" value="${esc(R.name)}" style="font-weight:700;font-size:17px">
     <div class="row" style="margin:10px 0"><select class="inp grow" id="rf"><option value="">Sense carpeta</option>${S.folders.map(f=>`<option value="${f.id}" ${f.id===R.folderId?'selected':''}>${esc(f.name)}</option>`).join('')}</select></div>
     <textarea class="inp" id="rno" rows="2" placeholder="Notes de la rutina (opcional)">${esc(R.notes||'')}</textarea>
-    <p class="drag-note">Consell: a les repeticions pots posar un rang, com <b>8-12</b>.</p>
+    <p class="drag-note">Consell: a les repeticions pots posar un rang, com <b>8-12</b>, i al pes un percentatge del teu 1RM, com <b>75%</b>.</p>
     <div id="red"></div><button class="btn pri block" data-add style="margin-top:6px">${ic('plus')} Afegeix exercicis</button><div style="height:30px"></div>`});
   const B=L.body,ed=B.querySelector('#red');
   const ctx={obj:R,mode:'routine',root:ed,rerender:()=>{ed.innerHTML=editorHTML(R,'routine');bindEditor(ed,R,'routine',()=>dirty=true)},changed:()=>dirty=true};

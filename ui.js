@@ -150,13 +150,13 @@ VIEWS.home=()=>{
   ${progState()?programBanner():''}
   ${typeof remindBanner==='function'?remindBanner():''}
   ${typeof wrappedBanner==='function'?wrappedBanner():''}
-  ${S.active?'':`<div class="hero">${isBirthday()?`<h2 data-notr>${esc(t('Per molts anys'))}${S.settings.name?', '+esc(S.settings.name.split(' ')[0]):''}! 🎂</h2><p class="dq open" data-notr>${esc(t('Avui fas'))} ${userAge()} ${esc(t('anys'))}. ${esc(t('El millor regal: un bon entrenament 💪'))}</p>`:`<h2>LET'S GO! 🔥</h2><p class="dq" data-notr onclick="this.classList.toggle('open')">${esc(dailyQuote())}</p>`}<p style="margin:0 0 14px;opacity:.85">${sug?`Et toca <b>${esc(sug.name)}</b>`:'Comença un entrenament nou o crea la primera rutina.'}</p>
+  ${S.active?'':`<div class="hero">${isBirthday()?`<h2 data-notr>${esc(t('Per molts anys'))}${S.settings.name?', '+esc(S.settings.name.split(' ')[0]):''}! 🎂</h2><p class="dq open" data-notr>${esc(t('Avui fas'))} ${userAge()} ${esc(t('anys'))}. ${esc(t('El millor regal: un bon entrenament 💪'))}</p>`:`<h2>LET'S GO! 🔥</h2><p class="dq" data-notr data-tog="open">${esc(dailyQuote())}</p>`}<p style="margin:0 0 14px;opacity:.85">${sug?`Et toca <b>${esc(sug.name)}</b>`:'Comença un entrenament nou o crea la primera rutina.'}</p>
     <div class="row wrap">${sug?`<button class="btn" data-a="startRoutine" data-id="${sug.id}">${ic('play')} Comença</button>`:''}<button class="btn ${sug?'ghost':''}" style="${sug?'background:rgba(29,13,0,.12);color:#1d0d00':''}" data-a="startEmpty">${ic('plus')} Entrenament buit</button><button class="btn ghost" style="background:rgba(29,13,0,.12);color:#1d0d00" data-a="genWorkout">⚡ Genera</button><button class="btn ghost" style="background:rgba(29,13,0,.12);color:#1d0d00" data-a="gpsStart">📍 Activitat</button></div></div>`}
   ${onboardHTML()}
   <div class="card"><div class="row">
     <div class="ring"><svg width="78" height="78"><circle cx="39" cy="39" r="33" stroke="var(--card2)" stroke-width="8" fill="none"/><circle cx="39" cy="39" r="33" stroke="var(--ac)" stroke-width="8" fill="none" stroke-linecap="round" stroke-dasharray="${C}" stroke-dashoffset="${C*(1-pct)}"/></svg><b>${thisW.length}/${goal}</b></div>
     <div class="grow"><h3>Aquesta setmana</h3><div class="muted small">${thisW.length>=goal?'Objectiu complert! 💪':(goal-thisW.length===1?t('Et falta 1 entrenament'):`Et falten ${goal-thisW.length} entrenaments`)}</div>
-    <div class="row" style="margin-top:8px;gap:6px"><span class="pill ac">${ic('fire')} ${streak} ${streak===1?'setmana':'setmanes'} seguides</span></div></div></div>
+    <div class="row pills" style="margin-top:8px;gap:6px;flex-wrap:wrap"><span class="pill ac">${ic('fire')} ${streak} ${streak===1?'setmana':'setmanes'} seguides</span>${(()=>{const I=weekStreakInfo();return streak?`<button class="pill" data-a="freezeInfo" style="border:0">❄️ ${I.ready?'✓':I.toNext}</button>`:''})()}<span class="pill">${t('Nivell')} ${myLvl().lvl}</span></div>${typeof questLine==='function'?questLine():''}</div></div>
     <div class="stats" style="margin-top:12px">
       <div class="stat"><b>${fVol(volT)}</b><span>Volum ${volL?`<span style="color:${volT>=volL?'var(--ok)':'var(--tx3)'}">${volT>=volL?'▲':'▼'}${Math.abs(Math.round((volT-volL)/volL*100))}%</span>`:''}</span></div>
       <div class="stat"><b>${fDurLong(thisW.reduce((a,w)=>a+wkStats(w).dur,0))}</b><span>Temps</span></div>
@@ -178,13 +178,23 @@ function suggestRoutine(){
   const pool=recent.length>=2?recent:S.routines;
   return pool.slice().sort((a,b)=>last(a.id)-last(b.id))[0];
 }
-function weekStreak(){
-  const goal=1;let n=0;let ws=weekStart(Date.now());
-  const cnt=t=>S.workouts.filter(w=>w.start>=t&&w.start<t+7*DAY).length;
-  if(cnt(ws)>=goal)n++;ws-=7*DAY;
-  while(cnt(ws)>=goal){n++;ws-=7*DAY;if(n>520)break}
-  return n;
+/* Ratxa de setmanes actives amb pausa ❄️: cada 4 setmanes actives guanyes una setmana de pausa
+   (vacances, malaltia) que no trenca la ratxa. La setmana actual no la trenca mai mentre no s'acaba. */
+let _wsC={n:-1,v:null};
+function weekStreakInfo(){
+  if(_wsC.n===S.workouts.length&&_wsC.v&&_wsC.d===weekStart(Date.now()))return _wsC.v;
+  const now=weekStart(Date.now());const act=new Set(S.workouts.map(w=>weekStart(w.start)));
+  let n=0,credit=0,frozen=0,lastFreeze=0;
+  if(S.workouts.length){let ws=weekStart(Math.min(...S.workouts.map(w=>w.start)));let guard=0;
+    for(;ws<=now&&guard<1100;ws=weekStart(ws+8*DAY),guard++){
+      if(act.has(ws)){n++;credit++}
+      else if(ws===now){}
+      else if(n>0&&credit>=4){credit=0;frozen++;lastFreeze=ws}
+      else{n=0;credit=0;frozen=0}}}
+  const v={n,ready:credit>=4,toNext:Math.max(0,4-credit),frozen,lastFreeze};
+  _wsC={n:S.workouts.length,d:now,v};return v;
 }
+function weekStreak(){return weekStreakInfo().n}
 function calendarHTML(){
   const ref=S.ui.calRef||Date.now();const d=new Date(ref);d.setDate(1);d.setHours(0,0,0,0);
   const y=d.getFullYear(),m=d.getMonth();const first=(d.getDay()+6)%7;const days=new Date(y,m+1,0).getDate();
@@ -337,7 +347,7 @@ function exMetrics(t){
 }
 function metricVal(m,sets,t){
   const S2=sets.filter(isWork);if(!S2.length)return null;const mx=f=>Math.max(...S2.map(f));const sum=f=>S2.reduce((a,s)=>a+(f(s)||0),0);
-  switch(m){case'e1':return mx(s=>s.r<=15?e1rm(s.w,s.r):0)||null;case'max':return mx(s=>s.w||0)||null;case'vol':return sum(s=>setVol(s,t))||null;
+  switch(m){case'e1':return mx(s=>s.r<=15?e1x(s.w,s.r,t):0)||null;case'max':return mx(s=>s.w||0)||null;case'vol':return sum(s=>setVol(s,t))||null;
   case'bvol':return mx(s=>setVol(s,t))||null;case'reps':return sum(s=>s.r)||null;case'maxr':return mx(s=>s.r||0)||null;
   case'min':{const v=S2.filter(s=>s.w!=null).map(s=>s.w);return v.length?Math.min(...v):null}
   case'maxt':return mx(s=>s.t||0)||null;case'tt':return sum(s=>s.t)||null;case'dd':return sum(s=>s.d)||null;
@@ -383,7 +393,7 @@ VIEWS.workout=({id})=>{
   if(w.gps)return gpsDetail(w);
   const st=wkStats(w);const prs=workoutPRs(w);const prSet=new Set(prs.map(p=>p.exId));
   const groups=ssColors(w.exercises);
-  return `<div class="vhead">${backBtn()}<div class="grow" style="min-width:0"><h1 style="font-size:21px" class="ell">${esc(w.name||'Entrenament')}</h1><div class="small muted">${fDate(w.start)} · ${fTime(w.start)}</div></div><button class="ibtn" data-a="workoutMenu" data-id="${w.id}">${ic('dots')}</button></div>
+  return `<div class="vhead">${backBtn()}<div class="grow" style="min-width:0"><h1 style="font-size:21px" class="ell">${esc(w.name||'Entrenament')}</h1><div class="small muted">${fDate(w.start)} · ${fTime(w.start)}</div></div><button class="btn sm" data-a="editWorkout" data-id="${w.id}">${ic('edit')} ${t('Edita')}</button><button class="ibtn" data-a="workoutMenu" data-id="${w.id}">${ic('dots')}</button></div>
   <div class="stats" style="margin-bottom:12px"><div class="stat"><b>${fDurLong(st.dur)}</b><span>Durada</span></div><div class="stat"><b>${fVol(st.vol)}</b><span>Volum</span></div><div class="stat"><b>${st.sets}</b><span>Sèries</span></div></div>${kcalLine(w)}
   ${w.notes?`<div class="card small muted">📝 ${esc(w.notes)}</div>`:''}
   ${w.pain&&w.pain.lvl!=null?`<div class="card small">Molèsties: <b style="color:${painCol(w.pain.lvl)}">${w.pain.lvl}/10</b>${w.pain.zone?' · '+esc(w.pain.zone):''}</div>`:''}
@@ -425,7 +435,7 @@ VIEWS.profile=()=>{
   if(tab==='body')return head+`
   ${soreCard()}
   <div class="sec"><h2>Mesures corporals</h2><button data-a="addMeasure">+ Afegeix</button></div>
-  <div class="card">${lastM?`<div class="row between"><div><span class="small muted">Pes actual</span><h2>${fW(lastM.weight)}</h2></div>${S.settings.heightCm?`<span class="pill">IMC ${fmtN(lastM.weight/((S.settings.heightCm/100)**2),1)}</span>`:''}</div>${lineChart(wpts,{fmt:v=>fmtN(v,1)+' '+U()})}`:'<div class="empty small">Registra el pes i les mesures per veure com evolucionen.</div>'}
+  <div class="card">${lastM?`<div class="row between"><div><span class="small muted">Pes actual</span><h2>${fW(lastM.weight)}</h2></div>${S.settings.heightCm&&bodyOn()?`<span class="pill">IMC ${fmtN(lastM.weight/((S.settings.heightCm/100)**2),1)}</span>`:''}</div>${lineChart(wpts,{fmt:v=>fmtN(v,1)+' '+U()})}`:'<div class="empty small">Registra el pes i les mesures per veure com evolucionen.</div>'}
     <div class="row" style="gap:8px;margin-top:10px">${S.measures.length?`<button class="btn sm grow" data-a="measures">Totes les mesures</button>`:''}<button class="btn sm grow" data-a="photos">📷 Fotos de progrés</button></div></div>
   ${painCard()}`;
   if(tab==='more')return head+`
@@ -500,7 +510,7 @@ function onboardHTML(){
   if(!fresh)return `<div class="card row" style="gap:12px"><div style="font-size:34px">📲</div><div class="grow"><b>Instal·la Ferro</b><div class="small muted">Té icona pròpia, s'obre més ràpid i protegeix les dades.</div></div><button class="btn pri sm" data-a="installApp">Instal·la</button></div>`;
   const step=(n,t,sub,btn)=>`<div class="li" style="gap:12px"><div class="av" style="background:var(--ac);color:#fff">${n}</div><div class="grow"><b>${t}</b><div class="small muted">${sub}</div></div>${btn}</div>`;
   const signedIn=typeof FB!=='undefined'&&FB.user;
-  return `<div class="card"><h3 style="margin-bottom:4px">Benvingut a Ferro 👋</h3><p class="small muted" style="margin:0 0 6px">Uns passos i a entrenar:</p><div class="list">
+  return `<div class="card"><h3 style="margin-bottom:4px">Et donem la benvinguda a Ferro 👋</h3><p class="small muted" style="margin:0 0 6px">Uns passos i a entrenar:</p><div class="list">
     ${noAcct?step('☁️','Entra amb Google','Si ja fas servir Ferro en un altre dispositiu, hi tindràs totes les dades.','<button class="btn pri sm" data-a="fbSignIn">Entra</button>'):''}
     ${signedIn?step('☁️','Tens dades en un altre dispositiu?','Obre-hi Ferro amb el mateix compte i espera l\'avís «Sincronitzant». Després torna aquí.','<button class="btn sm" data-a="syncNow">Comprova</button>'):''}
     ${step(1,'Porta el teu historial','Importa l\'exportació CSV de Hevy (o una còpia de Ferro).','<button class="btn sm" data-a="importHevy">Importa</button>')}

@@ -1,4 +1,4 @@
-const APP_VERSION='v47';
+const APP_VERSION='v48';
 /* ===== errors: registre local + avís amb botó de recàrrega (mai pantalla en blanc) ===== */
 function errLog(){try{return JSON.parse(localStorage.getItem('ferro-err')||'[]')}catch(e){return []}}
 function logErr(msg,stack){try{const L=errLog();L.push({t:Date.now(),v:APP_VERSION,m:String(msg).slice(0,300),s:String(stack||'').slice(0,800)});localStorage.setItem('ferro-err',JSON.stringify(L.slice(-30)))}catch(e){}
@@ -229,7 +229,7 @@ function records(id,before=Infinity,excludeWid=null){
       const vol=setVol(s,t);sv+=vol;
       if(usesW(t)&&s.w!=null&&(t!=='abw')&&(!R.w||s.w>R.w.v))R.w={v:s.w,r:s.r,at:w.start,wid:w.id};
       if(t==='abw'&&s.r&&s.w!=null&&(!R.w||s.w<R.w.v))R.w={v:s.w,r:s.r,at:w.start,wid:w.id};
-      if(['wr','wbw'].includes(t)&&s.w&&s.r&&s.r<=15){const e=e1rm(s.w,s.r);if(!R.e1||e>R.e1.v)R.e1={v:e,w:s.w,r:s.r,at:w.start,wid:w.id}}
+      if(['wr','wbw'].includes(t)&&s.w&&s.r&&s.r<=15){const e=e1x(s.w,s.r,t);if(!R.e1||e>R.e1.v)R.e1={v:e,w:s.w,r:s.r,at:w.start,wid:w.id}}
       if(vol&&(!R.vol||vol>R.vol.v))R.vol={v:vol,w:s.w,r:s.r,at:w.start,wid:w.id};
       if(s.r&&(!R.r||s.r>R.r.v))R.r={v:s.r,w:s.w,at:w.start,wid:w.id};
       if(t==='wbw'&&s.r&&!s.w&&(!R.rbw||s.r>R.rbw.v))R.rbw={v:s.r,at:w.start,wid:w.id};
@@ -246,7 +246,7 @@ function setPRs(s,t,R){
   if(!isWork(s))return[];const out=[];
   if(['wr','wbw'].includes(t)){
     if(s.w&&s.r&&R.w&&s.w>R.w.v)out.push('pes');
-    if(s.w&&s.r&&s.r<=15&&R.e1&&e1rm(s.w,s.r)>R.e1.v+0.01)out.push('1RM');
+    if(s.w&&s.r&&s.r<=15&&R.e1&&e1x(s.w,s.r,t)>R.e1.v+0.01)out.push('1RM');
     const v=setVol(s,t);if(v&&R.vol&&v>R.vol.v)out.push('volum');
     // dominades, fons…: sense llast també compten les repeticions
     if(t==='wbw'&&!s.w&&s.r&&R.rbw&&s.r>R.rbw.v)out.push('reps');
@@ -279,7 +279,8 @@ function cleanEx(e){if(!e||typeof e!=='object')return null;
 function pickObj(o,keys){const r={};keys.forEach(k=>{if(o[k]!=null&&typeof o[k]!=='function'&&typeof o[k]!=='object')r[k]=o[k]});return r}
 function cleanSet(z){const t=['n','w','f','d','x','dr'].includes(z&&z.type)?z.type:(z&&typeof z.type==='string'&&/^[a-z]{1,3}$/.test(z.type)?z.type:'n');
   const o={type:t,w:safeNum(z&&z.w),r:safeNum(z&&z.r),t:safeNum(z&&z.t),d:safeNum(z&&z.d)};
-  ['r2','rpe','pain'].forEach(k=>{if(z&&z[k]!=null)o[k]=safeNum(z[k])});if(z&&'done' in z)o.done=!!z.done;if(z&&z.pr)o.pr=!!z.pr;return o}
+  ['r2','rpe','pain','pct'].forEach(k=>{if(z&&z[k]!=null)o[k]=safeNum(z[k])});if(z&&typeof z.note==='string'&&z.note.trim())o.note=safeStr(z.note,140);if(z&&'done' in z)o.done=!!z.done;if(z&&z.pr)o.pr=!!z.pr;return o}
+const restFor=x=>x.rest??((S.settings.exRest||{})[x.exId]??S.settings.rest);
 function cleanTimer(t){if(!t||typeof t!=='object')return undefined;return {mode:t.mode==='int'?'int':'cd',rounds:Math.min(99,safeNum(t.rounds)||0),work:safeNum(t.work)||0,rest:safeNum(t.rest)||0,secs:safeNum(t.secs)||0}}
 function cleanBlock(x){const o={...x,exId:safeId(x&&x.exId,'c'),notes:safeStr(x&&x.notes),rest:safeNum(x&&x.rest),ss:x&&x.ss!=null?safeStr(x.ss,40).replace(/[^\w\-]/g,''):null,
   sets:Array.isArray(x&&x.sets)?x.sets.map(cleanSet):[]};
@@ -294,11 +295,11 @@ function cleanWorkout(w){if(!w||typeof w!=='object')return null;const o={...w,id
   routineId:w.routineId?safeId(w.routineId,'r'):null,exercises:Array.isArray(w.exercises)?w.exercises.map(cleanBlock):[]};
   if(o.gps&&typeof o.gps==='object'){o.gps={...o.gps,sport:safeStr(o.gps.sport,30).replace(/[^\w]/g,''),unit:safeNum(o.gps.unit)||1000}}else delete o.gps;
   if(o.gps){const g=o.gps;['dist','moving','elapsed','up','down'].forEach(k=>g[k]=safeNum(g[k])||0);g.splits=Array.isArray(g.splits)?g.splits.map(x=>Array.isArray(x)?x.map(safeNum):safeNum(x)):[];
-    g.tr=Array.isArray(g.tr)?g.tr.filter(Array.isArray).map(p=>p.map(safeNum)):[]}
+    g.tr=Array.isArray(g.tr)?g.tr.filter(Array.isArray).map(p=>p.map(safeNum)):[];if(g.laps)g.laps=Array.isArray(g.laps)?g.laps.slice(0,200).filter(l=>l&&typeof l==='object').map(l=>({t:safeNum(l.t)||0,d:safeNum(l.d)||0})):undefined}
   if(o.hr){const h=o.hr;o.hr=h&&typeof h==='object'&&!Array.isArray(h)?{avg:safeNum(h.avg),max:safeNum(h.max),min:safeNum(h.min),s:Array.isArray(h.s)?h.s.filter(Array.isArray).map(p=>p.map(safeNum)):[]}:null}
   if(o.strava)o.strava={id:safeNum(o.strava.id)};
   if('pain' in o)o.pain=o.pain&&typeof o.pain==='object'?{lvl:o.pain.lvl==null?null:Math.max(0,Math.min(10,safeNum(o.pain.lvl)||0)),zone:safeStr(o.pain.zone,60)}:null;
-  if('kcal' in o)o.kcal=safeNum(o.kcal);return o}
+  if('kcal' in o)o.kcal=safeNum(o.kcal);if('priv' in o)o.priv=o.priv===true;if('mood' in o)o.mood=o.mood==null?null:Math.max(1,Math.min(5,Math.round(safeNum(o.mood)||3)));return o}
 function cleanFolder(f){return f&&typeof f==='object'?{id:safeId(f.id,'f'),name:safeStr(f.name,80),order:safeNum(f.order)||0}:null}
 function cleanMeasure(m){if(!m||typeof m!=='object')return null;const o={id:safeId(m.id,'m'),date:safeNum(m.date)||Date.now()};
   Object.keys(m).forEach(k=>{if(k!=='id'&&k!=='date'&&/^[a-zA-Z]{1,20}$/.test(k))o[k]=typeof m[k]==='string'?safeStr(m[k],500):safeNum(m[k])});return o}
@@ -310,6 +311,10 @@ function cleanBackup(d){return {exercises:(d.exercises||[]).map(cleanEx).filter(
    Sense: MET de l'activitat × pes × hores (Compendium of Physical Activities). */
 const SPORT_MET={walk:3.5,hike:6,run:9.8,trail:10,bike:7.5,mtb:8.5,skate:7,ski:7,xc:9,swim:8,row:7,sup:6,yoga:2.5,pilates:3,stretch:2.3,padel:6,tennis:7.3,football:7,basket:6.5,volley:4,handball:8,
   climb:8,martial:10,boxing:9,dance:5,hiit:8,spin:8.5,treadmill:9,elliptical:5,rowerg:7,swimpool:8,castells:4,custom:5};
+/* 1RM estimat: en exercicis amb llast (dominades, fons) es calcula amb el pes corporal + el llast i es mostra només el llast */
+/* pes a partir d'un % del 1RM estimat (rutines amb percentatges), arrodonit al salt de discos */
+function pctW(exId,pct){const R=records(exId);if(!R.e1||!pct)return null;const v=R.e1.v*pct/100;return S.settings.unit==='lb'?Math.round(v*LB/5)*5/LB:Math.round(v/2.5)*2.5}
+function e1x(w,r,t){if(t!=='wbw')return e1rm(w,r);const b=bodyKg();return Math.max(0,e1rm(w+b,r)-b)}
 function bodyKg(){const m=S.measures.find(x=>x.weight);return m?m.weight:75}
 function wkDurS(w){return w.gps?(w.gps.moving||w.gps.elapsed||0):Math.max(0,((w.end||Date.now())-w.start)/1000)}
 /* edat a partir de la data de naixement (o l'edat antiga, si no n'hi ha) */
@@ -324,4 +329,6 @@ function wkCalories(w){const dur=wkDurS(w);if(!dur)return null;if(+w.kcal>0)retu
     const perMin=sex==='m'?M:sex==='f'?F:(M+F)/2;if(perMin>0)return {kcal:Math.round(perMin*min),how:'hr'}}
   if(w.gps&&['run','trail','treadmill'].includes(w.gps.sport)&&w.gps.dist)return {kcal:Math.round(w.gps.dist/1000*kg*1.03),how:'est'};
   const met=w.gps?(SPORT_MET[w.gps.sport]||5):5;return {kcal:Math.round(met*kg*dur/3600),how:'est'}}
-function kcalLine(w){const c=wkCalories(w);if(!c||!c.kcal)return '';return `<div class="small muted" style="margin:-4px 0 12px">🔥 <b style="color:var(--tx)">${fmtN(c.kcal,0)} kcal</b> · ${c.how==='hr'?'calculades amb les pulsacions':'estimació (sense pulsòmetre)'}</div>`}
+/* calories i IMC: opcionals (a qui compta calories li poden fer mal; per defecte apagats als usuaris nous) */
+const bodyOn=()=>S.settings.bodyNums!==false;
+function kcalLine(w){if(!bodyOn())return '';const c=wkCalories(w);if(!c||!c.kcal)return '';return `<div class="small muted" style="margin:-4px 0 12px">🔥 <b style="color:var(--tx)">${fmtN(c.kcal,0)} kcal</b> · ${c.how==='hr'?'calculades amb les pulsacions':'estimació (sense pulsòmetre)'}</div>`}

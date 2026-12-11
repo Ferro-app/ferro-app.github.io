@@ -1,9 +1,10 @@
 'use strict';
 /* ===== Benvinguda: configuració inicial i mini tutorial pas a pas (només la primera vegada) ===== */
 function needsOnboarding(){return !S.settings.onboarded&&!S.workouts.length&&!S.routines.length}
-async function onboardDone(){S.settings.onboarded=Date.now();S.settings.lang=S.settings.lang||LANG;try{if(!localStorage.getItem('ferro-lang'))localStorage.setItem('ferro-lang',LANG)}catch(e){}await saveSettings()}
+const WHY=[['health','Per la salut'],['feel','Per sentir-me bé'],['strong','Per guanyar força'],['sport','Per rendir en el meu esport'],['habit','Per tenir un hàbit'],['look','Per veure\'m millor']];
+async function onboardDone(){S.settings.onboarded=Date.now();if(S.settings.bodyNums===undefined&&!S.workouts.length)S.settings.bodyNums=false;S.settings.lang=S.settings.lang||LANG;try{if(!localStorage.getItem('ferro-lang'))localStorage.setItem('ferro-lang',LANG)}catch(e){}await saveSettings()}
 function onboarding(){
-  const s=S.settings;const D={name:s.name||'',unit:s.unit||'kg',weight:'',height:s.heightCm||'',age:s.birth||'',goal:s.weekGoal||3,rest:s.rest??90,sex:s.sex||''};
+  const s=S.settings;const D={name:s.name||'',unit:s.unit||'kg',weight:'',height:s.heightCm||'',age:s.birth||'',goal:S.workouts.length?(s.weekGoal||3):2,rest:s.rest??90,sex:s.sex||''};
   let step=0;let done=false;
   const L=openSheet({full:true,cls:'obsheet',head:`<div class="sh-head"><span class="small muted" id="obn"></span><h2 style="flex:1;text-align:center">Benvinguda</h2><button class="btn sm" id="obskip">Salta</button></div>`,body:'<div id="ob"></div>',
     guard:()=>false,onClose:()=>{if(!done)onboardDone()}});
@@ -28,6 +29,8 @@ function onboarding(){
       <div class="field" style="text-align:left"><label>Sexe (per a les calories i el nivell de força)</label><div class="seg" id="obsx">${[['m','Home'],['f','Dona'],['','No ho dic']].map(([k,l])=>`<button data-x="${k}" class="${(s.sex||'')===k?'on':''}">${l}</button>`).join('')}</div></div>`,
     ()=>`<div class="obhero">🎯</div><h2>El teu objectiu</h2><p class="muted">Quants dies vols entrenar cada setmana?</p>
       <div class="obgoal" id="obg">${[1,2,3,4,5,6,7].map(n=>`<button class="${n===D.goal?'on':''}" data-g="${n}">${n}</button>`).join('')}</div>
+      <p class="muted" style="margin:14px 0 6px">${t('I per què entrenes? (opcional)')}</p><div class="chips" id="obwhy" style="flex-wrap:wrap">${WHY.map(([k,l])=>`<button class="chip ${S.settings.why===k?'on':''}" data-w="${k}">${t(l)}</button>`).join('')}</div>
+      <p class="small muted">${t('Si comences, 2 dies és un bon objectiu: el que crea l\'hàbit és repetir-ho, no fer-ne molts. Després el pots pujar.')}</p>
       <p class="muted" style="margin-top:18px">Descans entre sèries per defecte</p>
       <div class="obgoal" id="obr">${[[60,'1 min'],[90,'1:30'],[120,'2 min'],[180,'3 min']].map(([v,l])=>`<button class="${v===D.rest?'on':''}" data-r="${v}">${l}</button>`).join('')}</div>`,
     ()=>`<div class="obhero">🔔</div><h2>Avisos</h2><p class="muted">Ferro et pot avisar quan s'acabi el descans, encara que tinguis el mòbil bloquejat.</p>
@@ -61,6 +64,7 @@ function onboarding(){
     if(q('#oblang'))q('#oblang').onclick=e=>{const b=e.target.closest('[data-l]');if(b&&b.dataset.l!==LANG){try{localStorage.setItem('ferro-lang',b.dataset.l)}catch(x){}S.settings.lang=b.dataset.l;saveSettings().finally(()=>location.reload())}};
     if(q('#obu'))q('#obu').onclick=e=>{const b=e.target.closest('[data-u]');if(!b)return;D.weight=q('#obw').value;D.height=q('#obh').value;D.age=q('#oba').value;D.unit=b.dataset.u;s.unit=D.unit;draw()};
     if(q('#obsx'))q('#obsx').onclick=e=>{const b=e.target.closest('[data-x]');if(!b)return;D.weight=q('#obw').value;D.height=q('#obh').value;D.age=q('#oba').value;s.sex=b.dataset.x||null;saveSettings();draw()};
+    if(q('#obwhy'))q('#obwhy').onclick=e=>{const b=e.target.closest('[data-w]');if(!b)return;S.settings.why=S.settings.why===b.dataset.w?null:b.dataset.w;draw()};
     if(q('#obg'))q('#obg').onclick=e=>{const b=e.target.closest('[data-g]');if(!b)return;D.goal=+b.dataset.g;draw()};
     if(q('#obr'))q('#obr').onclick=e=>{const b=e.target.closest('[data-r]');if(!b)return;D.rest=+b.dataset.r;draw()};
     if(q('#obnot'))q('#obnot').onclick=async()=>{if(!notifOk()){notifHelp();return}
@@ -74,7 +78,7 @@ function onboarding(){
     else if(a==='google'){await save();await fbSignIn();
       if(FB.user){// si ja tenia dades al núvol, ja està tot configurat
         if(typeof syncStart==='function')await syncStart();
-        if(S.workouts.length||S.routines.length||S.settings!==s){done=true;await onboardDone();closeSheet(L);render(true);toast(t('Benvingut de nou! Ja tens totes les teves dades.'));return}
+        if(S.workouts.length||S.routines.length||S.settings!==s){done=true;await onboardDone();closeSheet(L);render(true);toast(t('Hola de nou! Ja tens totes les teves dades.'));return}
         if(!D.name&&FB.user.displayName){D.name=FB.user.displayName.split(' ')[0];s.name=D.name}step++;draw()}}
     else if(a==='hevy'){await finish();importHevy()}
     else if(a==='backup'){await finish();importJSON()}

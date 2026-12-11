@@ -18,6 +18,9 @@ const PROGRAMS=[
     x:[['Brisk Walk',1,300,0],['Run Interval',n,run,walk],['Brisk Walk',1,300,0]]}))},
  {id:'swim',emo:'🏊',n:'Nedar · principiant (6 setmanes)',d:'2-3 sessions per setmana a la piscina. Comença amb 100 m molt suaus (pots alternar estils) i descansa a la paret entre sèries. A la setmana 6 nedaràs 600 m seguits en sèries de 200.',
   r:[[1,8,25,45],[2,10,25,40],[3,6,50,45],[4,8,50,40],[5,4,100,60],[6,3,200,60]].map(([w,n,m,rest])=>({n:`Natació · setmana ${w}`,x:[['Swimming',n,m,rest]]}))},
+ {id:'seat',emo:'🪑',n:'Força asseguda (mobilitat reduïda)',d:'Tot es fa assegut, en una cadira estable o la cadira de rodes (frens posats), o a les màquines del gimnàs. 2-3 dies per setmana. Comença amb pesos molt lleugers o una ampolla d\'aigua i puja quan facis totes les reps sense dolor. Si tens una lesió o una condició mèdica, consulta abans un professional.',
+  r:[{n:'Assegut A (manuelles)',x:[['Seated Overhead Press (Dumbbell)',3,'8-12',75],['Seated Lateral Raise (Dumbbell)',3,'10-15',60],['Hammer Curl (Dumbbell)',3,'10-12',60],['Seated Triceps Press',3,'10-12',60],['Seated Chair Spinal Twist',2,30,30],['Seated Calf Stretch',2,30,30]]},
+     {n:'Assegut B (màquines)',x:[['Chest Press (Machine)',3,'8-12',90],['Lat Pulldown (Cable)',3,'8-12',90],['Seated Row (Machine)',3,'8-12',90],['Seated Shoulder Press (Machine)',2,'10-12',75],['Seated Chest Flys (Cable)',2,'12-15',60],['Seated Incline Curl (Dumbbell)',2,'10-12',60]]}]},
 ];
 function progRoutine(p,t,folderId,i){
   return {id:'r_'+uid(),name:t.n,folderId,order:S.routines.length+i,notes:t.d||'',exercises:t.x.map(([en,n,v,rest])=>{const id=tplExId(en);if(!id)return null;const e=S.ex.get(id);

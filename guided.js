@@ -42,7 +42,7 @@ function gdRender(){if(!GD)return;const el=GD.L.body.querySelector('#gd');
   el.innerHTML=`<div class="gd ${GD.phase}">
     <div class="small muted">${esc(ph)} · sèrie ${si+1} de ${x.sets.length}</div>
     <h2 style="margin:6px 0 10px">${esc(e.name)}</h2>
-    ${e.img?`<div class="gdimg"><img src="${imgSrc(e,0)}" alt=""><img class="b" src="${imgSrc(e,1)}" alt="" onerror="this.remove()"></div>`:''}
+    ${e.img?`<div class="gdimg"><img src="${imgSrc(e,0)}" alt=""><img class="b" src="${imgSrc(e,1)}" alt="" data-rmerr></div>`:''}
     ${GD.phase==='reps'?`<div class="gdbig">${s.d&&e.type==='dist'?(s.d<1000?s.d+' m':fKm(s.d)):s.r?`${s.r} reps`:s.rr?`${s.rr} reps`:'Repeticions'}${s.w?` · ${fW(s.w)}`:''}</div><button class="btn pri block big" data-gd="done">✓ Fet</button>`
       :`<div class="gdring" id="gdr"><b id="gdt">${fDur(GD.phase==='work'?GD.secs:4)}</b></div>`}
     ${GD.phase==='rest'?`<button class="btn block" data-gd="skiprest">Salta el descans</button>`:''}

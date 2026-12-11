@@ -160,12 +160,15 @@ function settingsSheet(){
     <div class="row"><div class="field grow"><label>Data de naixement</label><input class="inp" id="sage" type="date" min="1920-01-01" max="${todayISO()}" value="${esc(s.birth||'')}">${!s.birth&&s.age?`<div class="tiny dim">${t('Ara tens posada l\'edat')}: ${s.age}</div>`:''}</div>
     <div class="field grow"><label>Alçada (cm)</label><input class="inp" id="sh" inputmode="numeric" value="${s.heightCm||''}" placeholder="Per a l'IMC"></div></div>
     <div class="field"><label>Sexe (per a les calories i el nivell de força)</label><select class="inp" id="ssex"><option value="">Prefereixo no dir-ho</option><option value="m" ${s.sex==='m'?'selected':''}>Home</option><option value="f" ${s.sex==='f'?'selected':''}>Dona</option></select></div>
-    <div class="field"><label>Freqüència cardíaca màxima (per a les zones)</label><input class="inp" id="shr" inputmode="numeric" value="${s.hrMax||''}" placeholder="190 (o 220 menys l'edat)"></div>
+    <div class="field"><label>${t('Per què entrenes?')}</label><select class="inp" id="swhy"><option value="">–</option>${(typeof WHY!=='undefined'?WHY:[]).map(([k,l])=>`<option value="${k}" ${s.why===k?'selected':''}>${t(l)}</option>`).join('')}</select></div>
+    <div class="row"><div class="field grow"><label>Freqüència cardíaca màxima (per a les zones)</label><input class="inp" id="shr" inputmode="numeric" value="${s.hrMax||''}" placeholder="190 (o 220 menys l'edat)"></div>
+    <div class="field grow"><label>${t('En repòs (opcional)')}</label><input class="inp" id="shrr" inputmode="numeric" value="${s.hrRest||''}" placeholder="60"></div></div>
+    <div class="card list" style="padding:0 12px;margin-bottom:8px"><div class="li"><div class="grow"><b>${t('Mostra calories i IMC')}</b><div class="small muted">${t('Són estimacions. Si comptar calories no et fa bé, deixa-ho apagat: Ferro se centra en el que fas, no en el que cremes.')}</div></div><label class="switch"><input type="checkbox" data-sw="bodyNums" ${bodyOn()?'checked':''}><span></span></label></div></div>
     <p class="tiny dim">El pes el registres a Progrés → Mesures.</p>`)}
     ${panel('train',`<div class="row"><div class="field grow"><label>Objectiu setmanal</label><select class="inp" id="sg">${[1,2,3,4,5,6,7].map(n=>`<option ${n===s.weekGoal?'selected':''}>${n}</option>`).join('')}</select></div>
     <div class="field grow"><label>Descans per defecte</label><select class="inp" id="sr">${[0,30,45,60,75,90,120,150,180,240].map(n=>`<option value="${n}" ${n===s.rest?'selected':''}>${n?fDur(n):'Cap'}</option>`).join('')}</select></div></div>
     <div class="field"><label>Barra (${U()})</label><input class="inp" id="sb" inputmode="decimal" value="${fmtN(toDisp(s.bar),1)}"></div>
-    <div class="card list" style="padding:0 12px">${sw('wake','Pantalla sempre encesa','Mentre entrenes')}${sw('rpe','Columna RPE','Esforç percebut (1-10)')}</div>`)}
+    <div class="card list" style="padding:0 12px">${sw('wake','Pantalla sempre encesa','Mentre entrenes')}${sw('rpe','Columna d\'esforç','Per saber com de dur ha estat cada sèrie. El coach ho fa servir per decidir si pujar pes.')}${sw('rir','Fes servir RIR en lloc de RPE','RIR: repeticions que et quedaven a la reserva (0 = al límit). RPE: esforç de 1 a 10.')}</div>`)}
     ${panel('alerts',`<div class="card list" style="padding:0 12px">${sw('sound','So en acabar el descans')}${sw('vibrate','Vibració')}${sw('notify','Notificació de descans','Avisa encara que el mòbil estigui bloquejat')}</div>
     ${typeof remindSettingsHTML==='function'?remindSettingsHTML():''}`)}
     ${panel('devices',`<div class="card list" style="padding:0 12px;margin-bottom:12px">${sw('hrAuto','Connecta la banda de pulsacions en començar','Entrenaments i activitats')}<div class="li"><div class="grow"><b>Banda predefinida</b><div class="small muted">${s.hrName?esc(s.hrName):'Cap. Connecta-la un cop i quedarà desada.'}</div></div><button class="btn sm" id="shrb">${s.hrName?'Canvia':'Connecta'}</button></div></div>
@@ -201,6 +204,8 @@ function settingsSheet(){
   B.querySelector('#sage').onchange=e=>{setBirth(e.target.value);save()};
   B.querySelector('#ssex').onchange=e=>{s.sex=e.target.value||null;save()};
   B.querySelector('#shr').onchange=e=>{s.hrMax=num(e.target.value)||null;save()};
+  B.querySelector('#swhy').onchange=e=>{s.why=e.target.value||null;save()};
+  B.querySelector('#shrr').onchange=e=>{const v=num(e.target.value);s.hrRest=v&&v>30&&v<120?Math.round(v):null;save()};
   $$('[data-sw]',B).forEach(i=>i.onchange=async()=>{s[i.dataset.sw]=i.checked;
     if(i.dataset.sw==='notify'&&i.checked&&!notifOk()){i.checked=false;s.notify=false;notifHelp();return}
     if(i.dataset.sw==='notify'&&i.checked&&'Notification' in window){const p=await Notification.requestPermission();if(p!=='granted'){i.checked=false;s.notify=false;toast('Cal donar permís de notificacions')}}

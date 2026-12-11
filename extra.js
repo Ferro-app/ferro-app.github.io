@@ -3,7 +3,7 @@
 const imgSrc=(e,k=0)=>e&&e.img&&/^[\w\-]+$/.test(e.img)?`img/${e.img}_${k}.jpg`:null;
 function exAnim(e){
   if(!e.img)return'';
-  return `<div class="anim" onclick="this.classList.toggle('paused')"><img src="${imgSrc(e,0)}" alt=""><img class="b" src="${imgSrc(e,1)}" alt="" onerror="this.remove()"><span class="animlbl">Inici ⇄ final · toca per pausar</span></div>`;
+  return `<div class="anim" data-tog="paused"><img src="${imgSrc(e,0)}" alt=""><img class="b" src="${imgSrc(e,1)}" alt="" data-rmerr><span class="animlbl">Inici ⇄ final · toca per pausar</span></div>`;
 }
 // fill(m) → color. Cada polígon pot correspondre a més d'un múscul nostre (p. ex. trapezi + esquena alta)
 let _bodyN=0;
@@ -65,7 +65,8 @@ document.addEventListener('toggle',async ev=>{const d=ev.target;if(!d.classList|
 function coachFor(exId,routineSets){
   const e=exOf(exId),t=e.type;const H=exHistory(exId);if(!H.length)return null;
   const last=H[0].x.sets.filter(s=>s.type!=='w'&&s.done!==false);if(!last.length)return null;
-  const inc=e.equip==='db'||e.equip==='kb'?(S.settings.unit==='lb'?5/LB:2):(e.equip==='cable'||e.equip==='mach'?(S.settings.unit==='lb'?5/LB:2.5):S.settings.inc||2.5);
+  const lbm=S.settings.unit==='lb';const inc=e.equip==='db'||e.equip==='kb'?(lbm?5/LB:2):(e.equip==='cable'||e.equip==='mach'?(lbm?5/LB:2.5):(lbm?5/LB:S.settings.inc||2.5));
+  const rnd=v=>lbm?Math.round(v*LB/2.5)*2.5/LB:Math.round(v/0.25)*0.25;
   // rang objectiu (de la rutina si n'hi ha)
   let lo=null,hi=null;const rs=(routineSets||[]).find(s=>s.rr||s.r);
   if(rs&&rs.rr){[lo,hi]=rs.rr.split('-').map(Number)}else if(rs&&rs.r){lo=hi=rs.r}
@@ -77,9 +78,10 @@ function coachFor(exId,routineSets){
   if(['wr','wbw'].includes(t)){
     const top=Math.max(...last.map(s=>s.w||0));const atTop=last.filter(s=>(s.w||0)===top);
     const reps=Math.min(...atTop.map(s=>s.r||0));const target=hi||Math.max(...atTop.map(s=>s.r||0));
-    const hard=atTop.some(s=>s.rpe>=9.5||s.type==='f');
-    if(stalled){const dw=Math.round(top*0.9/inc)*inc;return {txt:`Fa unes setmanes que no superes el teu 1RM. Prova una descàrrega: ${fW(dw)} × ${reps}`,w:dw,r:reps,kind:'deload'}}
-    if(reps>=target&&!hard){const nw=Math.round((top+inc)/0.25)*0.25;return {txt:`Has fet ${reps} reps a ${fW(top)}. Avui puja a <b>${fW(nw)} × ${lo||Math.max(1,reps-2)}</b>`,w:nw,r:lo||Math.max(1,reps-2),kind:'up'}}
+    const hard=atTop.some(s=>s.rpe>=9.5||s.type==='f');const easy=atTop.length&&atTop.every(s=>s.rpe&&s.rpe<=7);
+    if(stalled){const dw=rnd(Math.round(top*0.9/inc)*inc);return {txt:`Fa unes setmanes que no superes el teu 1RM. Prova una descàrrega: ${fW(dw)} × ${reps}`,w:dw,r:reps,kind:'deload'}}
+    if(easy&&reps<target){const nw=rnd(top+inc);return {txt:`${t('L\'últim dia et sobraven repeticions')} (${S.settings.rir?'RIR ≥ 3':'RPE ≤ 7'}). ${t('Avui puja a')} <b>${fW(nw)} × ${reps}</b>`,w:nw,r:reps,kind:'up'}}
+    if(reps>=target&&!hard){const nw=rnd(top+inc);return {txt:`Has fet ${reps} reps a ${fW(top)}. Avui puja a <b>${fW(nw)} × ${lo||Math.max(1,reps-2)}</b>`,w:nw,r:lo||Math.max(1,reps-2),kind:'up'}}
     return {txt:`Manté <b>${fW(top)}</b> i intenta <b>${Math.min(target,reps+1)} reps</b> a totes les sèries`,w:top,r:Math.min(target,reps+1),kind:'reps'};
   }
   if(['bw','abw'].includes(t)){const r=Math.max(...last.map(s=>s.r||0));return {txt:`L'últim dia vas fer ${r} reps. Avui intenta'n <b>${r+1}</b>`,r:r+1,kind:'reps'}}
@@ -155,12 +157,14 @@ function monthReportSheet(){
 }
 /* calculadora d'escalfament */
 function warmupCalc(kg){
-  const L=openSheet({title:'Calculadora d\'escalfament',body:`<div class="row"><div class="grow"><label class="small muted">Pes de treball (${U()})</label><input class="inp" id="wuk" inputmode="decimal" value="${kg?fmtN(toDisp(kg),2):''}" placeholder="100"></div><div style="width:110px"><label class="small muted">Barra (${U()})</label><input class="inp" id="wb" inputmode="decimal" value="${fmtN(toDisp(S.settings.bar),1)}"></div></div><div id="wout" style="margin-top:12px"></div>`});
-  const B=L.body;const calc=()=>{const W=fromDisp(num(B.querySelector('#wuk').value)||0),bar=fromDisp(num(B.querySelector('#wb').value)||0);if(!W){B.querySelector('#wout').innerHTML='';return}
-    const inc=S.settings.inc||2.5;const rd=v=>Math.max(bar,Math.round(v/inc)*inc);
+  const L=openSheet({title:'Calculadora d\'escalfament',body:`<div class="row"><div class="grow"><label class="small muted">Pes de treball (${U()})</label><input class="inp" id="wuk" inputmode="decimal" value="${kg?fmtN(toDisp(kg),2):''}" placeholder="100"></div><div style="width:110px"><label class="small muted">Barra (${U()})</label><input class="inp" id="wb" inputmode="decimal" value="${S.settings.unit==='lb'?45:fmtN(toDisp(S.settings.bar),1)}"></div></div><div id="wout" style="margin-top:12px"></div>`});
+  // tot es calcula en la unitat que es mostra (en lliures: salts de 5 lb i discos de 45, 35, 25…)
+  const lbm=S.settings.unit==='lb';const PL=lbm?[45,35,25,10,5,2.5]:S.settings.plates;
+  const B=L.body;const calc=()=>{const W=num(B.querySelector('#wuk').value)||0,bar=num(B.querySelector('#wb').value)||0;if(!W){B.querySelector('#wout').innerHTML='';return}
+    const inc=lbm?5:S.settings.inc||2.5;const rd=v=>Math.max(bar,Math.round(v/inc)*inc);const fWd=v=>fmtN(v,2)+' '+U();
     const plan=[[0,10,'Només la barra'],[.4,8],[.6,5],[.75,3],[.85,2],[.92,1]].filter(([p])=>!p||rd(W*p)>bar).filter((x,i,a)=>W>=bar*2||i<3);
-    const side=w=>{let s=(w-bar)/2;const u=[];S.settings.plates.forEach(p=>{while(s>=p-1e-6){u.push(p);s-=p}});return u.length?u.map(p=>fmtN(p,2)).join('+'):'–'};
-    B.querySelector('#wout').innerHTML=`<table class="tbl"><tr><th>Sèrie</th><th>Pes</th><th>Reps</th><th>Discos/costat</th></tr>${plan.map(([p,r,l],i)=>{const w=p?rd(W*p):bar;return `<tr><td>${i+1}${l?` <span class="dim small">${l}</span>`:` <span class="dim small">${Math.round(p*100)}%</span>`}</td><td><b>${fW(w)}</b></td><td>${r}</td><td class="muted small">${side(w)}</td></tr>`}).join('')}<tr><td><b>Treball</b></td><td><b style="color:var(--ac)">${fW(W)}</b></td><td>–</td><td class="muted small">${side(W)}</td></tr></table>
+    const side=w=>{let s=(w-bar)/2;const u=[];PL.forEach(p=>{while(s>=p-1e-6){u.push(p);s-=p}});return u.length?u.map(p=>fmtN(p,2)).join('+'):'–'};
+    B.querySelector('#wout').innerHTML=`<table class="tbl"><tr><th>Sèrie</th><th>Pes</th><th>Reps</th><th>Discos/costat</th></tr>${plan.map(([p,r,l],i)=>{const w=p?rd(W*p):bar;return `<tr><td>${i+1}${l?` <span class="dim small">${l}</span>`:` <span class="dim small">${Math.round(p*100)}%</span>`}</td><td><b>${fWd(w)}</b></td><td>${r}</td><td class="muted small">${side(w)}</td></tr>`}).join('')}<tr><td><b>Treball</b></td><td><b style="color:var(--ac)">${fWd(W)}</b></td><td>–</td><td class="muted small">${side(W)}</td></tr></table>
     <p class="tiny dim">Descansa 1-2 min entre sèries d'escalfament. Durant l'entrenament, al menú ⋯ de cada exercici tens "Afegeix sèries d'escalfament".</p>`};
   B.oninput=calc;calc();setTimeout(()=>B.querySelector('#wuk').focus(),300);
 }
@@ -187,9 +191,12 @@ function soreSheet(after){const chips=()=>{const s=soreSet();return Object.entri
   const L=openSheet({title:'Tens molèsties?',body:`<p class="small muted" style="margin:0 0 10px">${t('Marca on et fa mal i t\'avisaré quan un exercici ho treballi. El generador també ho evitarà.')}</p>
     <div class="chips" id="sorech" style="flex-wrap:wrap">${chips()}</div><button class="btn pri block" style="margin-top:14px" data-close>${t('Fet')}</button>`,
     onClose:()=>{render(true);if(after)after()}});
-  L.body.querySelector('#sorech').onclick=async e=>{const b=e.target.closest('[data-k]');if(!b)return;const s=soreSet();const k=b.dataset.k;s.has(k)?s.delete(k):s.add(k);S.settings.sore=[...s];await saveSettings();
+  L.body.querySelector('#sorech').onclick=async e=>{const b=e.target.closest('[data-k]');if(!b)return;const s=soreSet();const k=b.dataset.k;s.has(k)?s.delete(k):s.add(k);S.settings.sore=[...s];S.settings.soreAt=Date.now();await saveSettings();
     b.classList.toggle('on',s.has(k));b.setAttribute('aria-pressed',s.has(k))}}
 function soreHomeCard(){const s=[...soreSet()];
+  // les molèsties no són per sempre: als 7 dies Ferro pregunta si encara hi són
+  if(s.length&&Date.now()-(+S.settings.soreAt||0)>7*DAY)return `<div class="card"><div class="row" style="gap:12px;align-items:center"><div style="font-size:26px">🩹</div><div class="grow"><b>${t('Encara et fa mal?')}</b><div class="small muted">${s.map(m=>esc(t(MUSCLES[m]||m))).join(', ')}</div></div></div>
+    <div class="row" style="gap:8px;margin-top:10px"><button class="btn sm grow" data-a="soreKeep">${t('Sí, encara')}</button><button class="btn sm pri grow" data-a="soreClear">${t('Ja estic bé')} 🎉</button><button class="btn sm" data-a="soreSheet">${t('Canvia')}</button></div></div>`;
   return `<button class="card row" data-a="soreSheet" style="gap:12px;width:100%;text-align:left;align-items:center"><div style="font-size:26px">🩹</div><div class="grow"><b>${s.length?t('Molèsties'):t('Tens molèsties?')}</b>
     <div class="small muted">${s.length?s.map(m=>esc(t(MUSCLES[m]||m))).join(', '):t('Marca-les i Ferro t\'avisarà i les evitarà')}</div></div>${ic('right','dim')}</button>`}
 function painCard(){

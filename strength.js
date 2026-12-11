@@ -9,7 +9,7 @@ const STR_LIFTS=[
   {k:'ohp',en:['Overhead Press (Barbell)'],m:[.35,.55,.8,1.05,1.35],f:[.2,.35,.5,.75,1]},
   {k:'row',en:['Bent Over Row (Barbell)','Pendlay Row (Barbell)'],m:[.5,.75,1,1.5,1.75],f:[.25,.4,.65,.9,1.2]},
 ];
-const STR_LEVELS=['Principiant','Novell','Intermedi','Avançat','Elit'];
+const STR_LEVELS=['Inicial','Bàsic','Intermedi','Avançat','Elit'];
 const STR_PCT=[5,20,50,80,95];
 function strAgeF(age){age=+age||0;if(!age)return 1;if(age<18)return Math.max(.7,1-(18-age)*.04);if(age>40)return Math.max(.6,1-(age-40)*.01);return 1}
 function strLevel(lift,ratio){const s=S.settings.sex;const base=s==='m'?lift.m:s==='f'?lift.f:lift.m.map((v,i)=>(v+lift.f[i])/2);const th=base.map(v=>v*strAgeF(userAge()));
@@ -26,6 +26,6 @@ function strengthCard(){const rows=strengthRows();const bw=bodyKg();const hasW=S
     ${rows.length?rows.map(r=>`<div style="margin:4px 0 14px"><div class="row"><b class="grow">${esc(exOf(r.best.id).name)}</b><span class="chip on" style="pointer-events:none">${STR_LEVELS[r.lv]&&!r.below?t(STR_LEVELS[r.lv]):t('Principiant')}</span></div>
       <div class="small muted" style="margin:2px 0 6px">${t('1RM estimat')} ${fW(r.best.v)} · ${fmtN(r.ratio,2)}× ${t('el teu pes')}</div>
       <div class="strbar"><i style="width:${r.pct}%"></i></div>
-      <div class="tiny muted" style="margin-top:4px">${t('Més fort que el')} ${r.pct} % ${t('de la gent que entrena')}</div></div>`).join('')
+      <div class="tiny muted" style="margin-top:4px">${t('Més força que aprox. el')} ${r.pct} % ${t('de la gent que entrena')}</div></div>`).join('')
     :`<p class="small muted" style="margin:0">${t('Fes esquat, press de banca, pes mort, press militar o rem amb barra i aquí veuràs el teu nivell comparat amb la gent que entrena.')}</p>`}
     <p class="tiny dim" style="margin:6px 0 0">${t('Estimació amb el teu pes')} (${fW(bw)}${hasW?'':' · '+t('posa el teu pes a Mesures')})${S.settings.sex?'':' · '+t('sense sexe indicat, es fa la mitjana')}${S.settings.age?'':' · '+t('sense edat')}. ${t('Basat en estàndards públics de força per pes corporal (Strength Level, ExRx). És una orientació, no una mesura exacta.')}</p></div>`}

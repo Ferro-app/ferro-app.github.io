@@ -13,11 +13,15 @@ service cloud.firestore {
       (v.size() < 400 && v.matches('https://[a-z0-9-]+[.]googleusercontent[.]com/.*')) ||
       (v.size() < 24000 && v.matches('data:image/jpeg;base64,[A-Za-z0-9+/=]+')))); }
     function num(v, max) { return v is int && v >= 0 && v <= max; }
-    function statsOk(s) { return s is map && s.keys().hasOnly(['w','streak','since','lvl','xp'])
+    function statsOk(s) { return s is map && s.keys().hasOnly(['w','streak','since','lvl','xp','wk','goal','wks'])
+      && num(s.get('wk', 0), 50) && num(s.get('goal', 3), 14) && num(s.get('wks', 0), 4000000000000)
       && num(s.get('w', 0), 100000) && num(s.get('streak', 0), 5200) && num(s.get('since', 0), 4000000000000)
       && num(s.get('lvl', 1), 500) && num(s.get('xp', 0), 100000000); }
     function aliasOk(a) { return a is string && a.matches('[a-z0-9_.]{3,20}'); }
-    function aliasMine(a) { return a == '' || (aliasOk(a) && get(/databases/$(db)/documents/aliases/$(a)).data.uid == me()); }
+    function aliasMine(a) { return a == '' || (aliasOk(a) && getAfter(/databases/$(db)/documents/aliases/$(a)).data.uid == me()); }
+    function reserved(a) { return a in ['admin','administrador','ferro','ferroapp','ferro_app','ferro.app','suport','support','soporte','ajuda','help','oficial','official','moderador','moderator','staff','team','equip','root','system','sistema']; }
+    function codeMine(c) { return c is string && c.size() == 6 && get(/databases/$(db)/documents/codes/$(c)).data.uid == me(); }
+    function blockedBy(owner) { return exists(/databases/$(db)/documents/users/$(owner)/blocked/$(me())); }
     function recent(v) { return v is int && v <= request.time.toMillis() + 600000; }
 
     match /users/{uid} {
@@ -49,19 +53,25 @@ service cloud.firestore {
         allow delete: if signed() && me() == uid;
         match /likes/{lid} {
           allow read: if signed() && (me() == uid || isFriend(uid));
-          allow create, update: if signed() && me() == lid && (me() == uid || isFriend(uid))
+          allow create, update: if signed() && me() == lid && (me() == uid || isFriend(uid)) && !blockedBy(uid)
             && request.resource.data.keys().hasOnly(['at','name']) && str(request.resource.data.name, 40);
           allow delete: if signed() && (me() == lid || me() == uid);
         }
         match /comments/{cid} {
           allow read: if signed() && (me() == uid || isFriend(uid));
-          allow create: if signed() && (me() == uid || isFriend(uid))
+          allow create: if signed() && (me() == uid || isFriend(uid)) && !blockedBy(uid)
             && request.resource.data.keys().hasOnly(['by','name','photo','text','at'])
             && request.resource.data.by == me() && str(request.resource.data.text, 300) && request.resource.data.text.size() > 0
             && str(request.resource.data.name, 40) && photoOk(request.resource.data.photo) && recent(request.resource.data.at);
           allow delete: if signed() && (resource.data.by == me() || me() == uid);
           allow update: if false;
         }
+      }
+      // Bloquejats: només els veu i els toca el propietari
+      match /blocked/{bid} {
+        allow read, delete: if signed() && me() == uid;
+        allow create, update: if signed() && me() == uid && bid != uid
+          && request.resource.data.keys().hasOnly(['at','name']) && str(request.resource.data.get('name', ''), 40);
       }
       match /private/{doc=**} {
         allow read, write: if signed() && me() == uid;
@@ -81,7 +91,7 @@ service cloud.firestore {
       allow create, update: if signed() && me() == uid
         && request.resource.data.keys().hasOnly(['name','p','photo','code','alias','lvl'])
         && str(request.resource.data.name, 40) && request.resource.data.p is list && request.resource.data.p.size() <= 40
-        && photoOk(request.resource.data.photo) && str(request.resource.data.code, 6)
+        && photoOk(request.resource.data.photo) && codeMine(request.resource.data.code)
         && aliasMine(request.resource.data.get('alias', '')) && num(request.resource.data.lvl, 500);
       allow delete: if signed() && me() == uid;
     }
@@ -89,15 +99,25 @@ service cloud.firestore {
     match /aliases/{alias} {
       allow get: if signed();
       allow list: if false;
-      allow create: if signed() && aliasOk(alias) && request.resource.data.keys().hasOnly(['uid','code'])
-        && request.resource.data.uid == me() && str(request.resource.data.code, 6);
+      // un sol àlies per persona: es crea en el mateix lot que el perfil que l'apunta; els reservats no es poden agafar
+      allow create: if signed() && aliasOk(alias) && !reserved(alias) && request.resource.data.keys().hasOnly(['uid','code'])
+        && request.resource.data.uid == me() && codeMine(request.resource.data.code)
+        && getAfter(/databases/$(db)/documents/users/$(me())).data.get('alias', '') == alias;
       allow delete: if signed() && resource.data.uid == me();
       allow update: if false;
+    }
+    // Denúncies: només es poden crear; les llegeix el responsable des de la consola de Firebase
+    match /reports/{rid} {
+      allow read, update, delete: if false;
+      allow create: if signed() && request.resource.data.keys().hasOnly(['by','about','why','note','ctx','at'])
+        && request.resource.data.by == me() && request.resource.data.about is string && request.resource.data.about != me()
+        && request.resource.data.why in ['spam','abus','fals','inap','menor','altre']
+        && str(request.resource.data.note, 300) && str(request.resource.data.ctx, 200) && recent(request.resource.data.at);
     }
     match /requests/{rid} {
       allow read: if signed() && (resource.data.from == me() || resource.data.to == me());
       allow create: if signed() && request.resource.data.from == me() && rid == me() + '_' + request.resource.data.to
-        && request.resource.data.to != me()
+        && request.resource.data.to != me() && !exists(/databases/$(db)/documents/users/$(request.resource.data.to)/blocked/$(me()))
         && request.resource.data.keys().hasOnly(['from','to','fromName','fromPhoto','at'])
         && str(request.resource.data.fromName, 40) && photoOk(request.resource.data.fromPhoto);
       allow delete: if signed() && (resource.data.from == me() || resource.data.to == me());

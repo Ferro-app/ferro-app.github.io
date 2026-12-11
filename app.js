@@ -51,7 +51,7 @@ const ACT={
   replay:el=>replayWorkout(el.dataset.id),
   exList:()=>pushView({v:'exercises'}),
   soreSheet:()=>soreSheet(),
-  soreTog:async el=>{const s=soreSet();const k=el.dataset.k;if(!MUSCLES[k])return;s.has(k)?s.delete(k):s.add(k);S.settings.sore=[...s];await saveSettings();render(true)},
+  soreTog:async el=>{const s=soreSet();const k=el.dataset.k;if(!MUSCLES[k])return;s.has(k)?s.delete(k):s.add(k);S.settings.sore=[...s];S.settings.soreAt=Date.now();await saveSettings();render(true)},
   exportJSON:()=>exportJSON(),
   importJSON:()=>importJSON(),
   exportCSV:()=>exportCSV(),
@@ -154,3 +154,12 @@ function a11yFix(root){root.querySelectorAll('button:not([aria-label])').forEach
   if(t&&(!b.textContent.trim()||b.classList.contains('ibtn')))b.setAttribute('aria-label',t)});
   root.querySelectorAll('img:not([alt])').forEach(i=>i.setAttribute('alt',''))}
 new MutationObserver(()=>{clearTimeout(a11yFix._t);a11yFix._t=setTimeout(()=>a11yFix(document.body),60)}).observe(document.documentElement,{childList:true,subtree:true});
+/* sense gestors en línia (CSP sense 'unsafe-inline'): data-tog alterna una classe, data-rmerr treu la imatge si no carrega */
+document.addEventListener('click',e=>{const el=e.target.closest&&e.target.closest('[data-tog]');if(el)el.classList.toggle(el.dataset.tog)});
+document.addEventListener('error',e=>{const el=e.target;if(el&&el.tagName==='IMG'&&el.hasAttribute('data-rmerr'))el.remove()},true);
+ACT.freezeInfo=()=>{const I=weekStreakInfo();openSheet({title:'❄️ '+t('Pausa de ratxa'),body:`<p class="muted" style="margin-top:0">${t('Cada 4 setmanes actives guanyes una setmana de pausa. Si una setmana no pots entrenar (vacances, feina, malaltia), la pausa s\'usa sola i la ratxa no es trenca.')}</p>
+  <div class="card center"><b style="font-size:20px">${I.ready?t('Tens una pausa disponible'):I.toNext+' '+t('setmanes actives més per guanyar-ne una')}</b>${I.frozen?`<div class="small muted" style="margin-top:4px">${t('Pauses usades en aquesta ratxa')}: ${I.frozen}</div>`:''}</div>
+  <p class="small muted">${t('Fallar una setmana no desfà l\'hàbit: el que compta és tornar-hi.')}</p>`})};
+ACT.soreKeep=async()=>{S.settings.soreAt=Date.now();await saveSettings();render(true)};
+ACT.soreClear=async()=>{S.settings.sore=[];S.settings.soreAt=Date.now();await saveSettings();toast(t('Que bé! 💪'));render(true)};
+ACT.editWorkout=el=>{const w=S.workouts.find(x=>x.id===el.dataset.id);if(w)openWorkoutEditor(w)};
