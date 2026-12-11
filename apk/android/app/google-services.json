@@ -1,0 +1,47 @@
+{
+  "project_info": {
+    "project_number": "970073776884",
+    "project_id": "ferro-app-1",
+    "storage_bucket": "ferro-app-1.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:970073776884:android:577f94209dfd7ef10134a1",
+        "android_client_info": {
+          "package_name": "cat.ferro.app"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "970073776884-b5p5tb6edv93v23lko14bqs0b2fo1a8b.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "cat.ferro.app",
+            "certificate_hash": "e3dc4fb0c21eafbb352fa29c0963882fdf48d1a6"
+          }
+        },
+        {
+          "client_id": "970073776884-660ec32kse871fi7j6vf63s2k1fppk1m.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCgI6-kzT0Oyfr0o_0nB8JJphzfVbrP4pU"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "970073776884-660ec32kse871fi7j6vf63s2k1fppk1m.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
