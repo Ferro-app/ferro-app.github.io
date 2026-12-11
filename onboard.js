@@ -10,12 +10,17 @@ function onboarding(){
   const B=L.body;
   const tour=[['🏠','Inici','El resum de la setmana, el calendari i el botó per començar un entrenament o una activitat amb GPS.'],
     ['📋','Rutines','Les teves rutines, en carpetes i sense límit. També n\'hi ha de fetes: escalfaments, estiraments, ioga…'],
-    ['🏋️','Exercicis','Més de 650 exercicis amb imatges, músculs en 3D, consells i precaucions. Cerca en català, castellà o anglès.'],
+    ['👥','Social','Els entrenaments dels amics, ànims, comentaris i nivells. Els exercicis (més de 650, amb músculs en 3D) són a la icona de la manuella de dalt.'],
     ['🕒','Historial','Tots els entrenaments, per sempre. Pots editar-los, repetir-los o compartir-los.'],
     ['📈','Progrés','Gràfiques, rècords, músculs treballats, mesures corporals i còpies de seguretat.']];
   const steps=[
     ()=>`<div class="seg" id="oblang" data-notr style="margin-bottom:6px">${Object.entries(LANGS).map(([k,v])=>`<button data-l="${k}" class="${LANG===k?'on':''}">${v}</button>`).join('')}</div><div class="obhero">💪</div><h2>Benvingut a Ferro</h2><p class="muted">Registra el gimnàs, l'esport i les activitats. Sense anuncis, sense límits i amb les dades al teu mòbil.</p>
       <div class="field" style="text-align:left;margin-top:18px"><label>Com et dius?</label><input class="inp" id="obname" value="${esc(D.name)}" placeholder="El teu nom" autocomplete="given-name"></div>`,
+    ()=>FB_CONFIG?(FB.user?`<div class="obhero">✅</div><h2>Ja has entrat</h2><p class="muted">Les teves dades se sincronitzaran amb tots els dispositius on entris amb aquest compte.</p>`
+      :`<div class="obhero">☁️</div><h2>Entra amb Google</h2><p class="muted">Tindràs les teves dades a tots els dispositius, i podràs afegir amics, veure els seus entrenaments i pujar de nivell. Si ja feies servir Ferro, ho recuperaràs tot.</p>
+      <div class="col" style="gap:10px;margin-top:16px"><button class="btn pri block big" data-ob="google">Entra amb Google</button>
+      <p class="small muted" style="margin:0">És opcional: pots fer servir Ferro sense compte i entrar més tard des de Social.</p></div>`)
+      :`<div class="obhero">📱</div><h2>Tot al teu mòbil</h2><p class="muted">Les dades es guarden en aquest dispositiu.</p>`,
     ()=>`<div class="obhero">⚖️</div><h2>Unitats i cos</h2><p class="muted">Serveix per als pesos, les calories i les zones de pulsacions.</p>
       <div class="field" style="text-align:left"><label>Unitats de pes</label><div class="seg" id="obu"><button data-u="kg" class="${D.unit==='kg'?'on':''}">Quilos (kg)</button><button data-u="lb" class="${D.unit==='lb'?'on':''}">Lliures (lb)</button></div></div>
       <div class="row" style="text-align:left"><div class="field grow"><label>Pes (<span id="obwu">${D.unit}</span>)</label><input class="inp" id="obw" inputmode="decimal" value="${esc(D.weight)}" placeholder="Opcional"></div>
@@ -43,10 +48,10 @@ function onboarding(){
         <button class="btn pri block big" data-ob="go">LET'S GO! 🔥</button></div>`];
   const save=async()=>{const q=x=>B.querySelector(x);
     if(step===0&&q('#obname'))D.name=q('#obname').value.trim();
-    if(step===1){D.weight=q('#obw').value;D.height=q('#obh').value;D.age=q('#oba').value}
+    if(step===2){D.weight=q('#obw').value;D.height=q('#obh').value;D.age=q('#oba').value}
     s.name=D.name;s.unit=D.unit;s.weekGoal=D.goal;s.rest=D.rest;
     const h=num(D.height);if(h)s.heightCm=h;if(D.age)setBirth(D.age)
-    const wv=num(D.weight);if(wv&&step===1&&!D._wsaved){D._wsaved=true;const m={id:'m_'+uid(),date:Date.now(),weight:fromDisp(wv)};S.measures.unshift(m);await DB.put('measures',m)}
+    const wv=num(D.weight);if(wv&&step===2&&!D._wsaved){D._wsaved=true;const m={id:'m_'+uid(),date:Date.now(),weight:fromDisp(wv)};S.measures.unshift(m);await DB.put('measures',m)}
     await saveSettings()};
   const draw=()=>{B.querySelector('#ob').innerHTML=`<div class="ob">${steps[step]()}</div>
       <div class="obdots">${steps.map((_,i)=>`<i class="${i===step?'on':''}"></i>`).join('')}</div>
@@ -66,6 +71,11 @@ function onboarding(){
     if(a==='next'){await save();step++;draw()}
     else if(a==='prev'){await save();step--;draw()}
     else if(a==='go')await finish();
+    else if(a==='google'){await save();await fbSignIn();
+      if(FB.user){// si ja tenia dades al núvol, ja està tot configurat
+        if(typeof syncStart==='function')await syncStart();
+        if(S.workouts.length||S.routines.length||S.settings!==s){done=true;await onboardDone();closeSheet(L);render(true);toast(t('Benvingut de nou! Ja tens totes les teves dades.'));return}
+        if(!D.name&&FB.user.displayName){D.name=FB.user.displayName.split(' ')[0];s.name=D.name}step++;draw()}}
     else if(a==='hevy'){await finish();importHevy()}
     else if(a==='backup'){await finish();importJSON()}
     else if(a==='tpl'){await finish();goTab('routines');routineTemplates()}

@@ -6,7 +6,7 @@ const SYNC_STORES=['ex','routines','folders','workouts','measures'];
 // opcions que són de cada dispositiu i no viatgen
 const SYNC_MEDIA=['ph','vn'];
 const syncMediaOn=()=>S.settings.syncMedia!==false;
-const SYNC_LOCAL_KEYS=['sync','syncMedia','notify','wake','lastBackup','lastCloud','cloudBk','lvlSeen'];
+const SYNC_LOCAL_KEYS=['sync','syncMedia','lang','notify','wake','lastBackup','lastCloud','cloudBk','lvlSeen'];
 const SYNC={applying:false,busy:false,t:null,pulledAt:0,
   q:new Set((()=>{try{return JSON.parse(localStorage.getItem('ferro-syncq')||'[]')}catch(e){return []}})())};
 const syncSaveQ=()=>{try{localStorage.setItem('ferro-syncq',JSON.stringify([...SYNC.q]))}catch(e){}};
@@ -72,7 +72,7 @@ async function syncPush(){
       if(done.length){await b.commit();done.forEach(k=>SYNC.q.delete(k));syncSaveQ()}}
   }finally{SYNC.busy=false}
 }
-async function syncPull(full){
+async function syncPull(full,keepLocalSettings){
   if(!syncOn()||S.active||fbQuotaWait())return {ch:0,seen:new Set()};const m=FB.m;
   const last=full?0:+localStorage.getItem('ferro-sync-at')||0;
   // marge de 10 minuts per si els rellotges dels dispositius no van igual
@@ -82,6 +82,7 @@ async function syncPull(full){
   try{for(const d of snap.docs){const r=d.data();if(!r||!syncOk(r.s,r.k))continue;
       max=Math.max(max,+r.u||0);seen.add(JSON.stringify([r.s,r.k]));
       if(SYNC.q.has(JSON.stringify([r.s,r.k])))continue; // el canvi local pendent guanya
+      if(r.s==='kv'&&keepLocalSettings)continue;
       if(SYNC_MEDIA.includes(r.s)){try{if(await syncApplyMedia(r))ch++}catch(e){console.warn(e)}continue}
       if(r.del){if(await DB.get(r.s,r.k)){await DB.del(r.s,r.k);ch++}continue}
       let o;try{o=JSON.parse(r.j!=null?r.j:await unzip(syncUnB64(r.z)))}catch(e){continue}
@@ -95,12 +96,16 @@ async function syncPull(full){
   return {ch,seen};
 }
 // primera vegada en aquest dispositiu: baixa-ho tot i puja el que només hi ha aquí
-async function syncStart(){
+function syncStart(){if(!SYNC.startP)SYNC.startP=_syncStart().finally(()=>{SYNC.startP=null});return SYNC.startP}
+async function _syncStart(){
   if(!syncOn()||fbQuotaWait())return;const uid=FB.user.uid;
   try{
     if(localStorage.getItem('ferro-sync-init')!==uid){
       toast(t('Sincronitzant les teves dades…'));
-      const {ch,seen}=await syncPull(true)||{ch:0,seen:new Set()};
+      // un dispositiu que ja té dades conserva la seva configuració; un de nou agafa la del núvol
+      const hasData=S.workouts.length>0||S.routines.length>0;
+      const {ch,seen}=await syncPull(true,hasData)||{ch:0,seen:new Set()};
+      if(hasData)seen.delete(JSON.stringify(['kv','settings']));
       for(const s of SYNC_STORES)for(const o of await DB.all(s))if(!seen.has(JSON.stringify([s,o.id])))syncMark(s,o.id);
       if(!seen.has(JSON.stringify(['kv','settings'])))syncMark('kv','settings');
       if(syncMediaOn()){try{for(const o of await PH.all())if(!seen.has(JSON.stringify(['ph',o.id])))syncMark('ph',o.id);
@@ -128,3 +133,7 @@ async function toggleSyncMedia(){
 async function syncDeleteCloud(){const m=FB.m;let n=0;
   for(;;){const s=await m.getDocs(m.query(syncCol(),m.limit(300)));if(!s.docs.length)break;const b=m.writeBatch(FB.db);s.docs.forEach(d=>b.delete(d.ref));await b.commit();n+=s.docs.length}
   return n}
+
+Object.assign(ACT,{noLoginNag:async()=>{S.settings.noLoginNag=true;await saveSettings();render(true)},
+  syncNow:async()=>{if(!syncOn()){toast(t('Primer entra amb Google'));return}toast(t('Comprovant…'));try{await syncPush();const r=await syncPull(false);
+    toast(r&&r.ch?t('Dades sincronitzades ✓'):t('Encara no hi ha dades d\'altres dispositius'))}catch(e){fbQuotaHit(e)||toast('No s\'ha pogut sincronitzar')}}});

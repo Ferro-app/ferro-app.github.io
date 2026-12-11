@@ -96,7 +96,7 @@ textarea.inp{height:auto;min-height:70px;padding:10px 13px;resize:vertical}
 .list .li:last-child{border-bottom:0}
 
 /* exercise avatar */
-.av{width:42px;height:42px;border-radius:12px;display:grid;place-items:center;font-weight:800;font-size:13px;flex:none;color:#fff;letter-spacing:-.02em}
+.av{width:42px;height:42px;border-radius:12px;display:grid;place-items:center;font-weight:800;font-size:13px;flex:none;color:#fff;letter-spacing:-.02em;background-image:linear-gradient(rgba(0,0,0,.38),rgba(0,0,0,.38))!important}
 
 /* sheet / modal */
 #ov{position:fixed;inset:0;z-index:60;pointer-events:none}
@@ -370,3 +370,4 @@ html:not(.light) .leaflet-tile-pane{filter:brightness(.75) contrast(1.1) saturat
 .lvlb{display:inline-flex;align-items:center;justify-content:center;min-width:26px;height:26px;padding:0 6px;border-radius:13px;background:var(--ac);color:#111;font-weight:800;font-size:13px;border:2px solid var(--bg);vertical-align:middle;box-sizing:border-box}
 .lvlb.sm{min-width:18px;height:18px;font-size:10px;padding:0 4px;border-width:1px;margin-left:4px}
 .xpbar{height:8px;border-radius:4px;background:var(--bg3,#333);overflow:hidden;margin:8px 0 4px}.xpbar i{display:block;height:100%;background:var(--ac);border-radius:4px}
+.sheet:focus{outline:none}

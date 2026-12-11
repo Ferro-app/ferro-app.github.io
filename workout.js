@@ -142,7 +142,7 @@ function exQuick(id){
 /* ====== selector d'exercicis ====== */
 function pickExercises(multi=true){
   return new Promise(res=>{let done=false;const sel=[];let q='',m='',o='';
-    const L=openSheet({full:true,head:`<div class="sh-head"><button class="ibtn" data-close>${ic('x')}</button><h2>${multi?'Afegeix exercicis':'Tria un exercici'}</h2><button class="ibtn" data-new style="color:var(--ac)">${ic('plus')}</button></div>
+    const L=openSheet({full:true,head:`<div class="sh-head"><button class="ibtn" data-close>${ic('x')}</button><h2>${multi?'Afegeix exercicis':'Tria un exercici'}</h2><button class="ibtn" data-new style="color:var(--ac)" aria-label="${t('Nou exercici')}">${ic('plus')}</button></div>
       <div style="padding:0 16px"><div class="search">${ic('search')}<input class="inp" id="pq" placeholder="Cerca…" autocomplete="off"></div>
       <div class="chips" style="margin-top:8px" id="po">${EX_ORIG.slice(0,4).map(([k,l])=>`<button class="chip ${k===''?'on':''}" data-o="${k}">${l}</button>`).join('')}</div>
       <div class="chips" style="margin-top:4px" id="pm">${['',...Object.keys(MUSCLES)].map(k=>`<button class="chip ${k===''?'on':''}" data-m="${k}">${k?MUSCLES[k]:'Tots'}</button>`).join('')}</div></div>`,

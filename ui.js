@@ -15,8 +15,9 @@ function pushLayer(L){layers.push(L);ensureTrap()}
 
 function openSheet({title='',body='',full=false,cls='',onClose=null,head=null,guard=null}){
   const el=document.createElement('div');el.className='layer';
-  el.innerHTML=`<div class="scrim"></div><div class="sheet ${full?'full':''} ${cls}"><div class="sh-grab"></div>
-    ${head??(title?`<div class="sh-head"><h2>${title}</h2><button class="ibtn" data-close>${ic('x')}</button></div>`:'')}
+  const lid='sh'+Math.random().toString(36).slice(2,8);
+  el.innerHTML=`<div class="scrim"></div><div class="sheet ${full?'full':''} ${cls}" role="dialog" aria-modal="true" tabindex="-1" ${title?`aria-labelledby="${lid}"`:''}><div class="sh-grab"></div>
+    ${head??(title?`<div class="sh-head"><h2 id="${lid}">${title}</h2><button class="ibtn" data-close aria-label="${t('Tanca')}">${ic('x')}</button></div>`:'')}
     <div class="sh-body">${body}</div></div>`;
   $('#ov').appendChild(el);
   const L={kind:'sheet',el,onClose,guard};pushLayer(L);
@@ -24,12 +25,16 @@ function openSheet({title='',body='',full=false,cls='',onClose=null,head=null,gu
   el.querySelector('.scrim').onclick=()=>{if(!guard||guard())closeSheet(L)};
   el.addEventListener('click',e=>{if(e.target.closest('[data-close]'))closeSheet(L)});
   L.body=el.querySelector('.sh-body');L.sheet=el.querySelector('.sheet');
+  if(!title){const h=el.querySelector('.sh-head h2');if(h){h.id=lid;L.sheet.setAttribute('aria-labelledby',lid)}else L.sheet.setAttribute('aria-label','Ferro')}
+  // accessibilitat: el focus va al full i en tancar torna on era
+  L.prevFocus=document.activeElement;setTimeout(()=>{if(L.sheet.isConnected&&!L.sheet.contains(document.activeElement))L.sheet.focus({preventScroll:true})},60);
   return L;
 }
 function closeSheet(L){
   if(!L)L=[...layers].reverse().find(x=>x.kind==='sheet');if(!L)return;
   const i=layers.indexOf(L);if(i<0)return;layers.splice(i,1);
   L.el.classList.remove('open');setTimeout(()=>L.el.remove(),280);
+  try{if(L.prevFocus&&L.prevFocus.isConnected&&L.prevFocus.focus)L.prevFocus.focus({preventScroll:true})}catch(e){}
   L.onClose&&L.onClose();
 }
 const topSheet=()=>[...layers].reverse().find(x=>x.kind==='sheet');
@@ -105,7 +110,7 @@ function chartTouch(e){
 
 /* ===== navegació ===== */
 const TABS=[['home','Inici','home'],['routines','Rutines','list'],['social','Social','users'],['history','Historial','clock'],['profile','Progrés','chart']];
-function renderTabs(){$('#tabs').innerHTML=TABS.map(([k,l,i])=>`<button data-tab="${k}" class="${S.ui.tab===k?'on':''}">${ic(i)}<span>${l}</span></button>`).join('')}
+function renderTabs(){$('#tabs').innerHTML=TABS.map(([k,l,i])=>`<button data-tab="${k}" class="${S.ui.tab===k?'on':''}"${S.ui.tab===k?' aria-current="page"':''}>${ic(i)}<span>${l}</span></button>`).join('')}
 function goTab(t){
   // treu les vistes apilades
   while(layers.length&&layers[layers.length-1].kind==='view')layers.pop();
@@ -486,12 +491,22 @@ function notifHelp(){if(IS_IOS&&!isStandalone()){openSheet({title:'Avisos a l\'i
   toast(IS_IOS?'Cal iOS 16.4 o més nou per rebre avisos':'Aquest navegador no permet notificacions')}
 function onboardHTML(){
   const fresh=!S.workouts.length&&!S.routines.length;const inst=!isStandalone();
-  if(!fresh&&!(inst&&_installEvt))return '';
+  const noAcct=typeof FB_CONFIG!=='undefined'&&FB_CONFIG&&!localStorage.getItem('ferro-fb');
+  // recordatori amable per a qui fa servir Ferro sense compte
+  const nag=noAcct&&!fresh&&S.workouts.length>=3&&!S.settings.noLoginNag?`<div class="card row" style="gap:12px"><div style="font-size:30px">☁️</div><div class="grow"><b>No perdis els teus entrenaments</b><div class="small muted">Entra amb Google per tenir-los a tots els dispositius i entrenar amb amics.</div>
+    <div class="row" style="gap:8px;margin-top:8px"><button class="btn pri sm" data-a="fbSignIn">Entra amb Google</button><button class="btn ghost sm" data-a="noLoginNag">Ara no</button></div></div></div>`:'';
+  if(!fresh&&!(inst&&_installEvt))return nag;
   if(!fresh)return `<div class="card row" style="gap:12px"><div style="font-size:34px">📲</div><div class="grow"><b>Instal·la Ferro</b><div class="small muted">Té icona pròpia, s'obre més ràpid i protegeix les dades.</div></div><button class="btn pri sm" data-a="installApp">Instal·la</button></div>`;
   const step=(n,t,sub,btn)=>`<div class="li" style="gap:12px"><div class="av" style="background:var(--ac);color:#fff">${n}</div><div class="grow"><b>${t}</b><div class="small muted">${sub}</div></div>${btn}</div>`;
+  const signedIn=typeof FB!=='undefined'&&FB.user;
   return `<div class="card"><h3 style="margin-bottom:4px">Benvingut a Ferro 👋</h3><p class="small muted" style="margin:0 0 6px">Tres passos i a entrenar:</p><div class="list">
+    ${noAcct?step('☁️','Entra amb Google','Si ja fas servir Ferro en un altre dispositiu, hi tindràs totes les dades.','<button class="btn pri sm" data-a="fbSignIn">Entra</button>'):''}
+    ${signedIn?step('☁️','Tens dades en un altre dispositiu?','Obre-hi Ferro amb el mateix compte i espera l\'avís «Sincronitzant». Després torna aquí.','<button class="btn sm" data-a="syncNow">Comprova</button>'):''}
     ${step(1,'Porta el teu historial','Importa l\'exportació CSV de Hevy (o una còpia de Ferro).','<button class="btn sm" data-a="importHevy">Importa</button>')}
     ${step(2,'Prepara les rutines','Crea-les tu o afegeix-ne de fetes (escalfaments, estiraments…).','<button class="btn sm" data-a="routineTemplates">Rutines fetes</button>')}
     ${inst?step(3,'Instal·la l\'app',_installEvt?'Queda a la pantalla d\'inici i les dades queden protegides.':INSTALL_HELP(),_installEvt?'<button class="btn pri sm" data-a="installApp">Instal·la</button>':''):''}</div></div>`;
 }
 
+
+// tecla Esc: tanca el full de dalt (teclat i lectors de pantalla)
+document.addEventListener('keydown',e=>{if(e.key!=='Escape')return;const L=topSheet();if(L&&(!L.guard||L.guard())){e.preventDefault();closeSheet(L)}});

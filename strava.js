@@ -10,10 +10,10 @@ const stravaType=w=>w.gps?(STRAVA_TYPE[w.gps.sport]||'Workout'):'WeightTraining'
 const ST={get cfg(){try{return JSON.parse(localStorage.getItem('ferro-strava')||'{}')}catch(e){return{}}},set cfg(v){localStorage.setItem('ferro-strava',JSON.stringify(v))}};
 const stravaReady=()=>{const c=ST.cfg;return !!(c.id&&c.secret&&c.refresh)};
 function stravaDesc(w){
-  if(w.gps)return (w.notes?w.notes+'\n\n':'')+'Gravat amb Ferro';
+  if(w.gps)return (w.notes?w.notes+'\n\n':'')+t('Gravat amb Ferro')+' 💪 https://ferro-app.github.io/';
   const lines=w.exercises.map(x=>{const e=exOf(x.exId);const ss=x.sets.filter(s=>s.type!=='w');
     return `${e.name}: ${ss.map(s=>fmtSet(s,e.type)).join(', ')}`});
-  const st=wkStats(w);return `${lines.join('\n')}\n\nVolum: ${fVol(st.vol)} · ${st.sets} sèries${w.notes?'\n\n'+w.notes:''}\n\nFet amb Ferro`}
+  const st=wkStats(w);return `${lines.join('\n')}\n\nVolum: ${fVol(st.vol)} · ${st.sets} sèries${w.notes?'\n\n'+w.notes:''}\n\n${t('Fet amb Ferro')} 💪 https://ferro-app.github.io/`}
 function toTCX(w){
   const iso=t=>new Date(t).toISOString();const g=w.gps,h=w.hr&&w.hr.s||[];
   const sport=g&&['run','trail','walk','hike','treadmill'].includes(g.sport)?'Running':g&&['bike','mtb','spin'].includes(g.sport)?'Biking':'Other';
@@ -68,7 +68,7 @@ async function stravaUpload(w,quiet){
     else{const r=await fetch('https://www.strava.com/api/v3/activities',{method:'POST',headers:{Authorization:'Bearer '+tok,'Content-Type':'application/json'},
         body:JSON.stringify({name:w.name||'Entrenament',sport_type:stravaType(w),start_date_local:new Date(w.start-new Date(w.start).getTimezoneOffset()*60000).toISOString().slice(0,19),elapsed_time:Math.max(60,Math.round((w.end-w.start)/1000)),description:stravaDesc(w),distance:w.gps?w.gps.dist||0:0})});
       const j=await r.json();if(!r.ok)throw new Error(j.message||r.status);id=j.id}
-    if(id){w.strava={id:String(id),at:Date.now()};await DB.put('workouts',w);toast('✓ Penjat a Strava');render()}
+    if(id){w.strava={id:String(id),at:Date.now()};await DB.put('workouts',w);toast('✓ Penjat a Strava');render();if(!quiet)stravaAddImage(w)}
   }catch(e){toast('Strava: '+esc(e.message||String(e)));if(!quiet)console.warn(e)}}
 function stravaSettingsHTML(){const c=ST.cfg;
   return `<div class="card" style="margin-bottom:12px"><div class="row between"><h3>🟧 Strava</h3><span class="small ${stravaReady()?'':'muted'}">${stravaReady()?'Connectat'+(c.athlete?': '+esc(c.athlete):''):'No connectat'}</span></div>
@@ -122,3 +122,10 @@ async function stravaImport(){
     await DB.putMany('workouts',nw);S.workouts.push(...nw);S.workouts.sort((a,b)=>b.start-a.start);invalidate();render();
     toast(`✓ ${nw.length} ${nw.length===1?'activitat importada':'activitats importades'}${skip?' · '+skip+' ja hi eren':''}`);
   }catch(e){logErr('Strava import: '+e.message);toast('Strava: '+esc(e.message||String(e)))}}
+
+/* Strava no deixa que les apps hi pugin fotos: oferim la imatge per afegir-la a mà */
+function stravaAddImage(w){
+  const L=openSheet({title:'Penjat a Strava ✓',body:`<p class="small muted" style="margin:0 0 14px">Strava no permet que cap app hi pugi fotos. Desa una de les imatges de Ferro i afegeix-la a l'activitat des de l'app de Strava (Edita → Afegeix fotos).</p>
+    <div class="col"><button class="btn pri block" data-img>${ic('share')} Tria i desa una imatge</button><button class="btn block" data-open>Obre l'activitat a Strava</button><button class="btn block" data-close>Ara no</button></div>`});
+  L.body.querySelector('[data-img]').onclick=()=>{closeSheet(L);shareCards(w)};
+  L.body.querySelector('[data-open]').onclick=()=>{window.open('https://www.strava.com/activities/'+w.strava.id,'_blank','noopener')}}
