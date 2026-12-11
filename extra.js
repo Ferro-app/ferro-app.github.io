@@ -71,12 +71,14 @@ function coachFor(exId,routineSets){
   if(rs&&rs.rr){[lo,hi]=rs.rr.split('-').map(Number)}else if(rs&&rs.r){lo=hi=rs.r}
   // estancament
   const e1s=H.slice(0,5).map(h=>Math.max(0,...h.x.sets.filter(isWork).map(s=>s.r<=15?e1rm(s.w||0,s.r||0):0)));
-  const stalled=['wr','wbw'].includes(t)&&H.length>=5&&e1s[0]<=Math.max(...e1s.slice(1))+0.01&&e1s[0]>0;
+  // estancat de veritat: el millor de les 3 últimes sessions no supera el de les 3 anteriors, en almenys 3 setmanes
+  const e6=H.slice(0,6).map(h=>Math.max(0,...h.x.sets.filter(isWork).map(s=>s.r<=15?e1rm(s.w||0,s.r||0):0)));
+  const stalled=['wr','wbw'].includes(t)&&H.length>=6&&e6[0]>0&&Math.max(...e6.slice(0,3))<=Math.max(...e6.slice(3,6))+0.01&&(H[0].w.start-H[5].w.start)>=21*DAY;
   if(['wr','wbw'].includes(t)){
     const top=Math.max(...last.map(s=>s.w||0));const atTop=last.filter(s=>(s.w||0)===top);
     const reps=Math.min(...atTop.map(s=>s.r||0));const target=hi||Math.max(...atTop.map(s=>s.r||0));
     const hard=atTop.some(s=>s.rpe>=9.5||s.type==='f');
-    if(stalled&&H.length>=5)return {txt:`Fa 4 sessions que no superes el teu 1RM. Prova una descàrrega: ${fW(top*0.9)} × ${reps}`,w:top*0.9,r:reps,kind:'deload'};
+    if(stalled){const dw=Math.round(top*0.9/inc)*inc;return {txt:`Fa unes setmanes que no superes el teu 1RM. Prova una descàrrega: ${fW(dw)} × ${reps}`,w:dw,r:reps,kind:'deload'}}
     if(reps>=target&&!hard){const nw=Math.round((top+inc)/0.25)*0.25;return {txt:`Has fet ${reps} reps a ${fW(top)}. Avui puja a <b>${fW(nw)} × ${lo||Math.max(1,reps-2)}</b>`,w:nw,r:lo||Math.max(1,reps-2),kind:'up'}}
     return {txt:`Manté <b>${fW(top)}</b> i intenta <b>${Math.min(target,reps+1)} reps</b> a totes les sèries`,w:top,r:Math.min(target,reps+1),kind:'reps'};
   }
@@ -173,6 +175,10 @@ function bindPain(root,w){const r=root.querySelector('#plvl');if(!r)return;const
   r.oninput=()=>{v.textContent=r.value+'/10';v.style.color=painCol(+r.value)};}
 function readPain(root,w){const r=root.querySelector('#plvl');if(!r)return false;const lvl=+r.value,zone=root.querySelector('#pzone').value.trim();
   const old=JSON.stringify(w.pain||null);w.pain=lvl||zone?{lvl,zone}:null;if(zone){S.settings.painZone=zone;saveSettings()}return JSON.stringify(w.pain)!==old}
+/* dolor fort: resposta clara (parar, consultar) i opció de marcar la zona perquè Ferro l'eviti */
+function painAdvice(p){const L=openSheet({title:'Has marcat dolor fort',body:`<p class="small muted" style="margin:0 0 12px">${t('Si el dolor és agut, punxant o no millora en uns dies, deixa de fer el moviment que el provoca i consulta un professional de la salut. Ferro no substitueix un diagnòstic.')}</p>
+  <div class="col"><button class="btn pri block" data-sore>${t('Marca la zona com a molèstia')}</button><button class="btn block" data-close>${t('D\'acord')}</button></div>`});
+  L.body.querySelector('[data-sore]').onclick=()=>{closeSheet(L);soreSheet()}}
 function soreCard(){const s=soreSet();
   return `<div class="sec"><h2>Tens molèsties?</h2></div><div class="card"><p class="small muted" style="margin:0 0 10px">${t('Marca on et fa mal i t\'avisaré quan un exercici ho treballi. El generador també ho evitarà.')}</p>
   <div class="chips" style="flex-wrap:wrap">${Object.entries(MUSCLES).filter(([k])=>!['full','cardio','other'].includes(k)).map(([k,l])=>`<button class="chip ${s.has(k)?'on':''}" data-a="soreTog" data-k="${k}">${l}</button>`).join('')}</div></div>`}

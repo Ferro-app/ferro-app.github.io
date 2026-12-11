@@ -263,9 +263,11 @@ function checkSet(xi,si){
   const w=S.active,x=w.exercises[xi],s=x.sets[si],t=xType(x);
   if(s.done){s.done=false;s.pr=null;renderWorkoutBody();saveActive();return}
   // omple buits amb la sèrie anterior
-  const p=(x._prev||[])[si];
-  ['w','r','t','d'].forEach(f=>{if(s[f]==null&&p&&p[f]!=null&&colsFor(t,'live').some(c=>c[0]===f))s[f]=p[f]});
-  if(s.r==null&&s.rr&&usesR(t))s.r=parseInt(s.rr.split('-')[1]||s.rr);
+  // omple buits: primer amb l'últim entrenament; si no n'hi ha, amb la sèrie anterior d'avui (com fa Hevy)
+  const p=(x._prev||[])[si];const q=si>0?x.sets[si-1]:null;
+  ['w','r','t','d'].forEach(f=>{if(s[f]!=null||!colsFor(t,'live').some(c=>c[0]===f))return;if(p&&p[f]!=null)s[f]=p[f];else if(q&&q.done&&q[f]!=null&&!(f==='r'&&s.rr))s[f]=q[f]});
+  // amb un rang (8-12) i sense dades, comença per la part baixa del rang
+  if(s.r==null&&s.rr&&usesR(t))s.r=parseInt(s.rr);
   const need=colsFor(t,'live').filter(c=>c[0]!=='rpe'&&!(c[0]==='w'&&['wbw','abw'].includes(t))&&!(t==='dist'&&c[0]!==( s.d!=null?'d':'t')));
   if(need.some(c=>s[c[0]]==null)){toast('Introdueix '+need.filter(c=>s[c[0]]==null).map(c=>c[1].toLowerCase()).join(' i '));return}
   if(t==='wr'&&s.w==null)s.w=0;
@@ -407,7 +409,7 @@ async function finishWorkout(){
   if(!doneN){const v=await menuSheet('No has completat cap sèrie',[{label:'Marca-les totes com a fetes',icon:'check',v:'all'},{label:'Descarta l\'entrenament',icon:'trash',v:'disc',bad:true}]);
     if(v==='disc'){discardWorkout(true);return}if(v!=='all')return}
   else if(und.length){const v=await menuSheet(`Tens ${und.length} ${und.length===1?'sèrie':'sèries'} sense marcar`,[{label:'Descarta les sèries no fetes',icon:'trash',v:'drop'},{label:'Marca-les com a fetes',icon:'check',v:'all'}]);if(!v)return;if(v==='drop')und.forEach(s=>s._drop=true)}
-  w.exercises.forEach(x=>{x.sets.forEach((s,si)=>{if(!s.done&&!s._drop){const p=(x._prev||[])[si];['w','r','t','d'].forEach(f=>{if(s[f]==null&&p&&p[f]!=null)s[f]=p[f]});if(s.r==null&&s.rr)s.r=parseInt(s.rr.split('-')[1]||s.rr);s.done=true}})});
+  w.exercises.forEach(x=>{x.sets.forEach((s,si)=>{if(!s.done&&!s._drop){const p=(x._prev||[])[si];['w','r','t','d'].forEach(f=>{if(s[f]==null&&p&&p[f]!=null)s[f]=p[f]});if(s.r==null&&s.rr)s.r=parseInt(s.rr);s.done=true}})});
   const out={id:w.id,name:w.name||'Entrenament',start:w.start,end:Date.now(),routineId:w.routineId,notes:w.notes||'',
     exercises:w.exercises.map(x=>({exId:x.exId,notes:x.notes||'',...(x.voice&&x.voice.length?{voice:x.voice}:{}),rest:x.rest??null,ss:x.ss??null,timer:x.timer||null,tmode:x.tmode||null,sets:x.sets.filter(s=>s.done&&!s._drop).map(s=>{const o={type:s.type||'n'};['w','r','t','d','rpe'].forEach(f=>{if(s[f]!=null)o[f]=s[f]});return o})})).filter(x=>x.sets.length)};
   if(w.hr&&w.hr.length)out.hr=hrSummary(w.hr);
@@ -429,10 +431,16 @@ function summarySheet(w){
     <button class="btn block" id="sshare">${ic('share')} Comparteix (imatges per a xarxes)</button>
     <button class="btn block" data-a="strava" data-id="${w.id}">🟧 ${w.strava?'Veure a Strava':'Penja a Strava'}</button>
     <button class="btn pri block" data-close>Fet</button></div>`,
-    onClose:async()=>{const nm=L.body.querySelector('#sname').value.trim()||w.name;const no=L.body.querySelector('#snotes').value;const pc=readPain(L.body,w);if(pc||nm!==w.name||no!==w.notes){w.name=nm;w.notes=no;await DB.put('workouts',w);render()}}});
+    onClose:async()=>{const nm=L.body.querySelector('#sname').value.trim()||w.name;const no=L.body.querySelector('#snotes').value;const pc=readPain(L.body,w);if(pc||nm!==w.name||no!==w.notes){w.name=nm;w.notes=no;await DB.put('workouts',w);render()}if(pc&&w.pain&&w.pain.lvl>=6)setTimeout(()=>painAdvice(w.pain),350)}});
   bindPain(L.body,w);
   if(prs.length)setTimeout(confetti,350);
-  const u=L.body.querySelector('#supd');if(u)u.onclick=async()=>{r.exercises=w.exercises.map(x=>({exId:x.exId,notes:(r.exercises.find(y=>y.exId===x.exId)||{}).notes||x.notes||'',rest:x.rest,ss:x.ss,timer:x.timer||null,tmode:x.tmode||null,sets:x.sets.map(s=>({type:s.type,w:s.w??null,r:s.r??null,t:s.t??null,d:s.d??null}))}));await DB.put('routines',r);u.disabled=true;u.textContent='Rutina actualitzada ✓'};
+  const u=L.body.querySelector('#supd');if(u)u.onclick=async()=>{
+    // actualitza els valors però conserva els rangs de repeticions i els exercicis que avui t'has saltat
+    const upd=x=>{const old=r.exercises.find(y=>y.exId===x.exId)||{};return {exId:x.exId,notes:old.notes||x.notes||'',rest:x.rest,ss:x.ss,timer:x.timer||null,tmode:x.tmode||null,
+      sets:x.sets.map((s,i)=>{const os=(old.sets||[])[i]||{};return os.r2?{type:s.type,w:s.w??null,r:os.r,r2:os.r2,t:s.t??null,d:s.d??null}:{type:s.type,w:s.w??null,r:s.r??null,t:s.t??null,d:s.d??null}})}};
+    const done=new Set(w.exercises.map(x=>x.exId));
+    r.exercises=[...r.exercises.map(y=>done.has(y.exId)?upd(w.exercises.find(x=>x.exId===y.exId)):y),...w.exercises.filter(x=>!r.exercises.some(y=>y.exId===x.exId)).map(upd)];
+    await DB.put('routines',r);u.disabled=true;u.textContent='Rutina actualitzada ✓'};
   const sv=L.body.querySelector('#ssave');if(sv)sv.onclick=async()=>{const nr=routineFromWorkout(w);S.routines.push(nr);await DB.put('routines',nr);sv.disabled=true;sv.textContent='Rutina desada ✓'};
   L.body.querySelector('#sshare').onclick=()=>shareCards(w);
 }
@@ -498,9 +506,10 @@ function openWorkoutEditor(w0){
 
 /* calculadores */
 function plateCalc(kg){
-  const pl=S.settings.plates;const cols={25:'#e53935',20:'#1e88e5',15:'#fdd835',10:'#43a047',5:'#f5f5f5',2.5:'#424242',1.25:'#9e9e9e',45:'#1e88e5',35:'#fdd835'};
-  const L=openSheet({title:'Calculadora de discos',body:`<div class="row"><div class="grow"><label class="small muted">Pes total (${U()})</label><input class="inp" id="pk" inputmode="decimal" value="${kg?fmtN(toDisp(kg),2):''}"></div><div style="width:120px"><label class="small muted">Barra (${U()})</label><input class="inp" id="pb" inputmode="decimal" value="${fmtN(toDisp(S.settings.bar),1)}"></div></div><div id="pout"></div>`});
-  const B=L.body;const calc=()=>{const tot=fromDisp(num(B.querySelector('#pk').value)||0),bar=fromDisp(num(B.querySelector('#pb').value)||0);let side=(tot-bar)/2;
+  // en lliures, discos i barra en lliures (45, 35, 25…) i tot el càlcul en la unitat que es mostra
+  const lb=S.settings.unit==='lb';const pl=lb?[45,35,25,10,5,2.5]:S.settings.plates;const cols={25:'#e53935',20:'#1e88e5',15:'#fdd835',10:'#43a047',5:'#f5f5f5',2.5:'#424242',1.25:'#9e9e9e',45:'#1e88e5',35:'#fdd835'};
+  const L=openSheet({title:'Calculadora de discos',body:`<div class="row"><div class="grow"><label class="small muted">Pes total (${U()})</label><input class="inp" id="pk" inputmode="decimal" value="${kg?fmtN(toDisp(kg),2):''}"></div><div style="width:120px"><label class="small muted">Barra (${U()})</label><input class="inp" id="pb" inputmode="decimal" value="${lb?45:fmtN(S.settings.bar,1)}"></div></div><div id="pout"></div>`});
+  const B=L.body;const calc=()=>{const tot=num(B.querySelector('#pk').value)||0,bar=num(B.querySelector('#pb').value)||0;let side=(tot-bar)/2;
     if(side<0){B.querySelector('#pout').innerHTML='<p class="muted center">El pes és menor que la barra</p>';return}
     const used=[];pl.forEach(p=>{while(side>=p-1e-6){used.push(p);side-=p}});
     const h=p=>40+p*2.4;

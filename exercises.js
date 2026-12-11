@@ -438,7 +438,7 @@ Standing Calf Raise (Barbell)|Elevació de bessons dempeus (barra)|calves|bar|wr
 Standing Calf Raise (Smith)|Elevació de bessons dempeus (Smith)|calves|smith|wr|
 Standing Military Press (Barbell)|Press militar dempeus (barra)|shoulders|bar|wr|triceps
 Standing Y Raise (Cable)|Elevació en Y dempeus (politja)|shoulders|cable|wr|upper
-Sternum Pull up (Gironda)|Dominada al estèrnum (Gironda)|lats|mach|bw|upper,biceps,forearms
+Sternum Pull up (Gironda)|Dominada a l'estèrnum (Gironda)|lats|mach|bw|upper,biceps,forearms
 Suitcase Carry (Dumbbell)|Passeig de maleta (manuella)|full|db|wd|
 Sumo Squat|Esquat sumo|quads|bw|bw|glutes,adduct,hams
 Sumo Squat (Barbell)|Esquat sumo (barra)|quads|bar|wr|hams,glutes,adduct

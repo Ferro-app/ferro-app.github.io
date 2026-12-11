@@ -17,7 +17,8 @@ const okId=v=>typeof v==='string'&&/^[\w-]{1,128}$/.test(v);
 const okPhoto=u=>(typeof u==='string'&&((u.length<400&&/^https:\/\/[a-z0-9-]+\.googleusercontent\.com\//.test(u))||(u.length<24000&&/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(u))))?u:'';
 const nm=v=>String(v||'').slice(0,40);
 const uAvatar=(u,sm,st='')=>`<img src="${esc(okPhoto(u)||'icon2-192.png')}" class="avatar-u${sm?' sm':''}" alt="" referrerpolicy="no-referrer" ${st?`style="${st}"`:''}>`;
-const myStats=()=>{const I=myLvl();return {w:S.workouts.length,streak:weekStreak(),since:S.workouts.length?Math.min(...S.workouts.map(w=>w.start)):0,lvl:I.lvl,xp:I.xp}};
+const cleanStats=s=>{s=s&&typeof s==='object'?s:{};const n=(v,max)=>Math.max(0,Math.min(max,Math.floor(+v)||0));return {w:n(s.w,1e5),streak:n(s.streak,5200),since:n(s.since,4e12),lvl:n(s.lvl,500)||1,xp:n(s.xp,1e8)}};
+const myStats=()=>{const I=myLvl();return {w:S.workouts.length,streak:weekStreak(),since:S.workouts.length?Math.min(...S.workouts.map(w=>w.start)):0,lvl:I.lvl,xp:Math.round(I.xp)}};
 /* consentiment explícit abans de pujar res (RGPD: hi pot haver dades de salut) */
 const CONSENT_V=1;
 function consentSheet(){return new Promise(res=>{let done=false;
@@ -128,12 +129,11 @@ async function addFriendByCode(code){
 }
 async function acceptRequest(from){
   if(!okId(from))return;const m=FB.m,me=FB.user.uid;
-  await m.setDoc(D('users',me,'friends',from),{since:Date.now()});
-  await m.setDoc(D('users',from,'friends',me),{since:Date.now()});
-  await m.deleteDoc(D('requests',from+'_'+me));toast('Ara sou amics 🤝');await loadSocial(true);render(true);
+  const b=m.writeBatch(FB.db);b.set(D('users',me,'friends',from),{since:Date.now()});b.set(D('users',from,'friends',me),{since:Date.now()});
+  b.delete(D('requests',from+'_'+me));await b.commit();toast('Ara sou amics 🤝');await loadSocial(true);render(true);
 }
 async function declineRequest(from){if(!okId(from))return;await FB.m.deleteDoc(D('requests',from+'_'+FB.user.uid));await loadSocial(true);render(true)}
-async function removeFriend(fid){if(!okId(fid))return;const m=FB.m,me=FB.user.uid;await m.deleteDoc(D('users',me,'friends',fid));await m.deleteDoc(D('users',fid,'friends',me)).catch(()=>{});await loadSocial(true);render(true)}
+async function removeFriend(fid){if(!okId(fid))return;const m=FB.m,me=FB.user.uid;await m.deleteDoc(D('users',me,'friends',fid));await m.deleteDoc(D('users',fid,'friends',me)).catch(()=>{});for(const r of [me+'_'+fid,fid+'_'+me])await m.deleteDoc(D('requests',r)).catch(()=>{});await loadSocial(true);render(true)}
 const SOC={friends:[],requests:[],sent:[],feed:[],at:0,loading:false};
 /* Per gastar poques lectures del pla gratuït: els perfils i el mur es guarden al dispositiu,
    i només es demanen els entrenaments nous de cada amic. «Actualitza» ho torna a llegir tot. */
@@ -152,7 +152,7 @@ async function loadSocial(force){
     const fr=await m.getDocs(m.collection(FB.db,'users',me,'friends'));const ids=fr.docs.map(d=>d.id).filter(okId);
     SOC.friends=await Promise.all(ids.map(async id=>{const p=c.prof[id];
       if(p&&now-p.at<6*3600e3)return {uid:id,...p.d};
-      const u=await m.getDoc(D('users',id));const d=u.exists()?u.data():{name:'?'};c.prof[id]={d,at:now};return {uid:id,...d}}));
+      const u=await m.getDoc(D('users',id));const d=u.exists()?u.data():{name:'?'};d.stats=cleanStats(d.stats);c.prof[id]={d,at:now};return {uid:id,...d}}));
     Object.keys(c.prof).forEach(id=>{if(!ids.includes(id))delete c.prof[id]});
     const rq=await m.getDocs(m.query(m.collection(FB.db,'requests'),m.where('to','==',me)));SOC.requests=rq.docs.map(d=>d.data()).filter(r=>okId(r.from));
     const sn=await m.getDocs(m.query(m.collection(FB.db,'requests'),m.where('from','==',me)));SOC.sent=sn.docs.map(d=>d.data());
@@ -174,8 +174,8 @@ function friendsView(tab){
   const head=`<div class="vhead">${tab?'':backBtn()}<h1 class="grow">${tab?'Social':'Amics'}</h1>${FB.user?`<button class="ibtn" data-a="friendsMenu">${ic('dots')}</button>`:''}</div>`;
   if(!FB_CONFIG)return head+`<div class="card empty"><div class="big">🤝</div><b>Aviat!</b><p class="small">Els amics s'activaran quan connectem el projecte de Firebase.</p></div>`;
   if(!FB.user)return head+`<div class="card center" style="padding:24px 18px"><div style="font-size:48px">🤝</div><h2 style="margin:6px 0">Entrena amb els amics</h2>
-    <p class="muted small">Afegeix amics amb un codi i mireu-vos els entrenaments i els rècords. Només els teus amics veuen el que fas, i mai no es comparteixen les notes ni les molèsties.</p>
-    <p class="muted small">Si vols, també pots activar una còpia de seguretat al núvol. <a href="#" data-a="privacy" style="color:var(--ac)">Com es tracten les dades</a></p>
+    <p class="muted small">Afegeix amics amb un codi i mireu-vos els entrenaments i els rècords. Els amics no veuen mai les teves notes ni les molèsties.</p>
+    <p class="muted small">A més, les teves dades se sincronitzen entre tots els teus dispositius. <a href="#" data-a="privacy" style="color:var(--ac)">Com es tracten les dades</a></p>
     <button class="btn pri block" data-a="fbSignIn">Entra amb Google</button></div>`;
   const P=FB.profile||{};
   return head+`<div class="card row"><button class="ibtn" data-a="myProfile" style="padding:0;width:auto;height:auto" aria-label="Perfil">${uAvatar(P.photo)}</button><div class="grow"><b>${esc(P.name||'')}</b><div class="small muted">El teu codi d'amic</div><div class="fcode">${esc(P.code||'')}</div></div>
@@ -224,7 +224,7 @@ function commentsSheet(uid,wid){
 function profileSheet(uid){
   if(!FB.user||!okId(uid))return;const mine=uid===FB.user.uid;
   const P=mine?FB.profile:SOC.friends.find(f=>f.uid===uid);if(!P)return;
-  const st=mine?myStats():(P.stats||{});const ws=SOC.feed.filter(f=>f.uid===uid).slice(0,10);const I=lvlInfo(+st.xp||0);
+  const st=mine?myStats():cleanStats(P.stats);const ws=SOC.feed.filter(f=>f.uid===uid).slice(0,10);const I=lvlInfo(+st.xp||0);
   const box=(v,l)=>`<div class="card center" style="flex:1;margin:0;padding:10px 4px"><b style="font-size:20px">${v}</b><div class="small muted">${l}</div></div>`;
   const L=openSheet({title:mine?'El meu perfil':esc(nm(P.name)),full:true,body:`<div class="center" style="margin-bottom:12px"><div style="position:relative;display:inline-block">${uAvatar(P.photo,0,'width:96px;height:96px')}<span style="position:absolute;right:-4px;bottom:-2px">${lvlBadge(st.lvl||1)}</span></div>
     ${mine?`<div><button class="btn sm" data-pp style="margin-top:8px">${ic('edit')} ${t('Canvia la foto')}</button></div>`:''}
@@ -277,7 +277,8 @@ function privacySheet(){
   openSheet({title:'Privadesa',full:true,body:
     B('📱 Al teu mòbil','Si no entres amb Google, tot es guarda només al teu mòbil. Ferro no té anuncis, ni analítiques, ni cap servidor propi.')+
     B('🔄 Sincronització entre dispositius','Si entres amb Google, els entrenaments, rutines, exercicis, mesures i la configuració es guarden al teu compte perquè els tinguis a tots els dispositius. Només tu els pots llegir des de l\'app, però l\'administrador del projecte Firebase hi podria accedir tècnicament. També s\'hi guarda una còpia reduïda de les fotos de progrés i les notes de veu (es pot desactivar a part). Es pot desactivar al menú de Social.')+
-    B('🤝 Amics (opcional)','Si entres amb Google, es guarden el teu nom, la foto de Google, el codi d\'amic, la presentació i uns números (entrenaments i setmanes seguides). Si comparteixes els entrenaments, els amics en veuen un resum: nom, durada, volum, sèries, exercicis i la millor sèrie. Mai les notes, les molèsties, les mesures ni les fotos. Ningú que no sigui amic teu ho pot veure, i no hi ha cap cercador d\'usuaris.')+
+    B('🤝 Amics (opcional)','Els teus amics veuen el teu nom, la foto, el nivell, la presentació i uns números (entrenaments i setmanes seguides). Si comparteixes els entrenaments, en veuen un resum: nom, durada, volum, sèries, exercicis i la millor sèrie. Mai les notes, les molèsties, les mesures ni les fotos de progrés.')+
+    B('🔎 Et poden trobar?','Només amb el teu codi d\'amic o el teu @àlies, si en tries un. Pel nom, només si actives «Deixa que em trobin pel nom»: llavors qualsevol usuari veu el teu nom, foto i nivell per enviar-te una sol·licitud.')+
     B('💬 Comentaris i ànims','Els veuen el propietari de l\'entrenament i els seus amics. Pots esborrar els teus comentaris, i els que et deixin a tu.')+
     B('🔗 Enllaços de rutines','La rutina va dins del mateix enllaç; no passa per cap servidor. Les notes només hi van si ho tries.')+
     B('🗺️ Mapes i Strava','Per veure el mapa, OpenStreetMap rep quina zona mires. La clau d\'Strava només es guarda al teu mòbil i no entra a les còpies.')+

@@ -25,7 +25,7 @@ function onboarding(){
       <div class="field" style="text-align:left"><label>Unitats de pes</label><div class="seg" id="obu"><button data-u="kg" class="${D.unit==='kg'?'on':''}">Quilos (kg)</button><button data-u="lb" class="${D.unit==='lb'?'on':''}">Lliures (lb)</button></div></div>
       <div class="row" style="text-align:left"><div class="field grow"><label>Pes (<span id="obwu">${D.unit}</span>)</label><input class="inp" id="obw" inputmode="decimal" value="${esc(D.weight)}" placeholder="Opcional"></div>
       <div class="field grow"><label>Alçada (cm)</label><input class="inp" id="obh" inputmode="numeric" value="${esc(D.height)}" placeholder="Opcional"></div><div class="field grow"><label>Data de naixement</label><input class="inp" id="oba" type="date" min="1920-01-01" max="${todayISO()}" value="${esc(D.age)}"></div></div>
-      <div class="field" style="text-align:left"><label>Sexe (només per calcular calories)</label><div class="seg" id="obsx">${[['m','Home'],['f','Dona'],['','No ho dic']].map(([k,l])=>`<button data-x="${k}" class="${(s.sex||'')===k?'on':''}">${l}</button>`).join('')}</div></div>`,
+      <div class="field" style="text-align:left"><label>Sexe (per a les calories i el nivell de força)</label><div class="seg" id="obsx">${[['m','Home'],['f','Dona'],['','No ho dic']].map(([k,l])=>`<button data-x="${k}" class="${(s.sex||'')===k?'on':''}">${l}</button>`).join('')}</div></div>`,
     ()=>`<div class="obhero">🎯</div><h2>El teu objectiu</h2><p class="muted">Quants dies vols entrenar cada setmana?</p>
       <div class="obgoal" id="obg">${[1,2,3,4,5,6,7].map(n=>`<button class="${n===D.goal?'on':''}" data-g="${n}">${n}</button>`).join('')}</div>
       <p class="muted" style="margin-top:18px">Descans entre sèries per defecte</p>

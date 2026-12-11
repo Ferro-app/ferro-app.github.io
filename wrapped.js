@@ -51,7 +51,7 @@ async function wrCards(st){const cards=[];const Y=String(st.year);
     await shFooter(c,SH_W,SH_H);cards.push({n:t('Músculs'),cv})}
   // 5. hàbits
   {const [cv,c]=shCanvas();shHead(c,SH_W,t('Els meus hàbits'),Y);
-    const rows=[['📅',`${t('El meu dia preferit')}: ${WR_DAYS()[st.favDay]}`],[st.favSlot.e,`${t('Entreno sobretot')} ${t(st.favSlot.l)}`],['🔥',`${st.bestStreak} ${t('setmanes seguides sense fallar')}`]];
+    const rows=[['📅',`${t('El meu dia preferit')}: ${WR_DAYS()[st.favDay]}`],[st.favSlot.e,`${t('Entreno sobretot')} ${t(st.favSlot.l)}`],['🔥',`${st.bestStreak} ${t('setmanes actives seguides')}`]];
     if(st.longest)rows.push(['⏱️',`${t('Sessió més llarga')}: ${fDurLong(st.longest.d)}`]);
     if(st.heaviest)rows.push(['🏋️',`${t('Pes més alt')}: ${fW(st.heaviest.w)} · ${exOf(st.heaviest.id).name}`]);
     if(st.prs)rows.push(['🏆',`${st.prs} ${t('rècords personals')}`]);

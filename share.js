@@ -112,10 +112,10 @@ async function cardCompare(w){
 async function cardEnergy(w){const kcal=wkKcal(w);if(!kcal)return null;const [cv,c]=shCanvas();
   shHead(c,SH_W,'Energia cremada',w.name||'Entrenament');
   shBig(c,'🔥',`${fmtN(kcal,0)} kcal`,`≈ ${fmtN(kcal*1.163,0)} ${t('Wh d\'energia')}`,390);
-  const k=SH_KCAL[Math.floor((w.start/864e5))%SH_KCAL.length];const a=shEquiv(kcal,[k]);const b=shEquiv(kcal,SH_KCAL.filter(x=>x!==k));
-  const wh=kcal*1.163;const p=shEquiv(wh,[SH_WH[0]]),l=shEquiv(wh,[SH_WH[1]]);
-  shRows(c,[[a.emo,`${t('Com menjar-te')} ${a.txt}`],[b.emo,`${t('o')} ${b.txt}`],[p.emo,`${t('Prou per a')} ${p.txt}`],[l.emo,`${t('o')} ${l.txt}`]],700);
-  shTxt(c,(wkCalories(w)||{}).how==='hr'?'Calculat amb les pulsacions, el pes i l\'edat':`Estimació a partir del temps, l'esport i el teu pes (${fmtN(toDisp(bodyKg()),0)} ${U()})`,SH_W/2,SH_H-150,{size:24,w:500,col:'rgba(255,255,255,.4)',align:'center'});
+  // comparacions amb energia, no amb menjar (no presentar l'exercici com una cosa per "guanyar-se" el menjar)
+  const wh=kcal*1.163;const [p,l,bk,cf]=SH_WH.map(x=>shEquiv(wh,[x]));
+  shRows(c,[[p.emo,`${t('Prou per a')} ${p.txt}`],[l.emo,`${t('o')} ${l.txt}`],[bk.emo,`${t('o')} ${bk.txt}`],[cf.emo,`${t('o')} ${cf.txt}`]],700);
+  shTxt(c,(wkCalories(w)||{}).how==='hr'?'Calculat amb les pulsacions, el pes i l\'edat':'Estimació a partir del temps, l\'esport i el teu pes',SH_W/2,SH_H-150,{size:24,w:500,col:'rgba(255,255,255,.4)',align:'center'});
   await shFooter(c,SH_W,SH_H);return cv}
 async function cardWeek(w){const ws0=weekStart(w.start),ws=S.workouts.filter(x=>x.start>=ws0&&x.start<ws0+7*DAY);if(!ws.some(x=>x.id===w.id))ws.push(w);
   const [cv,c]=shCanvas();const goal=S.settings.weekGoal||3;let vol=0,dur=0,km=0;ws.forEach(x=>{vol+=wkStats(x).vol;dur+=x.gps?(x.gps.moving||0):(x.end-x.start)/1000;km+=x.gps&&x.gps.dist||0});

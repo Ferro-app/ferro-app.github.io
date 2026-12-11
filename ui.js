@@ -145,7 +145,7 @@ VIEWS.home=()=>{
   const sug=suggestRoutine();
   const streak=weekStreak();
   const rec=recentPRs(30).slice(0,5);
-  return `<div class="vhead"><div class="grow"><div class="muted small">${fDate(now)}</div><h1>${hi}${S.settings.name?', '+esc(S.settings.name):''}</h1></div>
+  return `<div class="vhead"><div class="grow"><div class="muted small">${fDate(now)}</div><h1>${hi}${S.settings.name?', '+esc(String(S.settings.name).trim().split(/\s+/)[0]):''}</h1></div>
     <button class="ibtn" data-a="exList" aria-label="Exercicis">${ic('dumb')}</button><button class="ibtn" data-a="settings">${ic('gear')}</button></div>
   ${progState()?programBanner():''}
   ${typeof remindBanner==='function'?remindBanner():''}
@@ -155,7 +155,7 @@ VIEWS.home=()=>{
   ${onboardHTML()}
   <div class="card"><div class="row">
     <div class="ring"><svg width="78" height="78"><circle cx="39" cy="39" r="33" stroke="var(--card2)" stroke-width="8" fill="none"/><circle cx="39" cy="39" r="33" stroke="var(--ac)" stroke-width="8" fill="none" stroke-linecap="round" stroke-dasharray="${C}" stroke-dashoffset="${C*(1-pct)}"/></svg><b>${thisW.length}/${goal}</b></div>
-    <div class="grow"><h3>Aquesta setmana</h3><div class="muted small">${thisW.length>=goal?'Objectiu complert! 💪':`Et falten ${goal-thisW.length} entrenaments`}</div>
+    <div class="grow"><h3>Aquesta setmana</h3><div class="muted small">${thisW.length>=goal?'Objectiu complert! 💪':(goal-thisW.length===1?t('Et falta 1 entrenament'):`Et falten ${goal-thisW.length} entrenaments`)}</div>
     <div class="row" style="margin-top:8px;gap:6px"><span class="pill ac">${ic('fire')} ${streak} ${streak===1?'setmana':'setmanes'} seguides</span></div></div></div>
     <div class="stats" style="margin-top:12px">
       <div class="stat"><b>${fVol(volT)}</b><span>Volum ${volL?`<span style="color:${volT>=volL?'var(--ok)':'var(--tx3)'}">${volT>=volL?'▲':'▼'}${Math.abs(Math.round((volT-volL)/volL*100))}%</span>`:''}</span></div>
@@ -190,10 +190,10 @@ function calendarHTML(){
   const y=d.getFullYear(),m=d.getMonth();const first=(d.getDay()+6)%7;const days=new Date(y,m+1,0).getDate();
   const set=new Set(S.workouts.map(w=>dayKey(w.start)));const tk=dayKey(Date.now());
   const cnt=S.workouts.filter(w=>{const x=new Date(w.start);return x.getFullYear()===y&&x.getMonth()===m}).length;
-  let c='';(LANG==='en'?['Mo','Tu','We','Th','Fr','Sa','Su']:LANG==='es'?['L','M','X','J','V','S','D']:['dl','dt','dc','dj','dv','ds','dg']).forEach(x=>c+=`<div class="dh">${x}</div>`);
+  let c='';(LANG==='en'?['Mo','Tu','We','Th','Fr','Sa','Su']:LANG==='es'?['L','M','X','J','V','S','D']:['dl','dt','dc','dj','dv','ds','dg']).forEach(x=>c+=`<div class="dh" data-notr>${x}</div>`);
   for(let i=0;i<first;i++)c+='<div></div>';
   for(let i=1;i<=days;i++){const k=y*10000+(m+1)*100+i;c+=`<div class="d ${set.has(k)?'x':''} ${k===tk?'today':''}" ${set.has(k)?`data-a="calDay" data-k="${k}"`:''}>${i}</div>`}
-  return `<div class="row between" style="margin-bottom:10px"><button class="ibtn" data-a="calNav" data-d="-1">${ic('back')}</button><div class="center"><b>${cap(MES[m])} ${y}</b><div class="small muted">${cnt} entrenaments</div></div><button class="ibtn" data-a="calNav" data-d="1">${ic('right')}</button></div><div class="cal">${c}</div>`;
+  return `<div class="row between" style="margin-bottom:10px"><button class="ibtn" data-a="calNav" data-d="-1">${ic('back')}</button><div class="center"><b>${cap(MES[m])} ${y}</b><div class="small muted">${cnt===1?t("1 entrenament"):cnt+" entrenaments"}</div></div><button class="ibtn" data-a="calNav" data-d="1">${ic('right')}</button></div><div class="cal">${c}</div>`;
 }
 function weeklyBars(metric,weeks=12){
   const ws=weekStart(Date.now());const arr=[];
@@ -233,7 +233,7 @@ VIEWS.routines=()=>{
   return `<div class="vhead"><h1 class="grow">Rutines</h1><button class="ibtn" data-a="exList" aria-label="Exercicis">${ic('dumb')}</button><button class="ibtn" data-a="newFolder" title="Nova carpeta">${ic('folder')}</button></div>
   ${programBanner()}
   <div class="row" style="margin-bottom:14px"><button class="btn pri grow" data-a="newRoutine">${ic('plus')} Nova rutina</button><button class="btn grow" data-a="startEmpty">${ic('play')} Entrenament buit</button></div>
-  <button class="btn" style="width:100%;margin:-4px 0 10px" data-a="genWorkout">⚡ Genera un entrenament (temps, músculs o esport)</button>
+  <button class="btn" style="width:100%;margin:-4px 0 10px" data-a="genWorkout">⚡ Genera un entrenament</button>
   <button class="btn" style="width:100%;margin:-4px 0 14px;white-space:normal;line-height:1.3;height:auto;min-height:44px;padding:10px 14px" data-a="routineTemplates">🌱 Programes per començar i rutines fetes</button>
   ${!S.routines.length?`<div class="card empty"><div class="big">📋</div><b>Encara no tens rutines</b><p class="small">Crea'n tantes com vulguis, organitzades en carpetes. Aquí no hi ha límits.</p></div>`:''}
   ${groups.map(({f,rs})=>(!f&&!rs.length)?'':`<div class="folder ${closed[f?f.id:'_']?'closed':''}">
@@ -244,7 +244,7 @@ function routineCard(r){
   const last=S.workouts.find(w=>w.routineId===r.id);
   return `<div class="card rcard"><div class="row"><h3 class="grow ell" data-a="editRoutine" data-id="${r.id}" style="cursor:pointer">${esc(r.name)}</h3><button class="ibtn" data-a="routineMenu" data-id="${r.id}">${ic('dots')}</button></div>
   <div class="ex">${r.exercises.map(x=>esc(exOf(x.exId).name)).join(' · ')||'<i>Sense exercicis</i>'}</div>
-  <div class="row"><span class="small dim grow">${r.exercises.length} exercicis${last?' · fet '+relDay(last.start):''}</span><button class="btn pri sm" data-a="startRoutine" data-id="${r.id}">${ic('play')} Comença</button></div></div>`;
+  <div class="row"><span class="small dim grow">${r.exercises.length} exercicis${last?' · '+t('fet')+' '+relDay(last.start):''}</span><button class="btn pri sm" data-a="startRoutine" data-id="${r.id}">${ic('play')} Comença</button></div></div>`;
 }
 
 /* --- Exercicis --- */
@@ -375,7 +375,7 @@ VIEWS.history=()=>{
     if(k!==cur){cur=k;const ms=S.workouts.filter(x=>{const y=new Date(x.start);return y.getFullYear()===d.getFullYear()&&y.getMonth()===d.getMonth()});
       out+=`<div class="sec"><h2>${cap(MES[d.getMonth()])} ${d.getFullYear()}</h2><span class="small muted">${ms.length} entr. · ${fVol(ms.reduce((a,x)=>a+wkStats(x).vol,0))}</span></div>`}
     out+=workoutCard(w)});
-  return `<div class="vhead"><h1>Historial</h1><span class="pill">${S.workouts.length} entrenaments</span></div>${out}
+  return `<div class="vhead"><h1>Historial</h1><span class="pill">${S.workouts.length===1?t("1 entrenament"):S.workouts.length+" entrenaments"}</span></div>${out}
   ${S.workouts.length>lim?`<button class="btn block" data-a="moreHist">Mostra'n més</button>`:''}`;
 };
 VIEWS.workout=({id})=>{
@@ -400,7 +400,7 @@ VIEWS.profile=()=>{
   const tot=S.workouts.length;const vol=S.workouts.reduce((a,w)=>a+wkStats(w).vol,0);const dur=S.workouts.reduce((a,w)=>a+wkStats(w).dur,0);
   const per=S.ui.musclePer||30;const lastM=S.measures.find(m=>m.weight);
   const wpts=S.measures.filter(m=>m.weight).map(m=>({x:m.date,y:toDisp(m.weight)})).reverse();
-  const bk=S.settings.lastBackup;const bkOld=tot&&(!bk||Date.now()-bk>30*DAY);
+  const bk=S.settings.lastBackup;const bkOld=tot&&(!bk||Date.now()-bk>30*DAY)&&!(typeof syncOn==='function'&&syncOn());
   const tab=S.ui.progTab||'dash';
   const TABS=[['dash','Resum'],['muscles','Músculs'],['strength','Força'],['body','Cos'],['more','Eines']];
   const wk=weekStart(Date.now());const inW=(t0,t1)=>S.workouts.filter(w=>w.start>=t0&&w.start<t1);
@@ -438,7 +438,7 @@ VIEWS.profile=()=>{
     <button data-a="timerTool">${ic('timer')}<span class="grow">Temporitzadors (compte enrere, intervals)</span>${ic('right','dim')}</button></div>
   <div class="sec"><h2>Dades</h2></div>
   <div class="card menu" style="padding:2px 12px">
-    <button data-a="friends">${ic('users')}<span class="grow">Amics i còpia automàtica al núvol</span>${ic('right','dim')}</button>
+    <button data-a="friends">${ic('users')}<span class="grow">Social i sincronització</span>${ic('right','dim')}</button>
     <button data-a="stravaImport">${ic('download')}<span class="grow">Importa activitats de Strava</span>${ic('right','dim')}</button>
     <button data-a="importHevy">${ic('upload')}<span class="grow">Importa l'historial de Hevy (CSV)</span>${ic('right','dim')}</button>
     <button data-a="importGPX">${ic('upload')}<span class="grow">Importa una activitat GPX (rellotge)</span>${ic('right','dim')}</button>
@@ -447,7 +447,7 @@ VIEWS.profile=()=>{
     <button data-a="importJSON">${ic('upload')}<span class="grow">Restaura una còpia</span>${ic('right','dim')}</button>
     <button data-a="exportCSV">${ic('share')}<span class="grow">Exporta a CSV (Excel)</span>${ic('right','dim')}</button>
     <button data-a="settings">${ic('gear')}<span class="grow">Configuració</span>${ic('right','dim')}</button></div>
-  <p class="center tiny dim" style="margin-top:20px">Ferro · les teves dades són al teu mòbil, sense comptes ni límits.<br><span id="persist"></span></p>`;
+  <p class="center tiny dim" style="margin-top:20px">Ferro · sense anuncis ni límits. Les dades són teves.<br><span id="persist"></span></p>`;
   return head+`
   ${bkOld?`<div class="card row" style="background:var(--acbg)"><div class="grow small"><b>Fes una còpia de seguretat</b><br><span class="muted">${bk?'L\'última és de fa '+Math.round((Date.now()-bk)/DAY)+' dies':'Encara no n\'has fet cap'}. Les dades només viuen en aquest mòbil.</span></div><button class="btn pri sm" data-a="exportJSON">Desa</button></div>`:''}
   ${typeof xpCard==='function'?xpCard():''}
@@ -500,7 +500,7 @@ function onboardHTML(){
   if(!fresh)return `<div class="card row" style="gap:12px"><div style="font-size:34px">📲</div><div class="grow"><b>Instal·la Ferro</b><div class="small muted">Té icona pròpia, s'obre més ràpid i protegeix les dades.</div></div><button class="btn pri sm" data-a="installApp">Instal·la</button></div>`;
   const step=(n,t,sub,btn)=>`<div class="li" style="gap:12px"><div class="av" style="background:var(--ac);color:#fff">${n}</div><div class="grow"><b>${t}</b><div class="small muted">${sub}</div></div>${btn}</div>`;
   const signedIn=typeof FB!=='undefined'&&FB.user;
-  return `<div class="card"><h3 style="margin-bottom:4px">Benvingut a Ferro 👋</h3><p class="small muted" style="margin:0 0 6px">Tres passos i a entrenar:</p><div class="list">
+  return `<div class="card"><h3 style="margin-bottom:4px">Benvingut a Ferro 👋</h3><p class="small muted" style="margin:0 0 6px">Uns passos i a entrenar:</p><div class="list">
     ${noAcct?step('☁️','Entra amb Google','Si ja fas servir Ferro en un altre dispositiu, hi tindràs totes les dades.','<button class="btn pri sm" data-a="fbSignIn">Entra</button>'):''}
     ${signedIn?step('☁️','Tens dades en un altre dispositiu?','Obre-hi Ferro amb el mateix compte i espera l\'avís «Sincronitzant». Després torna aquí.','<button class="btn sm" data-a="syncNow">Comprova</button>'):''}
     ${step(1,'Porta el teu historial','Importa l\'exportació CSV de Hevy (o una còpia de Ferro).','<button class="btn sm" data-a="importHevy">Importa</button>')}

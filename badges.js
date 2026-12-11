@@ -11,7 +11,7 @@ function badgeStats(){
   return {n:W.length,vol,prs,km,early,late,mob,gps,best,bench:ratio('bench'),squat:ratio('squat'),dead:ratio('dead')}}
 const BADGES=[
   ...[[1,'🎉','Primer entrenament'],[10,'🔟','10 entrenaments'],[25,'🥉','25 entrenaments'],[50,'🥈','50 entrenaments'],[100,'🥇','100 entrenaments'],[250,'🏆','250 entrenaments'],[500,'👑','500 entrenaments']].map(([v,e,n])=>({id:'n'+v,e,n,k:'n',v})),
-  ...[[4,'🔥','4 setmanes seguides'],[12,'⚡','12 setmanes seguides'],[26,'🌗','Mig any sense fallar'],[52,'🌍','Un any sense fallar']].map(([v,e,n])=>({id:'s'+v,e,n,k:'best',v})),
+  ...[[4,'🔥','4 setmanes seguides'],[12,'⚡','12 setmanes seguides'],[26,'🌗','26 setmanes actives seguides'],[52,'🌍','Un any de constància']].map(([v,e,n])=>({id:'s'+v,e,n,k:'best',v})),
   ...[[10000,'🏗️','10 tones aixecades'],[100000,'🚛','100 tones aixecades'],[500000,'🚢','500 tones aixecades'],[1000000,'🗼',(LANG==='en'?'1,000':'1.000')+' tones aixecades']].map(([v,e,n])=>({id:'v'+v,e,n,k:'vol',v})),
   ...[[10,'📈','10 rècords'],[50,'🚀','50 rècords'],[200,'🌟','200 rècords']].map(([v,e,n])=>({id:'p'+v,e,n,k:'prs',v})),
   ...[[10,'👟','10 km amb GPS'],[100,'🏃','100 km amb GPS'],[500,'🗺️','500 km amb GPS'],[1000,'🌄',(LANG==='en'?'1,000':'1.000')+' km amb GPS']].map(([v,e,n])=>({id:'k'+v,e,n,k:'km',v})),

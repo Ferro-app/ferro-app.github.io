@@ -17,7 +17,7 @@ const sportOf=k=>{const n=SPORTS_NOGPS.find(x=>x[0]===k);if(n)return {k:n[0],nam
 const FerroGeo={
   _id:null,
   start(onPos,onErr){if(!('geolocation' in navigator)){onErr&&onErr({message:'Aquest dispositiu no té GPS'});return}
-    this._id=navigator.geolocation.watchPosition(p=>onPos({lat:p.coords.latitude,lon:p.coords.longitude,alt:p.coords.altitude,acc:p.coords.accuracy,t:p.timestamp||Date.now()}),onErr,{enableHighAccuracy:true,maximumAge:0,timeout:30000})},
+    this._id=navigator.geolocation.watchPosition(p=>onPos({lat:p.coords.latitude,lon:p.coords.longitude,alt:p.coords.altitude,acc:p.coords.accuracy,spd:p.coords.speed,t:p.timestamp||Date.now()}),onErr,{enableHighAccuracy:true,maximumAge:0,timeout:30000})},
   stop(){if(this._id!=null)navigator.geolocation.clearWatch(this._id);this._id=null}
 };
 function hav(a,b){const R=6371e3,r=Math.PI/180;const dLa=(b.lat-a.lat)*r,dLo=(b.lon-a.lon)*r;const x=Math.sin(dLa/2)**2+Math.cos(a.lat*r)*Math.cos(b.lat*r)*Math.sin(dLo/2)**2;return 2*R*Math.asin(Math.sqrt(x))}
@@ -66,14 +66,23 @@ async function gpsPickSport(){
   G={sport:v,start:Date.now(),tr:[],hr:[],paused:false,pausedMs:0,dist:0,lastFix:0,acc:null,name,nextAnn:1,nogps:kind!=='gps'};
   gpsSave();gpsStartWatch();gpsOpen();hrAutoStart();
 }
+/* Filtre de Kalman senzill per suavitzar el recorregut: cada punt pesa segons la seva precisió (accuracy)
+   i el soroll del procés depèn de la velocitat màxima de l'esport. Treu el "zig-zag" i la distància falsa. */
+function gpsKalman(p){const sp=sportOf(G.sport);const Q=Math.max(1.5,(sp.max||6)/2);const acc=Math.max(3,p.acc||10);let k=G._kf;
+  if(!k||G._resumed||p.t-k.t>30000){G._kf={lat:p.lat,lon:p.lon,v:acc*acc,t:p.t};return {...p}}
+  const dt=Math.max(0,p.t-k.t);k.v+=dt*Q*Q/1000;const K=k.v/(k.v+acc*acc);
+  k.lat+=K*(p.lat-k.lat);k.lon+=K*(p.lon-k.lon);k.v=(1-K)*k.v;k.t=p.t;return {...p,lat:k.lat,lon:k.lon}}
 function gpsStartWatch(){
   FerroGeo.stop();gpsWakeOn();clearInterval(gpsT);gpsT=setInterval(gpsRender,1000);renderGpsMini();
   if(G.nogps)return;
   FerroGeo.start(p=>{if(!G)return;G.acc=Math.round(p.acc);G.lastFix=Date.now();
     if(G.paused){gpsRender();return}
-    if(p.acc>40){gpsRender();return}
+    // descarta punts poc precisos; si ja tenim bon senyal, sigues més exigent
+    const good=G._accOk||40;if(p.acc>Math.min(40,Math.max(20,good*2.5))){gpsRender();return}
+    G._accOk=G._accOk?G._accOk*0.9+p.acc*0.1:p.acc;
+    p=gpsKalman(p);
     const last=G.tr[G.tr.length-1];const lt=G._lt||G.start;const dt=Math.max(0,Math.round((p.t-lt)/1000));
-    if(last){const d=hav({lat:last[0],lon:last[1]},p);if(d<Math.max(3,p.acc*0.4))return;if(dt>0&&d/dt>sportOf(G.sport).max)return;G.dist+=d}
+    if(last){const d=hav({lat:last[0],lon:last[1]},p);if(d<Math.max(4,p.acc*0.75))return;if(p.spd!=null&&p.spd<0.4&&d<p.acc*1.5)return;if(dt>0&&d/dt>sportOf(G.sport).max)return;G.dist+=d}
     G.tr.push([+p.lat.toFixed(6),+p.lon.toFixed(6),p.alt!=null?Math.round(p.alt):null,last?dt:0,G._resumed?1:0]);G._resumed=0;G._lt=p.t;
     gpsAnnounce();gpsSave();gpsRender(true)},
   e=>{if(e.code===1)toast('Cal permís d\'ubicació per fer servir el GPS');else if(e.code===2&&!G._warned){G._warned=1;toast('GPS sense senyal. Surt a l\'exterior.')}gpsRender()});

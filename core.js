@@ -1,4 +1,4 @@
-const APP_VERSION='v46';
+const APP_VERSION='v47';
 /* ===== errors: registre local + avís amb botó de recàrrega (mai pantalla en blanc) ===== */
 function errLog(){try{return JSON.parse(localStorage.getItem('ferro-err')||'[]')}catch(e){return []}}
 function logErr(msg,stack){try{const L=errLog();L.push({t:Date.now(),v:APP_VERSION,m:String(msg).slice(0,300),s:String(stack||'').slice(0,800)});localStorage.setItem('ferro-err',JSON.stringify(L.slice(-30)))}catch(e){}
@@ -210,7 +210,7 @@ function fmtSet(s,t){
 }
 /* índex d'historial per exercici (lazy) */
 let _hist=null;
-function invalidate(){_hist=null}
+function invalidate(){_hist=null;if(typeof _xpC!=='undefined')_xpC.n=-1}
 function hist(){
   if(_hist)return _hist;
   _hist=new Map();
@@ -232,6 +232,7 @@ function records(id,before=Infinity,excludeWid=null){
       if(['wr','wbw'].includes(t)&&s.w&&s.r&&s.r<=15){const e=e1rm(s.w,s.r);if(!R.e1||e>R.e1.v)R.e1={v:e,w:s.w,r:s.r,at:w.start,wid:w.id}}
       if(vol&&(!R.vol||vol>R.vol.v))R.vol={v:vol,w:s.w,r:s.r,at:w.start,wid:w.id};
       if(s.r&&(!R.r||s.r>R.r.v))R.r={v:s.r,w:s.w,at:w.start,wid:w.id};
+      if(t==='wbw'&&s.r&&!s.w&&(!R.rbw||s.r>R.rbw.v))R.rbw={v:s.r,at:w.start,wid:w.id};
       if(s.t&&(!R.t||s.t>R.t.v))R.t={v:s.t,at:w.start,wid:w.id};
       if(s.d&&(!R.d||s.d>R.d.v))R.d={v:s.d,t:s.t,at:w.start,wid:w.id};
       if(usesW(t)&&t!=='abw'&&s.r&&s.w!=null){const k=Math.min(s.r,20);if(!R.reps[k]||s.w>R.reps[k].w)R.reps[k]={w:s.w,at:w.start}}
@@ -247,7 +248,11 @@ function setPRs(s,t,R){
     if(s.w&&s.r&&R.w&&s.w>R.w.v)out.push('pes');
     if(s.w&&s.r&&s.r<=15&&R.e1&&e1rm(s.w,s.r)>R.e1.v+0.01)out.push('1RM');
     const v=setVol(s,t);if(v&&R.vol&&v>R.vol.v)out.push('volum');
-  }else if(['bw','abw'].includes(t)){if(s.r&&R.r&&s.r>R.r.v)out.push('reps')}
+    // dominades, fons…: sense llast també compten les repeticions
+    if(t==='wbw'&&!s.w&&s.r&&R.rbw&&s.r>R.rbw.v)out.push('reps');
+  }else if(['bw','abw'].includes(t)){if(s.r&&R.r&&s.r>R.r.v)out.push('reps');
+    // assistides: menys ajuda amb les mateixes repeticions o més també és un rècord
+    if(t==='abw'&&s.w!=null&&s.r&&R.w&&s.w<R.w.v&&s.r>=(R.w.r||0))out.push('assistència')}
   else if(t==='dur'){if(s.t&&R.t&&s.t>R.t.v)out.push('temps')}
   else if(t==='dist'){if(s.d&&R.d&&s.d>R.d.v)out.push('distància')}
   return out;
@@ -275,8 +280,14 @@ function pickObj(o,keys){const r={};keys.forEach(k=>{if(o[k]!=null&&typeof o[k]!
 function cleanSet(z){const t=['n','w','f','d','x','dr'].includes(z&&z.type)?z.type:(z&&typeof z.type==='string'&&/^[a-z]{1,3}$/.test(z.type)?z.type:'n');
   const o={type:t,w:safeNum(z&&z.w),r:safeNum(z&&z.r),t:safeNum(z&&z.t),d:safeNum(z&&z.d)};
   ['r2','rpe','pain'].forEach(k=>{if(z&&z[k]!=null)o[k]=safeNum(z[k])});if(z&&'done' in z)o.done=!!z.done;if(z&&z.pr)o.pr=!!z.pr;return o}
-function cleanBlock(x){return {...x,exId:safeId(x&&x.exId,'c'),notes:safeStr(x&&x.notes),rest:safeNum(x&&x.rest),ss:x&&x.ss!=null?safeStr(x.ss,40).replace(/[^\w\-]/g,''):null,
-  sets:Array.isArray(x&&x.sets)?x.sets.map(cleanSet):[]}}
+function cleanTimer(t){if(!t||typeof t!=='object')return undefined;return {mode:t.mode==='int'?'int':'cd',rounds:Math.min(99,safeNum(t.rounds)||0),work:safeNum(t.work)||0,rest:safeNum(t.rest)||0,secs:safeNum(t.secs)||0}}
+function cleanBlock(x){const o={...x,exId:safeId(x&&x.exId,'c'),notes:safeStr(x&&x.notes),rest:safeNum(x&&x.rest),ss:x&&x.ss!=null?safeStr(x.ss,40).replace(/[^\w\-]/g,''):null,
+  sets:Array.isArray(x&&x.sets)?x.sets.map(cleanSet):[]};
+  // camps niats: només valors coneguts (dades que poden venir d'un enllaç o d'una còpia)
+  if('timer' in o){const t=cleanTimer(o.timer);if(t)o.timer=t;else delete o.timer}
+  if('tmode' in o&&!['dur','bw','reps'].includes(o.tmode))delete o.tmode;
+  if('voice' in o)o.voice=Array.isArray(o.voice)?o.voice.filter(v=>v&&typeof v==='object').map(v=>({id:safeStr(v.id,60).replace(/[^\w\-]/g,''),d:safeNum(v.d)||0})):[];
+  return o}
 function cleanRoutine(r){if(!r||typeof r!=='object')return null;return {...r,id:safeId(r.id,'r'),name:safeStr(r.name,120),notes:safeStr(r.notes),folderId:r.folderId?safeId(r.folderId,'f'):null,
   order:safeNum(r.order)||0,exercises:Array.isArray(r.exercises)?r.exercises.map(cleanBlock):[]}}
 function cleanWorkout(w){if(!w||typeof w!=='object')return null;const o={...w,id:safeId(w.id,'w'),name:safeStr(w.name,120),notes:safeStr(w.notes),start:safeNum(w.start)||Date.now(),end:safeNum(w.end),
@@ -285,7 +296,9 @@ function cleanWorkout(w){if(!w||typeof w!=='object')return null;const o={...w,id
   if(o.gps){const g=o.gps;['dist','moving','elapsed','up','down'].forEach(k=>g[k]=safeNum(g[k])||0);g.splits=Array.isArray(g.splits)?g.splits.map(x=>Array.isArray(x)?x.map(safeNum):safeNum(x)):[];
     g.tr=Array.isArray(g.tr)?g.tr.filter(Array.isArray).map(p=>p.map(safeNum)):[]}
   if(o.hr){const h=o.hr;o.hr=h&&typeof h==='object'&&!Array.isArray(h)?{avg:safeNum(h.avg),max:safeNum(h.max),min:safeNum(h.min),s:Array.isArray(h.s)?h.s.filter(Array.isArray).map(p=>p.map(safeNum)):[]}:null}
-  if(o.strava)o.strava={id:safeNum(o.strava.id)};return o}
+  if(o.strava)o.strava={id:safeNum(o.strava.id)};
+  if('pain' in o)o.pain=o.pain&&typeof o.pain==='object'?{lvl:o.pain.lvl==null?null:Math.max(0,Math.min(10,safeNum(o.pain.lvl)||0)),zone:safeStr(o.pain.zone,60)}:null;
+  if('kcal' in o)o.kcal=safeNum(o.kcal);return o}
 function cleanFolder(f){return f&&typeof f==='object'?{id:safeId(f.id,'f'),name:safeStr(f.name,80),order:safeNum(f.order)||0}:null}
 function cleanMeasure(m){if(!m||typeof m!=='object')return null;const o={id:safeId(m.id,'m'),date:safeNum(m.date)||Date.now()};
   Object.keys(m).forEach(k=>{if(k!=='id'&&k!=='date'&&/^[a-zA-Z]{1,20}$/.test(k))o[k]=typeof m[k]==='string'?safeStr(m[k],500):safeNum(m[k])});return o}

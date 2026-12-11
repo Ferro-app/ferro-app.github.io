@@ -13,10 +13,10 @@ const STRAVA_SHARED=null; // {id:'123456',proxy:'https://ferro-strava.EL-TEU-COM
 const ST={get cfg(){try{return JSON.parse(localStorage.getItem('ferro-strava')||'{}')}catch(e){return{}}},set cfg(v){localStorage.setItem('ferro-strava',JSON.stringify(v))}};
 const stravaReady=()=>{const c=ST.cfg;return !!(c.id&&(c.secret||c.shared)&&c.refresh)};
 function stravaDesc(w){
-  if(w.gps)return (w.notes?w.notes+'\n\n':'')+t('Gravat amb Ferro')+' 💪 https://ferro-app.github.io/';
+  if(w.gps)return t('Gravat amb Ferro')+' 💪 https://ferro-app.github.io/';
   const lines=w.exercises.map(x=>{const e=exOf(x.exId);const ss=x.sets.filter(s=>s.type!=='w');
     return `${e.name}: ${ss.map(s=>fmtSet(s,e.type)).join(', ')}`});
-  const st=wkStats(w);return `${lines.join('\n')}\n\nVolum: ${fVol(st.vol)} · ${st.sets} sèries${w.notes?'\n\n'+w.notes:''}\n\n${t('Fet amb Ferro')} 💪 https://ferro-app.github.io/`}
+  const st=wkStats(w);return `${lines.join('\n')}\n\nVolum: ${fVol(st.vol)} · ${st.sets} sèries\n\n${t('Fet amb Ferro')} 💪 https://ferro-app.github.io/`}
 function toTCX(w){
   const iso=t=>new Date(t).toISOString();const g=w.gps,h=w.hr&&w.hr.s||[];
   const sport=g&&['run','trail','walk','hike','treadmill'].includes(g.sport)?'Running':g&&['bike','mtb','spin'].includes(g.sport)?'Biking':'Other';
@@ -39,7 +39,7 @@ async function stravaManual(w){
   const rc=L.body.querySelector('#streconn');if(rc)rc.onclick=()=>stravaAuthorize();return L}
 /* ---------- OAuth i API ---------- */
 function stravaAuthorize(){if(STRAVA_SHARED&&!ST.cfg.secret)ST.cfg={...ST.cfg,id:STRAVA_SHARED.id,shared:true};const c=ST.cfg;if(!c.id){toast('Primer posa el Client ID');return}
-  const redir=location.origin+location.pathname;const st=Math.random().toString(36).slice(2,12);localStorage.setItem('ferro-strava-state',st);
+  const redir=location.origin+location.pathname;const st=[...crypto.getRandomValues(new Uint8Array(12))].map(b=>b.toString(16).padStart(2,'0')).join('');localStorage.setItem('ferro-strava-state',st);
   location.href=`https://www.strava.com/oauth/mobile/authorize?client_id=${encodeURIComponent(c.id)}&redirect_uri=${encodeURIComponent(redir)}&response_type=code&approval_prompt=auto&scope=activity:write,activity:read_all&state=${st}`}
 async function stravaToken(body){const c=ST.cfg;
   const r=c.shared&&STRAVA_SHARED?await fetch(STRAVA_SHARED.proxy,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)})
@@ -52,7 +52,7 @@ async function stravaCheckReturn(){const u=new URL(location.href);const code=u.s
   if(!code&&!err)return;history.replaceState(null,'',location.pathname+location.hash);
   if(err){toast('Strava: no s\'ha donat permís');return}
   const st=localStorage.getItem('ferro-strava-state');const back=u.searchParams.get('state');
-  if(st&&back&&st!==back){toast('Strava: la connexió ha caducat, torna-ho a provar');return}
+  if(!st||!back||st!==back){toast('Strava: la connexió ha caducat, torna-ho a provar');return}
   localStorage.removeItem('ferro-strava-state');
   if(!ST.cfg.id||!(ST.cfg.secret||ST.cfg.shared)){toast('Falta el Client ID o el Secret a Configuració → Strava');return}
   if(!/activity:write/.test(u.searchParams.get('scope')||'')){toast('Cal donar permís per pujar activitats');return}

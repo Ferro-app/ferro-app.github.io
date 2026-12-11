@@ -12,25 +12,32 @@ service cloud.firestore {
     function photoOk(v) { return v == '' || (v is string && (
       (v.size() < 400 && v.matches('https://[a-z0-9-]+[.]googleusercontent[.]com/.*')) ||
       (v.size() < 24000 && v.matches('data:image/jpeg;base64,[A-Za-z0-9+/=]+')))); }
+    function num(v, max) { return v is int && v >= 0 && v <= max; }
+    function statsOk(s) { return s is map && s.keys().hasOnly(['w','streak','since','lvl','xp'])
+      && num(s.get('w', 0), 100000) && num(s.get('streak', 0), 5200) && num(s.get('since', 0), 4000000000000)
+      && num(s.get('lvl', 1), 500) && num(s.get('xp', 0), 100000000); }
     function aliasOk(a) { return a is string && a.matches('[a-z0-9_.]{3,20}'); }
     function aliasMine(a) { return a == '' || (aliasOk(a) && get(/databases/$(db)/documents/aliases/$(a)).data.uid == me()); }
     function recent(v) { return v is int && v <= request.time.toMillis() + 600000; }
 
     match /users/{uid} {
-      // Perfil: només tu, els teus amics i qui t'ha enviat o rebut una sol·licitud. No es pot llistar.
-      allow get: if signed() && (me() == uid || isFriend(uid) || pending(uid, me()) || pending(me(), uid));
+      // Perfil: només tu, els teus amics i qui t'ha enviat una sol·licitud a tu. No es pot llistar.
+      allow get: if signed() && (me() == uid || isFriend(uid) || pending(uid, me()));
       allow list: if false;
       allow create, update: if signed() && me() == uid
         && request.resource.data.keys().hasOnly(['name','photo','code','share','created','bio','stats','findable','alias'])
         && str(request.resource.data.name, 40) && photoOk(request.resource.data.get('photo', ''))
         && aliasMine(request.resource.data.get('alias', '')) && request.resource.data.get('findable', false) is bool
+        && statsOk(request.resource.data.get('stats', {}))
         && str(request.resource.data.get('bio', ''), 160) && request.resource.data.share is bool;
       allow delete: if signed() && me() == uid;
 
       match /friends/{fid} {
         allow read: if signed() && (me() == uid || me() == fid);
+        // l'acceptació s'ha de fer d'un cop: crear les dues amistats i esborrar la sol·licitud en el mateix lot
         allow create: if signed() && request.resource.data.keys().hasOnly(['since']) && (
-          (me() == uid && pending(fid, uid)) || (me() == fid && pending(uid, fid)));
+          (me() == uid && pending(fid, uid) && !existsAfter(/databases/$(db)/documents/requests/$(fid + '_' + uid))) ||
+          (me() == fid && pending(uid, fid) && !existsAfter(/databases/$(db)/documents/requests/$(uid + '_' + fid))));
         allow delete: if signed() && (me() == uid || me() == fid);
         allow update: if false;
       }
@@ -75,7 +82,7 @@ service cloud.firestore {
         && request.resource.data.keys().hasOnly(['name','p','photo','code','alias','lvl'])
         && str(request.resource.data.name, 40) && request.resource.data.p is list && request.resource.data.p.size() <= 40
         && photoOk(request.resource.data.photo) && str(request.resource.data.code, 6)
-        && aliasMine(request.resource.data.get('alias', '')) && request.resource.data.lvl is int;
+        && aliasMine(request.resource.data.get('alias', '')) && num(request.resource.data.lvl, 500);
       allow delete: if signed() && me() == uid;
     }
     // Àlies únics: el primer que el crea se'l queda (no es pot sobreescriure).

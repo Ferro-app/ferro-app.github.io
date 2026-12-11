@@ -65,13 +65,16 @@ function genWorkout(o,seed=Math.random()){
   const work=Math.max(8,o.min-cMin);
   let nEx=Math.max(2,Math.min(9,Math.round((work-(work>=30?6:3))/7)+(lvl==='exp'?1:0)));
   const sets=lvl==='nov'?(work<=15?2:3):lvl==='exp'&&work>=40?4:(work<=15?2:3);
+  // que càpiga en el temps: cada sèrie amb el seu descans són uns 2 minuts
+  nEx=Math.max(2,Math.min(nEx,Math.floor(work/(sets*2.1))));
   const sore=o.avoidSore!==false?soreSet():new Set();
   const cnt=usageCount();const used=new Set();const out=[];
   const okEx=id=>{const e=exOf(id);if(!genAllowed(e,o))return false;if(lvl==='nov'&&GEN_HARD.test(e.en||e.name))return false;
     if(sore.size&&soreHit(e).length)return false;if(sore.has('shoulders')&&SHOULDER_RISK.test(e.en||e.name))return false;return true};
   const pickFrom=(slot,free)=>{const P=GEN_POOL[slot];if(!P)return null;
-    const order=o.eq==='gym'?['gym','db','bw']:['db','bw','gym'];const ens=[...new Set(order.flatMap(k=>P[k]||[]))];
-    let c=ens.map(en=>tplExId(en)).filter(id=>id&&!used.has(id)&&(free?genAllowed(exOf(id),o):okEx(id)));
+    // per ordre: primer el material preferit; només si no hi ha cap opció vàlida es passa al següent
+    const order=o.eq==='gym'?['gym','db','bw']:['db','bw','gym'];let c=[];
+    for(const k of order){c=(P[k]||[]).map(en=>tplExId(en)).filter(id=>id&&!used.has(id)&&(free?genAllowed(exOf(id),o):okEx(id)));if(c.length)break}
     if(!c.length)return null;c.sort((a,b)=>((cnt[b]?1.5:0)+R())-((cnt[a]?1.5:0)+R()));return {id:c[0],slot}};
   for(const slot of plan.s){if(out.length>=nEx)break;let r=pickFrom(slot);
     if(!r&&sore.has('shoulders')&&(slot==='vpush'||slot==='delts'))r=pickFrom('rotator',true);   // rehab suau d'espatlla
@@ -81,7 +84,8 @@ function genWorkout(o,seed=Math.random()){
   const ex=out.map(({id,slot})=>{const e=exOf(id);const dur=e.type==='dur';const core=['abs','obliques'].includes(e.muscle)||dur;const comp=GEN_COMPOUND.has(slot);
     let [r1,r2]=core?[10,15]:comp?(lvl==='exp'?[6,10]:lvl==='nov'?[10,12]:[8,12]):[10,15];
     if(int==='low'&&!core){r1+=2;r2+=2}
-    const rest=dur?45:Math.round((comp?(lvl==='exp'?120:90):60)*restF/5)*5;
+    // els bàsics pesats mantenen el descans; la intensitat només escurça el dels accessoris
+    const rest=dur?45:Math.round((comp?(lvl==='exp'?120:90)*Math.max(1,restF):60*restF)/5)*5;
     return {exId:id,notes:note,rest,ss:null,timer:null,sets:Array.from({length:sets},()=>({type:'n',w:null,r:dur?null:r1,r2:dur?null:r2,t:dur?(int==='high'?45:30):null,d:null}))}});
   if(o.min>=30){const wu=['Jumping Jacks (Warm Up)',"World's Greatest Stretch"].map(tplExId).filter(Boolean);
     wu.reverse().forEach(id=>{const e=exOf(id);ex.unshift({exId:id,notes:'',rest:0,ss:null,timer:null,sets:[{type:'w',w:null,r:e.type==='dur'?null:5,t:e.type==='dur'?60:null,d:null}]})})}
