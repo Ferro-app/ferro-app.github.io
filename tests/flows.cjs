@@ -39,7 +39,7 @@ for (const L of (process.env.LANGS || 'ca,es,en').split(',')) {
   await p.evaluate(() => { const i = document.querySelector('#wn'); i.value = 'Prova editada' }); await p.click('[data-save]'); await wait(600);
   ok(await p.evaluate(() => S.workouts[0].name === 'Prova editada'), 'edita un entrenament passat');
   // 4. exercici personalitzat
-  await p.click('#tabs [data-tab=exercises]'); await p.click('[data-a=newExercise]'); await wait(400);
+  await p.click('#tabs [data-tab=home]'); await p.click('[data-a=exList]'); await wait(200); await p.click('[data-a=newExercise]'); await wait(400);
   await p.fill('#fn', 'Exercici prova'); await p.click('#fok'); await wait(500);
   ok(await p.evaluate(() => [...S.ex.values()].some(e => e.name === 'Exercici prova')), 'crea un exercici personalitzat');
   await p.evaluate(() => { while (document.querySelector('.layer.open')) closeSheet() }); await wait(300);

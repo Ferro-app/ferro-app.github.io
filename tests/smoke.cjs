@@ -9,9 +9,9 @@ const errs = []; p.on('pageerror', e => errs.push(e.message));
 await p.goto(URL); await p.waitForSelector('#tabs button'); await p.waitForTimeout(600);
 ok(!!(await p.$('.obsheet')), 'benvinguda la primera vegada'); await p.click('#obskip'); await p.waitForTimeout(400);
 ok(await p.evaluate(() => S.ex.size > 600), 'biblioteca amb més de 600 exercicis');
-for (const t of ['home', 'routines', 'exercises', 'history', 'profile']) { await p.click(`#tabs [data-tab=${t}]`); await p.waitForTimeout(150); }
+for (const t of ['home', 'routines', 'social', 'history', 'profile']) { await p.click(`#tabs [data-tab=${t}]`); await p.waitForTimeout(150); }
 ok(errs.length === 0, 'les 5 pestanyes es pinten sense errors');
-await p.click('#tabs [data-tab=exercises]'); await p.fill('#exq', 'press banca'); await p.waitForTimeout(400);
+await p.click('#tabs [data-tab=home]'); await p.click('[data-a=exList]'); await p.waitForTimeout(200); await p.fill('#exq', 'press banca'); await p.waitForTimeout(400);
 ok(await p.$$eval('#exlist .li', l => l.length) > 0, 'la cerca troba exercicis');
 await p.click('[data-a=exOrigin][data-k=mob]'); await p.fill('#exq', ''); await p.waitForTimeout(400);
 ok(parseInt(await p.textContent('#excount')) > 150, 'filtre de mobilitat');
@@ -32,7 +32,7 @@ await p.evaluate(() => { const d = document.createElement('div'); d.innerHTML = 
 await p.waitForTimeout(300); ok(await p.evaluate(() => !window.__p), 'neteja de dades externes');
 ok(errs.length === 0, 'cap error de JavaScript' + (errs.length ? ': ' + errs.join(' | ') : ''));
 // idiomes
-for (const [l, home, ex] of [['es', 'Inicio', 'Ejercicios'], ['en', 'Home', 'Exercises']]) {
+for (const [l, home, ex] of [['es', 'Inicio', 'Historial'], ['en', 'Home', 'History']]) {
   const c2 = await b.newContext({ viewport: { width: 400, height: 860 } }); await c2.addInitScript(x => localStorage.setItem('ferro-lang', x), l);
   const q = await c2.newPage(); const e2 = []; q.on('pageerror', e => e2.push(e.message)); await q.goto(URL); await q.waitForTimeout(1200);
   const txt = await q.textContent('#tabs'); ok(txt.includes(home) && txt.includes(ex) && e2.length === 0, `idioma ${l}` + (e2.length ? ': ' + e2.join(' | ') : ''));

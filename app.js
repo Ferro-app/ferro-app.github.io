@@ -31,7 +31,7 @@ const ACT={
   exMuscle:el=>{S.ui.exm=el.dataset.k;$$('#exm .chip').forEach(c=>c.classList.toggle('on',c===el));fillExList()},
   exOrigin:el=>{S.ui.exo=el.dataset.k;$$('#exo .chip').forEach(c=>c.classList.toggle('on',c===el));fillExList()},
   exEquip:el=>{S.ui.exe=el.dataset.k;$$('#exe .chip').forEach(c=>c.classList.toggle('on',c===el));fillExList()},
-  newExercise:async()=>{const e=await exerciseForm(null,S.ui.tab==='exercises'?S.ui.exq||'':'');if(e){S.ui.exq='';render()}},
+  newExercise:async()=>{const e=await exerciseForm(null,(S.ui.tab==='exercises'||(S.ui.stack.at(-1)||{}).v==='exercises')?S.ui.exq||'':'');if(e){S.ui.exq='';render()}},
   editExercise:async el=>{const e=S.ex.get(el.dataset.id);if(!e)return;const n=await exerciseForm(e);if(n){n.edited=true;await DB.put('ex',n);render(true)}},
   deleteExercise:async el=>{const id=el.dataset.id;const n=exHistory(id).length;
     if(!await confirmSheet('Eliminar l\'exercici?',n?`Apareix en ${n} entrenaments. L'historial es mantindrà però l'exercici sortirà com a "eliminat".`:'No l\'has fet servir mai.','Elimina',true))return;
@@ -49,6 +49,7 @@ const ACT={
   importHevy:()=>importHevy(),
   stravaImport:()=>stravaImport(),
   replay:el=>replayWorkout(el.dataset.id),
+  exList:()=>pushView({v:'exercises'}),
   soreTog:async el=>{const s=soreSet();const k=el.dataset.k;if(!MUSCLES[k])return;s.has(k)?s.delete(k):s.add(k);S.settings.sore=[...s];await saveSettings();render(true)},
   exportJSON:()=>exportJSON(),
   importJSON:()=>importJSON(),

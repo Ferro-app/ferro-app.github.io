@@ -104,7 +104,7 @@ function chartTouch(e){
 }
 
 /* ===== navegació ===== */
-const TABS=[['home','Inici','home'],['routines','Rutines','list'],['exercises','Exercicis','dumb'],['history','Historial','clock'],['profile','Progrés','chart']];
+const TABS=[['home','Inici','home'],['routines','Rutines','list'],['social','Social','users'],['history','Historial','clock'],['profile','Progrés','chart']];
 function renderTabs(){$('#tabs').innerHTML=TABS.map(([k,l,i])=>`<button data-tab="${k}" class="${S.ui.tab===k?'on':''}">${ic(i)}<span>${l}</span></button>`).join('')}
 function goTab(t){
   // treu les vistes apilades
@@ -141,7 +141,7 @@ VIEWS.home=()=>{
   const streak=weekStreak();
   const rec=recentPRs(30).slice(0,5);
   return `<div class="vhead"><div class="grow"><div class="muted small">${fDate(now)}</div><h1>${hi}${S.settings.name?', '+esc(S.settings.name):''}</h1></div>
-    <button class="ibtn" data-a="friends">${ic('users')}</button><button class="ibtn" data-a="settings">${ic('gear')}</button></div>
+    <button class="ibtn" data-a="exList" aria-label="Exercicis">${ic('dumb')}</button><button class="ibtn" data-a="settings">${ic('gear')}</button></div>
   ${progState()?programBanner():''}
   ${typeof remindBanner==='function'?remindBanner():''}
   ${typeof wrappedBanner==='function'?wrappedBanner():''}
@@ -224,7 +224,7 @@ function workoutCard(w){
 VIEWS.routines=()=>{
   const groups=[...S.folders.map(f=>({f,rs:S.routines.filter(r=>r.folderId===f.id)})),{f:null,rs:S.routines.filter(r=>!r.folderId||!S.folders.some(f=>f.id===r.folderId))}];
   const closed=S.ui.closedF||{};
-  return `<div class="vhead"><h1>Rutines</h1><button class="ibtn" data-a="newFolder" title="Nova carpeta">${ic('folder')}</button></div>
+  return `<div class="vhead"><h1 class="grow">Rutines</h1><button class="ibtn" data-a="exList" aria-label="Exercicis">${ic('dumb')}</button><button class="ibtn" data-a="newFolder" title="Nova carpeta">${ic('folder')}</button></div>
   ${programBanner()}
   <div class="row" style="margin-bottom:14px"><button class="btn pri grow" data-a="newRoutine">${ic('plus')} Nova rutina</button><button class="btn grow" data-a="startEmpty">${ic('play')} Entrenament buit</button></div>
   <button class="btn" style="width:100%;margin:-4px 0 10px" data-a="genWorkout">⚡ Genera un entrenament (temps, músculs o esport)</button>
@@ -243,7 +243,8 @@ function routineCard(r){
 
 /* --- Exercicis --- */
 VIEWS.exercises=()=>{
-  return `<div class="vhead"><h1>Exercicis</h1><button class="ibtn" data-a="newExercise">${ic('plus')}</button></div>
+  const inStack=S.ui.stack.length>0;
+  return `<div class="vhead">${inStack?backBtn():''}<h1 class="grow">Exercicis</h1><button class="ibtn" data-a="newExercise">${ic('plus')}</button></div>
   <div class="search">${ic('search')}<input class="inp" id="exq" placeholder="Cerca en català, castellà o anglès…" value="${esc(S.ui.exq||'')}" autocomplete="off"></div>
   <div class="chips" style="margin-top:10px" id="exm">${['',...Object.keys(MUSCLES)].map(k=>`<button class="chip ${(S.ui.exm||'')===k?'on':''}" data-a="exMuscle" data-k="${k}">${k?MUSCLES[k]:'Tots'}</button>`).join('')}</div>
   <div class="chips" id="exe">${['',...Object.keys(EQUIP)].map(k=>`<button class="chip ${(S.ui.exe||'')===k?'on':''}" data-a="exEquip" data-k="${k}">${k?EQUIP[k]:'Tot el material'}</button>`).join('')}</div>

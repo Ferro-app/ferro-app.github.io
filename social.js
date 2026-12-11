@@ -113,8 +113,8 @@ async function likeWorkout(uid,wid,btn){
   if(!okId(uid)||!okId(wid))return;const m=FB.m;const ref=D('users',uid,'workouts',wid,'likes',FB.user.uid);
   try{await m.setDoc(ref,{at:Date.now(),name:nm(FB.profile.name)});btn.textContent='💪 Fet!';btn.disabled=true}catch(e){toast('No s\'ha pogut enviar')}
 }
-VIEWS.friends=()=>{
-  const head=`<div class="vhead">${backBtn()}<h1 class="grow">Amics</h1>${FB.user?`<button class="ibtn" data-a="friendsMenu">${ic('dots')}</button>`:''}</div>`;
+function friendsView(tab){
+  const head=`<div class="vhead">${tab?'':backBtn()}<h1 class="grow">${tab?'Social':'Amics'}</h1>${FB.user?`<button class="ibtn" data-a="friendsMenu">${ic('dots')}</button>`:''}</div>`;
   if(!FB_CONFIG)return head+`<div class="card empty"><div class="big">🤝</div><b>Aviat!</b><p class="small">Els amics s'activaran quan connectem el projecte de Firebase.</p></div>`;
   if(!FB.user)return head+`<div class="card center" style="padding:24px 18px"><div style="font-size:48px">🤝</div><h2 style="margin:6px 0">Entrena amb els amics</h2>
     <p class="muted small">Afegeix amics amb un codi i mireu-vos els entrenaments i els rècords. Només els teus amics veuen el que fas, i mai no es comparteixen les notes ni les molèsties.</p>
@@ -129,8 +129,9 @@ VIEWS.friends=()=>{
   <div class="sec"><h2>Activitat</h2><button data-a="refreshSocial">Actualitza</button></div>
   ${SOC.loading&&!SOC.at?'<div class="empty">Carregant…</div>':SOC.feed.length?SOC.feed.map(feedCard).join(''):`<div class="card empty small">${SOC.friends.length?'Els teus amics encara no han entrenat aquests dies.':'Encara no tens amics. Comparteix el teu codi!'}</div>`}
   ${SOC.friends.length?`<div class="sec"><h2>Amics (${SOC.friends.length})</h2></div><div class="card list">${SOC.friends.map(f=>`<div class="li"><button class="row grow" data-a="profile" data-id="${f.uid}" style="background:none;border:0;color:inherit;padding:0;text-align:left">${uAvatar(f.photo,1)}<b class="grow">${esc(nm(f.name))}</b></button><button class="ibtn" data-a="friendMenu" data-id="${f.uid}">${ic('dots')}</button></div>`).join('')}</div>`:''}`;
-};
-AFTER.friends=async()=>{if(!FB.user)return;const was=SOC.at;await loadSocial();if(SOC.at!==was)render(true)};
+}
+VIEWS.friends=()=>friendsView(false);VIEWS.social=()=>friendsView(true);
+AFTER.friends=async()=>{if(!FB.user)return;const was=SOC.at;await loadSocial();if(SOC.at!==was)render(true)};AFTER.social=async()=>{if(FB_CONFIG&&!FB.ready){try{await fbInit()}catch(e){}if(S.ui.tab==='social'&&!S.ui.stack.length)render(true);return}return AFTER.friends()};
 function feedCard(f){
   const d=(f.end-f.start)/1000;
   return `<div class="card"><div class="row" style="margin-bottom:8px"><button class="row grow" data-a="profile" data-id="${f.uid}" style="background:none;border:0;color:inherit;padding:0;text-align:left">${uAvatar(f.u&&f.u.photo,1)}<div class="grow"><b>${esc(f.uid===FB.user.uid?'Tu':nm(f.u&&f.u.name))}</b><div class="small muted">${relDay(f.start)} · ${fTime(f.start)}</div></div></button>${f.prs?`<span class="pill gold">${ic('trophy')} ${esc(f.prs)}</span>`:''}</div>
@@ -215,7 +216,7 @@ function privacySheet(){
     (FB.user?`<button class="btn bad block" style="margin-top:20px" data-a="deleteAccount">Esborra el meu compte d'amics</button>`:'')});
 }
 Object.assign(ACT,{
-  friends:()=>{pushView({v:'friends'});if(FB_CONFIG&&!FB.ready)fbInit().then(()=>render(true))},
+  friends:()=>{goTab('social');if(FB_CONFIG&&!FB.ready)fbInit().then(()=>render(true))},
   fbSignIn:()=>fbSignIn(),
   addFriend:()=>{const v=$('#fcode').value;S.ui.pendingCode='';addFriendByCode(v)},
   acceptReq:el=>acceptRequest(el.dataset.id),
