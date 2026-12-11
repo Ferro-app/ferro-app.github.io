@@ -1,16 +1,18 @@
 /* ===== Sincronització entre dispositius (quan has entrat amb Google) =====
    Cada registre (entrenament, rutina, carpeta, exercici, mesura i la configuració) és un document privat a
    users/{uid}/private/sync/items/{id}. Les regles fan que només el propietari el pugui llegir i escriure.
-   Les fotos de progrés i les notes de veu es queden al dispositiu. L'últim canvi guanya. */
+   Les fotos de progrés (una còpia reduïda) i les notes de veu també hi van, si no ho desactives. L'últim canvi guanya. */
 const SYNC_STORES=['ex','routines','folders','workouts','measures'];
 // opcions que són de cada dispositiu i no viatgen
-const SYNC_LOCAL_KEYS=['sync','notify','wake','lastBackup','lastCloud','cloudBk','lvlSeen'];
+const SYNC_MEDIA=['ph','vn'];
+const syncMediaOn=()=>S.settings.syncMedia!==false;
+const SYNC_LOCAL_KEYS=['sync','syncMedia','notify','wake','lastBackup','lastCloud','cloudBk','lvlSeen'];
 const SYNC={applying:false,busy:false,t:null,pulledAt:0,
   q:new Set((()=>{try{return JSON.parse(localStorage.getItem('ferro-syncq')||'[]')}catch(e){return []}})())};
 const syncSaveQ=()=>{try{localStorage.setItem('ferro-syncq',JSON.stringify([...SYNC.q]))}catch(e){}};
 const syncWanted=()=>S.settings.sync!==false&&!!localStorage.getItem('ferro-fb');
 const syncOn=()=>typeof FB!=='undefined'&&FB.ready&&!!FB.user&&S.settings.sync!==false;
-const syncOk=(s,id)=>(SYNC_STORES.includes(s)||(s==='kv'&&id==='settings'))&&(typeof id==='string'||typeof id==='number')&&String(id).length<300;
+const syncOk=(s,id)=>(SYNC_STORES.includes(s)||(s==='kv'&&id==='settings')||(SYNC_MEDIA.includes(s)&&syncMediaOn()))&&(typeof id==='string'||typeof id==='number')&&String(id).length<300;
 const syncCol=()=>FB.m.collection(FB.db,'users',FB.user.uid,'private','sync','items');
 const syncRef=(s,id)=>FB.m.doc(FB.db,'users',FB.user.uid,'private','sync','items',encodeURIComponent(s+'~'+id).replace(/\./g,'%2E'));
 function syncMark(s,id){if(SYNC.applying||!syncWanted()||!syncOk(s,id))return;SYNC.q.add(JSON.stringify([s,id]));syncSaveQ();syncSoon()}
@@ -20,29 +22,58 @@ function syncMark(s,id){if(SYNC.applying||!syncWanted()||!syncOk(s,id))return;SY
   DB.putMany=async(s,a)=>{await PM(s,a);(a||[]).forEach(o=>syncMark(s,o&&o.id))};
   DB.del=async(s,id)=>{await DL(s,id);syncMark(s,id)};
   DB.clear=async s=>{if(!SYNC.applying&&SYNC_STORES.includes(s)&&syncWanted()){try{(await DB.all(s)).forEach(o=>syncMark(s,o.id))}catch(e){}}await CL(s)};
+  // fotos de progrés i notes de veu (bases de dades a part)
+  if(typeof PH!=='undefined'){const pp=PH.put.bind(PH),pd=PH.del.bind(PH),pc=PH.clear.bind(PH);
+    PH.put=async o=>{await pp(o);syncMark('ph',o&&o.id)};PH.del=async id=>{await pd(id);syncMark('ph',id)};
+    PH.clear=async()=>{if(!SYNC.applying&&syncWanted()){try{(await PH.all()).forEach(o=>syncMark('ph',o.id))}catch(e){}}await pc()}}
+  if(typeof VN!=='undefined'){const vp=VN.put,vd=VN.del,vc=VN.clear;VN.all=()=>VN.op('readonly',s=>s.getAll());
+    VN.put=async o=>{const r=await vp(o);syncMark('vn',o&&o.id);return r};VN.del=async id=>{const r=await vd(id);syncMark('vn',id);return r};
+    VN.clear=async()=>{if(!SYNC.applying&&syncWanted()){try{(await VN.all()).forEach(o=>syncMark('vn',o.id))}catch(e){}}return vc()}}
 })();
-function syncSoon(ms=3000){clearTimeout(SYNC.t);if(syncOn())SYNC.t=setTimeout(()=>syncPush().catch(e=>console.warn('sync',e)),ms)}
+const blobB64=async b=>syncB64(new Uint8Array(await b.arrayBuffer()));
+const b64Blob=(s,type)=>new Blob([syncUnB64(s)],{type});
+// còpia reduïda de la foto per al núvol (la de qualitat completa es queda al mòbil)
+async function syncShrink(blob,max=1080,q=.7){const bm=await createImageBitmap(blob);const s=Math.min(1,max/Math.max(bm.width,bm.height));
+  const c=document.createElement('canvas');c.width=Math.round(bm.width*s);c.height=Math.round(bm.height*s);c.getContext('2d').drawImage(bm,0,0,c.width,c.height);bm.close&&bm.close();
+  return new Promise(r=>c.toBlob(r,'image/jpeg',q))}
+async function syncMediaDoc(s,id,u){
+  if(s==='ph'){const o=(await PH.all()).find(p=>p.id===id);if(!o)return {s,k:id,u,del:true};
+    let b=o.blob?await syncShrink(o.blob):null,bb=b?await blobB64(b):'';if(bb.length>700000){b=await syncShrink(o.blob,800,.6);bb=await blobB64(b)}
+    const th=o.th?await blobB64(o.th):'';if(bb.length+th.length>900000)return null;
+    return {s,k:id,u,m:{id:o.id,at:o.at,pose:o.pose||'',w:o.w??null},b:bb,t:th}}
+  const o=await VN.get(id);if(!o)return {s,k:id,u,del:true};
+  const bb=o.blob?await blobB64(o.blob):'';if(bb.length>900000)return null;
+  return {s,k:id,u,m:{id:o.id,at:o.at,d:o.d},b:bb,bt:(o.blob&&o.blob.type)||'audio/webm'}}
+async function syncApplyMedia(r){
+  if(r.s==='ph'){if(r.del){await PH.del(r.k);return 1}const m=r.m||{};if(m.id!==r.k)return 0;
+    // si ja la tens, només s'actualitzen les dades (la foto de qualitat completa del mòbil no es toca)
+    const cur=(await PH.all()).find(p=>p.id===r.k);
+    if(cur){if(cur.at===+m.at&&(cur.pose||'')===(m.pose||'')&&(cur.w??null)===(m.w??null))return 0;await PH.put({...cur,at:+m.at||cur.at,pose:m.pose||'',w:m.w??null});return 1}
+    await PH.put({id:m.id,at:+m.at||Date.now(),pose:m.pose||'',w:m.w??null,blob:r.b?b64Blob(r.b,'image/jpeg'):null,th:r.t?b64Blob(r.t,'image/jpeg'):null,cloud:1});return 1}
+  if(r.del){if(!await VN.get(r.k))return 0;await VN.del(r.k);return 1}const m=r.m||{};if(m.id!==r.k||await VN.get(r.k))return 0;
+  await VN.put({id:m.id,at:+m.at||Date.now(),d:+m.d||0,blob:r.b?b64Blob(r.b,String(r.bt||'audio/webm').slice(0,40)):null});return 1}
+function syncSoon(ms=3000){clearTimeout(SYNC.t);if(syncOn()&&!fbQuotaWait())SYNC.t=setTimeout(()=>syncPush().catch(e=>{console.warn('sync',e);fbQuotaHit(e)}),ms)}
 const syncB64=u8=>{let s='';for(let i=0;i<u8.length;i+=0x8000)s+=String.fromCharCode.apply(null,u8.subarray(i,i+0x8000));return btoa(s)};
 const syncUnB64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
 function syncCleanSettings(o){const c={...o};SYNC_LOCAL_KEYS.forEach(k=>delete c[k]);return c}
-async function syncDoc(s,id){let o=await DB.get(s,id);const u=Date.now();
+async function syncDoc(s,id){const u=Date.now();if(SYNC_MEDIA.includes(s))return syncMediaDoc(s,id,u);let o=await DB.get(s,id);
   if(!o)return {s,k:id,u,del:true};
   if(s==='kv')o=syncCleanSettings(o);
   const j=JSON.stringify(o);if(j.length<600000)return {s,k:id,u,j};
   const z=syncB64(await zip(j));return z.length<900000?{s,k:id,u,z}:null}
 async function syncPush(){
-  if(!syncOn()||SYNC.busy||!SYNC.q.size)return;SYNC.busy=true;
+  if(!syncOn()||SYNC.busy||!SYNC.q.size||fbQuotaWait())return;SYNC.busy=true;
   try{const m=FB.m;const keys=[...SYNC.q];
     for(let i=0;i<keys.length;){const b=m.writeBatch(FB.db);const done=[];let size=0;
       while(i<keys.length&&done.length<100&&size<3000000){const key=keys[i++];let s,id;try{[s,id]=JSON.parse(key)}catch(e){SYNC.q.delete(key);continue}
         if(!syncOk(s,id)){SYNC.q.delete(key);continue}
         const d=await syncDoc(s,id);if(!d){console.warn('sync: massa gran',s,id);SYNC.q.delete(key);continue}
-        size+=(d.j||d.z||'').length+200;b.set(syncRef(s,id),d);done.push(key)}
+        size+=(d.j||d.z||'').length+(d.b||'').length+(d.t||'').length+200;b.set(syncRef(s,id),d);done.push(key)}
       if(done.length){await b.commit();done.forEach(k=>SYNC.q.delete(k));syncSaveQ()}}
   }finally{SYNC.busy=false}
 }
 async function syncPull(full){
-  if(!syncOn()||S.active)return 0;const m=FB.m;
+  if(!syncOn()||S.active||fbQuotaWait())return {ch:0,seen:new Set()};const m=FB.m;
   const last=full?0:+localStorage.getItem('ferro-sync-at')||0;
   // marge de 10 minuts per si els rellotges dels dispositius no van igual
   const since=last?last-600000:0;
@@ -51,6 +82,7 @@ async function syncPull(full){
   try{for(const d of snap.docs){const r=d.data();if(!r||!syncOk(r.s,r.k))continue;
       max=Math.max(max,+r.u||0);seen.add(JSON.stringify([r.s,r.k]));
       if(SYNC.q.has(JSON.stringify([r.s,r.k])))continue; // el canvi local pendent guanya
+      if(SYNC_MEDIA.includes(r.s)){try{if(await syncApplyMedia(r))ch++}catch(e){console.warn(e)}continue}
       if(r.del){if(await DB.get(r.s,r.k)){await DB.del(r.s,r.k);ch++}continue}
       let o;try{o=JSON.parse(r.j!=null?r.j:await unzip(syncUnB64(r.z)))}catch(e){continue}
       if(!o||typeof o!=='object'||o.id!==r.k)continue;
@@ -64,17 +96,19 @@ async function syncPull(full){
 }
 // primera vegada en aquest dispositiu: baixa-ho tot i puja el que només hi ha aquí
 async function syncStart(){
-  if(!syncOn())return;const uid=FB.user.uid;
+  if(!syncOn()||fbQuotaWait())return;const uid=FB.user.uid;
   try{
     if(localStorage.getItem('ferro-sync-init')!==uid){
       toast(t('Sincronitzant les teves dades…'));
       const {ch,seen}=await syncPull(true)||{ch:0,seen:new Set()};
       for(const s of SYNC_STORES)for(const o of await DB.all(s))if(!seen.has(JSON.stringify([s,o.id])))syncMark(s,o.id);
       if(!seen.has(JSON.stringify(['kv','settings'])))syncMark('kv','settings');
+      if(syncMediaOn()){try{for(const o of await PH.all())if(!seen.has(JSON.stringify(['ph',o.id])))syncMark('ph',o.id);
+        for(const o of await VN.all())if(!seen.has(JSON.stringify(['vn',o.id])))syncMark('vn',o.id)}catch(e){}}
       await syncPush();localStorage.setItem('ferro-sync-init',uid);
       toast(ch?t('Dades sincronitzades ✓'):t('Sincronització activada ✓'));
     }else{await syncPush();await syncPull(false)}
-  }catch(e){console.warn('sync',e)}
+  }catch(e){console.warn('sync',e);fbQuotaHit(e)}
 }
 document.addEventListener('visibilitychange',()=>{if(!syncOn())return;
   if(document.visibilityState==='hidden')syncPush().catch(()=>{});
@@ -83,6 +117,13 @@ async function toggleSync(){
   if(S.settings.sync===false){S.settings.sync=true;await saveSettings();localStorage.removeItem('ferro-sync-init');await syncStart()}
   else{if(!await confirmSheet(t('Desactivar la sincronització?'),t('Aquest dispositiu deixarà d\'enviar i rebre canvis. Les dades del núvol i les d\'aquí no s\'esborren.'),t('Desactiva')))return;
     S.settings.sync=false;await saveSettings();SYNC.q.clear();syncSaveQ();toast(t('Sincronització desactivada'))}
+}
+async function toggleSyncMedia(){
+  if(S.settings.syncMedia===false){S.settings.syncMedia=true;await saveSettings();localStorage.removeItem('ferro-sync-init');await syncStart();toast(t('Les fotos i notes de veu també se sincronitzen'))}
+  else{S.settings.syncMedia=false;await saveSettings();[...SYNC.q].forEach(k=>{if(/^\["(ph|vn)"/.test(k))SYNC.q.delete(k)});syncSaveQ();
+    if(await confirmSheet(t('Esborrar-les del núvol?'),t('Les fotos i notes de veu ja no se sincronitzaran. Vols esborrar també les que ja hi ha al núvol? Al mòbil es queden.'),t('Esborra-les'),true)){
+      try{const m=FB.m;const s=await m.getDocs(m.query(syncCol(),m.where('s','in',['ph','vn'])));for(let i=0;i<s.docs.length;i+=300){const b=m.writeBatch(FB.db);s.docs.slice(i,i+300).forEach(d=>b.delete(d.ref));await b.commit()}toast(t('Esborrades del núvol'))}catch(e){toast('No s\'ha pogut esborrar')}}
+    else toast(t('Ja no se sincronitzen'))}
 }
 async function syncDeleteCloud(){const m=FB.m;let n=0;
   for(;;){const s=await m.getDocs(m.query(syncCol(),m.limit(300)));if(!s.docs.length)break;const b=m.writeBatch(FB.db);s.docs.forEach(d=>b.delete(d.ref));await b.commit();n+=s.docs.length}
