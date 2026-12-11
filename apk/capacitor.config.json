@@ -14,5 +14,9 @@
         "google.com"
       ]
     }
+  },
+  "server": {
+    "url": "https://ferro-app.github.io/",
+    "errorPath": "offline.html"
   }
 }

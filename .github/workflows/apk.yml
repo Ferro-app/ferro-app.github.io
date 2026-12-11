@@ -4,7 +4,8 @@ name: APK d'Android
 on:
   push:
     branches: [claude/project-thread-ib3cq4]
-    paths-ignore: ['tests/**', '*.md', 'firestore.rules', 'strava-worker.js']
+    # l'APK carrega la web en directe: només cal una APK nova quan canvia la part d'Android (carpeta apk/)
+    paths: ['apk/**', '.github/workflows/apk.yml']
   workflow_dispatch:
 permissions:
   contents: write
@@ -18,13 +19,11 @@ jobs:
         with: { node-version: 24 }
       - uses: actions/setup-java@v4
         with: { distribution: temurin, java-version: 21 }
-      - name: Web dins de l'app
+      - name: Versió de l'APK
         run: |
-          V=$(grep -o "APP_VERSION='v[0-9]*'" core.js | grep -o "v[0-9]*")
-          echo "APPV=$V" >> "$GITHUB_ENV"; echo "VCODE=${V#v}" >> "$GITHUB_ENV"
-          mkdir -p apk/www
-          rsync -a --exclude apk --exclude tests --exclude .github --exclude .git --exclude .well-known \
-            --exclude firestore.rules --exclude strava-worker.js --exclude '*.md' --exclude 'LICENSE-*' ./ apk/www/
+          V="v$(cat apk/NATIVE_VERSION)"
+          echo "APPV=$V" >> "$GITHUB_ENV"
+          mkdir -p apk/www && cp apk/offline.html apk/www/offline.html && cp apk/offline.html apk/www/index.html
       - name: Capacitor
         working-directory: apk
         run: |
@@ -40,7 +39,6 @@ jobs:
         working-directory: apk/android
         env:
           KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
-          VERSION_CODE: ${{ github.run_number }}
           VERSION_NAME: ${{ env.APPV }}
         run: chmod +x gradlew && ./gradlew assembleRelease --no-daemon -q && cp app/build/outputs/apk/release/app-release*.apk ../../Ferro.apk
       - uses: actions/upload-artifact@v4
@@ -51,4 +49,4 @@ jobs:
         run: |
           if gh release view "apk-${APPV}" >/dev/null 2>&1; then echo "Ja hi ha l'APK de ${APPV}"; exit 0; fi
           gh release create "apk-${APPV}" Ferro.apk --target "${{ github.sha }}" \
-            --title "Ferro ${APPV}" --notes "APK d'Android de Ferro ${APPV}. Instal·la-la sobre l'anterior: les dades es conserven." --latest
+            --title "Ferro APK ${APPV}" --notes "APK d'Android de Ferro ${APPV}. Instal·la-la sobre l'anterior: les dades es conserven." --latest

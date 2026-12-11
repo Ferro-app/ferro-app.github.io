@@ -142,7 +142,7 @@ document.addEventListener('click',async e=>{
   if(S.active){S.active.exercises.forEach(x=>{if(!x._prev)x._prev=lastSets(x.exId,S.active.id)});renderMini();startTick()}
   try{if(navigator.storage&&navigator.storage.persist&&S.workouts.length)navigator.storage.persist()}catch(e){}
   if(typeof apkCheck==='function')setTimeout(apkCheck,4000);
-  if(!IS_APK&&'serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost'))navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>{r.update().catch(()=>{});
+  if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost'))navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>{r.update().catch(()=>{});
     let had=!!navigator.serviceWorker.controller;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had&&!S.active&&!(typeof G!=='undefined'&&G)){had=false;location.reload()}})}).catch(()=>{});
   // obrir un fitxer compartit amb ?import (opcional)
 })();

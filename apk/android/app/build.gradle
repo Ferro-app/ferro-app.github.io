@@ -14,7 +14,7 @@ android {
         applicationId "cat.ferro.app"
         minSdkVersion rootProject.ext.minSdkVersion
         // la versió la posa GitHub Actions (número d'execució) i el nom ve de la versió de la web
-        versionCode((System.getenv('VERSION_CODE') ?: '1') as int)
+        versionCode((System.getenv('VERSION_CODE') ?: file('../../NATIVE_VERSION').text.trim()) as int)
         versionName(System.getenv('VERSION_NAME') ?: '1.0')
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
