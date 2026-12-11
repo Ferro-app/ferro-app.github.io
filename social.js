@@ -1,6 +1,7 @@
 'use strict';
 /* ===== Amics i còpia al núvol (Firebase, pla gratuït) ===== */
-const FB_CONFIG=null; // s'omple amb el firebaseConfig del projecte
+// Projecte Firebase de Ferro (pla gratuït Spark). Aquesta configuració és pública per disseny: la seguretat la donen les regles de Firestore (firestore.rules).
+const FB_CONFIG={apiKey:"AIzaSyBH3LFuMOTsYqRx2w3L2F06Tfm8uQrmawo",authDomain:"ferro-app-1.firebaseapp.com",projectId:"ferro-app-1",storageBucket:"ferro-app-1.firebasestorage.app",messagingSenderId:"970073776884",appId:"1:970073776884:web:7b57881f4f7696ec0134a1"};
 const FB={ready:false,user:null,m:null,auth:null,db:null,profile:null};
 async function fbInit(){
   if(FB.ready)return true;if(!FB_CONFIG)return false;
@@ -117,7 +118,7 @@ VIEWS.friends=()=>{
   if(!FB_CONFIG)return head+`<div class="card empty"><div class="big">🤝</div><b>Aviat!</b><p class="small">Els amics s'activaran quan connectem el projecte de Firebase.</p></div>`;
   if(!FB.user)return head+`<div class="card center" style="padding:24px 18px"><div style="font-size:48px">🤝</div><h2 style="margin:6px 0">Entrena amb els amics</h2>
     <p class="muted small">Afegeix amics amb un codi i mireu-vos els entrenaments i els rècords. Només els teus amics veuen el que fas, i mai no es comparteixen les notes ni les molèsties.</p>
-    <p class="muted small">Si vols, també pots activar una còpia de seguretat al núvol. <a href="#" data-a="privacy">Com es tracten les dades</a></p>
+    <p class="muted small">Si vols, també pots activar una còpia de seguretat al núvol. <a href="#" data-a="privacy" style="color:var(--ac)">Com es tracten les dades</a></p>
     <button class="btn pri block" data-a="fbSignIn">Entra amb Google</button></div>`;
   const P=FB.profile||{};
   return head+`<div class="card row"><button class="ibtn" data-a="myProfile" style="padding:0;width:auto;height:auto" aria-label="Perfil">${uAvatar(P.photo)}</button><div class="grow"><b>${esc(P.name||'')}</b><div class="small muted">El teu codi d'amic</div><div class="fcode">${esc(P.code||'')}</div></div>
