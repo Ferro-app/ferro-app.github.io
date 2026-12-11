@@ -176,6 +176,16 @@ function readPain(root,w){const r=root.querySelector('#plvl');if(!r)return false
 function soreCard(){const s=soreSet();
   return `<div class="sec"><h2>Tens molèsties?</h2></div><div class="card"><p class="small muted" style="margin:0 0 10px">${t('Marca on et fa mal i t\'avisaré quan un exercici ho treballi. El generador també ho evitarà.')}</p>
   <div class="chips" style="flex-wrap:wrap">${Object.entries(MUSCLES).filter(([k])=>!['full','cardio','other'].includes(k)).map(([k,l])=>`<button class="chip ${s.has(k)?'on':''}" data-a="soreTog" data-k="${k}">${l}</button>`).join('')}</div></div>`}
+/* full ràpid per marcar molèsties des de qualsevol lloc (inici, generador, entrenament) */
+function soreSheet(after){const chips=()=>{const s=soreSet();return Object.entries(MUSCLES).filter(([k])=>!['full','cardio','other'].includes(k)).map(([k,l])=>`<button class="chip ${s.has(k)?'on':''}" data-k="${k}" aria-pressed="${s.has(k)}">${l}</button>`).join('')};
+  const L=openSheet({title:'Tens molèsties?',body:`<p class="small muted" style="margin:0 0 10px">${t('Marca on et fa mal i t\'avisaré quan un exercici ho treballi. El generador també ho evitarà.')}</p>
+    <div class="chips" id="sorech" style="flex-wrap:wrap">${chips()}</div><button class="btn pri block" style="margin-top:14px" data-close>${t('Fet')}</button>`,
+    onClose:()=>{render(true);if(after)after()}});
+  L.body.querySelector('#sorech').onclick=async e=>{const b=e.target.closest('[data-k]');if(!b)return;const s=soreSet();const k=b.dataset.k;s.has(k)?s.delete(k):s.add(k);S.settings.sore=[...s];await saveSettings();
+    b.classList.toggle('on',s.has(k));b.setAttribute('aria-pressed',s.has(k))}}
+function soreHomeCard(){const s=[...soreSet()];
+  return `<button class="card row" data-a="soreSheet" style="gap:12px;width:100%;text-align:left;align-items:center"><div style="font-size:26px">🩹</div><div class="grow"><b>${s.length?t('Molèsties'):t('Tens molèsties?')}</b>
+    <div class="small muted">${s.length?s.map(m=>esc(t(MUSCLES[m]||m))).join(', '):t('Marca-les i Ferro t\'avisarà i les evitarà')}</div></div>${ic('right','dim')}</button>`}
 function painCard(){
   const pts=S.workouts.filter(w=>w.pain&&w.pain.lvl!=null).map(w=>({x:w.start,y:w.pain.lvl,lbl:w.pain.zone})).reverse();
   if(!pts.length)return '';const last=pts[pts.length-1];

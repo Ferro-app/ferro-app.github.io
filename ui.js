@@ -161,6 +161,7 @@ VIEWS.home=()=>{
       <div class="stat"><b>${fVol(volT)}</b><span>Volum ${volL?`<span style="color:${volT>=volL?'var(--ok)':'var(--tx3)'}">${volT>=volL?'▲':'▼'}${Math.abs(Math.round((volT-volL)/volL*100))}%</span>`:''}</span></div>
       <div class="stat"><b>${fDurLong(thisW.reduce((a,w)=>a+wkStats(w).dur,0))}</b><span>Temps</span></div>
       <div class="stat"><b>${thisW.reduce((a,w)=>a+wkStats(w).sets,0)}</b><span>Sèries</span></div></div></div>
+  ${typeof soreHomeCard==='function'?soreHomeCard():''}
   ${typeof recoveryCard==='function'?recoveryCard():''}
   <div class="card">${calendarHTML()}</div>
   <div class="sec"><h2>Últimes 12 setmanes</h2></div>

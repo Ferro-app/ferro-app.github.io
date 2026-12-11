@@ -95,7 +95,7 @@ async function backfillFeed(){if(!FB.profile||!FB.profile.share)return;for(const
 async function unpublishAll(){const m=FB.m;const s=await m.getDocs(m.collection(FB.db,'users',FB.user.uid,'workouts'));for(const d of s.docs)await m.deleteDoc(d.ref)}
 /* --- còpia de seguretat al núvol (privada) --- */
 let _cbT=null;
-function cloudBackupSoon(){if(!FB.user||!S.settings.cloudBk)return;clearTimeout(_cbT);_cbT=setTimeout(cloudBackup,4000)}
+function cloudBackupSoon(){} // substituïda per la sincronització (sync.js)
 async function cloudBackup(){
   if(!FB.user)return false;const m=FB.m;
   const data={app:'ferro',version:1,exported:Date.now(),settings:S.settings,exercises:[...S.ex.values()].filter(e=>e.custom||e.notes||e.edited),routines:S.routines,folders:S.folders,workouts:S.workouts,measures:S.measures};
@@ -279,7 +279,6 @@ function privacySheet(){
     B('🔄 Sincronització entre dispositius','Si entres amb Google, els entrenaments, rutines, exercicis, mesures i la configuració es guarden al teu compte perquè els tinguis a tots els dispositius. Només tu els pots llegir des de l\'app, però l\'administrador del projecte Firebase hi podria accedir tècnicament. També s\'hi guarda una còpia reduïda de les fotos de progrés i les notes de veu (es pot desactivar a part). Es pot desactivar al menú de Social.')+
     B('🤝 Amics (opcional)','Si entres amb Google, es guarden el teu nom, la foto de Google, el codi d\'amic, la presentació i uns números (entrenaments i setmanes seguides). Si comparteixes els entrenaments, els amics en veuen un resum: nom, durada, volum, sèries, exercicis i la millor sèrie. Mai les notes, les molèsties, les mesures ni les fotos. Ningú que no sigui amic teu ho pot veure, i no hi ha cap cercador d\'usuaris.')+
     B('💬 Comentaris i ànims','Els veuen el propietari de l\'entrenament i els seus amics. Pots esborrar els teus comentaris, i els que et deixin a tu.')+
-    B('☁️ Còpia al núvol (opcional)','Està desactivada si no l\'actives tu. Inclou totes les dades menys les fotos i les notes de veu.')+
     B('🔗 Enllaços de rutines','La rutina va dins del mateix enllaç; no passa per cap servidor. Les notes només hi van si ho tries.')+
     B('🗺️ Mapes i Strava','Per veure el mapa, OpenStreetMap rep quina zona mires. La clau d\'Strava només es guarda al teu mòbil i no entra a les còpies.')+
     B('🌐 La web','La pàgina és a GitHub Pages, que com qualsevol web veu l\'adreça IP de qui l\'obre.')+
@@ -313,7 +312,7 @@ Object.assign(ACT,{
     P[f]=f==='name'?(nm(v)||P.name):String(v).slice(0,160);try{await saveProfile();if(f==='name'){S.settings.name=P.name;await saveSettings()}toast('Desat ✓');closeSheet();profileSheet(FB.user.uid);render(true)}catch(e){toast('No s\'ha pogut desar')}},
   shareCode:()=>{const url=location.origin+location.pathname+'#f='+FB.profile.code;const t=`Afegeix-me a Ferro 💪 El meu codi és ${FB.profile.code}`;if(navigator.share)navigator.share({text:t,url}).catch(()=>{});else navigator.clipboard.writeText(t+' '+url).then(()=>toast('Copiat'))},
   friendMenu:async el=>{const f=SOC.friends.find(x=>x.uid===el.dataset.id);if(!f)return;const v=await menuSheet(esc(f.name),[{label:'Deixa de ser amics',icon:'x',v:'rm',bad:true}]);if(v==='rm'&&await confirmSheet('Deixar de ser amics?',`${esc(f.name)} ja no veurà els teus entrenaments ni tu els seus.`,'Elimina',true))removeFriend(f.uid)},
-  friendsMenu:async()=>{const P=FB.profile;const v=await menuSheet('Amics',[{label:P.share?'Deixa de compartir els meus entrenaments':'Comparteix els meus entrenaments',icon:'share',v:'sh'},{label:'El meu perfil',icon:'user',v:'pr'},{label:S.settings.sync===false?'Sincronització entre dispositius: desactivada':'Sincronització entre dispositius: activada',icon:'replay',v:'sy'},S.settings.sync===false?null:{label:S.settings.syncMedia===false?'Fotos i notes de veu: només al mòbil':'Fotos i notes de veu: se sincronitzen',icon:'replay',v:'sm'},{label:S.settings.cloudBk?'Còpia automàtica al núvol: activada':'Còpia automàtica al núvol: desactivada',icon:'upload',v:'cb'},S.settings.cloudBk?{label:'Fes una còpia al núvol ara',icon:'upload',v:'bk'}:null,{label:'Restaura des del núvol',icon:'download',v:'rs'},{label:'Privadesa',icon:'lock',v:'pv'},{label:'Tanca la sessió',icon:'x',v:'out'},{label:'Esborra el meu compte',icon:'trash',v:'del',bad:true}]);
+  friendsMenu:async()=>{const P=FB.profile;const v=await menuSheet('Amics',[{label:P.share?'Deixa de compartir els meus entrenaments':'Comparteix els meus entrenaments',icon:'share',v:'sh'},{label:'El meu perfil',icon:'user',v:'pr'},{label:S.settings.sync===false?'Sincronització entre dispositius: desactivada':'Sincronització entre dispositius: activada',icon:'replay',v:'sy'},S.settings.sync===false?null:{label:S.settings.syncMedia===false?'Fotos i notes de veu: només al mòbil':'Fotos i notes de veu: se sincronitzen',icon:'replay',v:'sm'},{label:'Privadesa',icon:'lock',v:'pv'},{label:'Tanca la sessió',icon:'x',v:'out'},{label:'Esborra el meu compte',icon:'trash',v:'del',bad:true}]);
     if(v==='pr')profileSheet(FB.user.uid);else if(v==='sy')toggleSync();else if(v==='sm')toggleSyncMedia();else if(v==='cb')toggleCloudBk();else if(v==='pv')privacySheet();else if(v==='del')deleteAccount();
     else if(v==='sh'){P.share=!P.share;await saveProfile();if(P.share)await backfillFeed();else await unpublishAll();toast(P.share?'Comparteixes els entrenaments amb els amics':'Ja no comparteixes res')}
     else if(v==='bk'){toast('Desant al núvol…');if(await cloudBackup())toast('Còpia al núvol feta ✓')}
@@ -324,5 +323,5 @@ async function socialAfterSave(w){if(!FB_CONFIG||!localStorage.getItem('ferro-fb
 async function socialBoot(){
   const m=location.hash.match(/#f=([A-Za-z0-9]{6})/);
   if(m){history.replaceState(null,'',location.pathname);S.ui.pendingCode=m[1].toUpperCase();ACT.friends();toast('Toca "Afegeix" per afegir l\'amic')}
-  if(FB_CONFIG&&localStorage.getItem('ferro-fb')){try{await fbInit();if(FB.user&&S.settings.cloudBk&&(!S.settings.lastCloud||Date.now()-S.settings.lastCloud>3*DAY))cloudBackupSoon()}catch(e){}}
+  if(FB_CONFIG&&localStorage.getItem('ferro-fb')){try{await fbInit();}catch(e){}}
 }

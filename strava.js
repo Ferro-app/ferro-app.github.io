@@ -7,8 +7,11 @@ const STRAVA_TYPE={run:'Run',walk:'Walk',hike:'Hike',trail:'TrailRun',bike:'Ride
   yoga:'Yoga',pilates:'Pilates',padel:'Padel',tennis:'Tennis',football:'Soccer',volley:'Volleyball',basket:'Basketball',climb:'RockClimbing',dance:'Dance',hiit:'HighIntensityIntervalTraining',
   spin:'Ride',treadmill:'Run',elliptical:'Elliptical',rowerg:'Rowing',swimpool:'Swim'};
 const stravaType=w=>w.gps?(STRAVA_TYPE[w.gps.sport]||'Workout'):'WeightTraining';
+/* App de Strava compartida de Ferro: el Client Secret viu en un servidor petit (Cloudflare Worker, gratis) que només
+   fa l'intercanvi de tokens. Quan és null, cada usuari fa servir la seva pròpia app (mode antic). */
+const STRAVA_SHARED=null; // {id:'123456',proxy:'https://ferro-strava.EL-TEU-COMPTE.workers.dev'}
 const ST={get cfg(){try{return JSON.parse(localStorage.getItem('ferro-strava')||'{}')}catch(e){return{}}},set cfg(v){localStorage.setItem('ferro-strava',JSON.stringify(v))}};
-const stravaReady=()=>{const c=ST.cfg;return !!(c.id&&c.secret&&c.refresh)};
+const stravaReady=()=>{const c=ST.cfg;return !!(c.id&&(c.secret||c.shared)&&c.refresh)};
 function stravaDesc(w){
   if(w.gps)return (w.notes?w.notes+'\n\n':'')+t('Gravat amb Ferro')+' 💪 https://ferro-app.github.io/';
   const lines=w.exercises.map(x=>{const e=exOf(x.exId);const ss=x.sets.filter(s=>s.type!=='w');
@@ -35,11 +38,12 @@ async function stravaManual(w){
     <p class="small dim" style="margin-top:10px">Per no haver de fer res cada vegada: Configuració → Strava → Connecta.</p>`});
   const rc=L.body.querySelector('#streconn');if(rc)rc.onclick=()=>stravaAuthorize();return L}
 /* ---------- OAuth i API ---------- */
-function stravaAuthorize(){const c=ST.cfg;if(!c.id){toast('Primer posa el Client ID');return}
+function stravaAuthorize(){if(STRAVA_SHARED&&!ST.cfg.secret)ST.cfg={...ST.cfg,id:STRAVA_SHARED.id,shared:true};const c=ST.cfg;if(!c.id){toast('Primer posa el Client ID');return}
   const redir=location.origin+location.pathname;const st=Math.random().toString(36).slice(2,12);localStorage.setItem('ferro-strava-state',st);
   location.href=`https://www.strava.com/oauth/mobile/authorize?client_id=${encodeURIComponent(c.id)}&redirect_uri=${encodeURIComponent(redir)}&response_type=code&approval_prompt=auto&scope=activity:write,activity:read_all&state=${st}`}
 async function stravaToken(body){const c=ST.cfg;
-  const r=await fetch('https://www.strava.com/oauth/token',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({client_id:c.id,client_secret:c.secret,...body})});
+  const r=c.shared&&STRAVA_SHARED?await fetch(STRAVA_SHARED.proxy,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)})
+    :await fetch('https://www.strava.com/oauth/token',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({client_id:c.id,client_secret:c.secret,...body})});
   const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.message||('Strava '+r.status));
   ST.cfg={...ST.cfg,access:j.access_token,refresh:j.refresh_token,exp:j.expires_at,athlete:j.athlete?`${j.athlete.firstname||''} ${j.athlete.lastname||''}`.trim():ST.cfg.athlete};return j}
 async function stravaAccess(){const c=ST.cfg;if(!c.refresh)throw new Error('Strava no connectat');if(c.access&&c.exp*1000>Date.now()+60000)return c.access;
@@ -50,7 +54,7 @@ async function stravaCheckReturn(){const u=new URL(location.href);const code=u.s
   const st=localStorage.getItem('ferro-strava-state');const back=u.searchParams.get('state');
   if(st&&back&&st!==back){toast('Strava: la connexió ha caducat, torna-ho a provar');return}
   localStorage.removeItem('ferro-strava-state');
-  if(!ST.cfg.id||!ST.cfg.secret){toast('Falta el Client ID o el Secret a Configuració → Strava');return}
+  if(!ST.cfg.id||!(ST.cfg.secret||ST.cfg.shared)){toast('Falta el Client ID o el Secret a Configuració → Strava');return}
   if(!/activity:write/.test(u.searchParams.get('scope')||'')){toast('Cal donar permís per pujar activitats');return}
   try{await stravaToken({code,grant_type:'authorization_code'});ST.cfg={...ST.cfg,auto:ST.cfg.auto!==false};
     confirmSheet('✓ Strava connectat',`${ST.cfg.athlete?esc(ST.cfg.athlete)+': ':''}a partir d'ara els entrenaments es pengen sols en acabar-los (ho pots canviar a Configuració → Strava).<br><br><span class="small muted">Si aquesta pàgina s'ha obert al navegador i no a l'app, ja la pots tancar i tornar a Ferro.</span>`,'Entesos')}
@@ -72,17 +76,22 @@ async function stravaUpload(w,quiet){
   }catch(e){toast('Strava: '+esc(e.message||String(e)));if(!quiet)console.warn(e)}}
 function stravaSettingsHTML(){const c=ST.cfg;
   return `<div class="card" style="margin-bottom:12px"><div class="row between"><h3>🟧 Strava</h3><span class="small ${stravaReady()?'':'muted'}">${stravaReady()?'Connectat'+(c.athlete?': '+esc(c.athlete):''):'No connectat'}</span></div>
-  <p class="small muted" style="margin:6px 0 10px">Perquè Ferro pugi els entrenaments sol, crea una "app" gratuïta a <a href="https://www.strava.com/settings/api" target="_blank" rel="noopener" style="color:var(--ac)">strava.com/settings/api</a> i enganxa aquí el Client ID i el Client Secret. Es desen només en aquest mòbil.</p>
-  <div class="row"><div class="field grow"><label>Client ID</label><input class="inp" id="stid" inputmode="numeric" value="${esc(c.id||'')}"></div><div class="field grow"><label>Client Secret</label><input class="inp" id="stsec" type="password" value="${c.secret?'••••••••':''}" autocomplete="off"></div></div>
+  ${STRAVA_SHARED?`<p class="small muted" style="margin:6px 0 10px">Connecta el teu compte i Ferro pujarà els entrenaments sol.</p>`:''}
+  ${STRAVA_SHARED?'<details style="margin-bottom:10px"><summary class="small muted">Avançat: fes servir la teva pròpia app de Strava</summary>':''}
+  <p class="small muted" style="margin:6px 0 10px">${STRAVA_SHARED?'Opcional. ':'Perquè Ferro pugi els entrenaments sol, '}crea una "app" gratuïta a <a href="https://www.strava.com/settings/api" target="_blank" rel="noopener" style="color:var(--ac)">strava.com/settings/api</a> i enganxa aquí el Client ID i el Client Secret. Es desen només en aquest mòbil.</p>
+  <div class="row"><div class="field grow"><label>Client ID</label><input class="inp" id="stid" inputmode="numeric" value="${esc(c.shared?'':c.id||'')}"></div><div class="field grow"><label>Client Secret</label><input class="inp" id="stsec" type="password" value="${c.secret?'••••••••':''}" autocomplete="off"></div></div>
+  ${STRAVA_SHARED?'</details>':''}
   <div class="row" style="gap:8px"><button class="btn pri grow" id="stgo">${stravaReady()?'Torna a connectar':'Connecta Strava'}</button>${stravaReady()?'<button class="btn" id="stoff">Desconnecta</button>':''}</div>
   ${stravaReady()?`<button class="btn block" style="margin-top:8px" data-a="stravaImport">${ic('download')} Importa activitats de Strava</button><p class="tiny dim" style="margin:4px 0 0">Porta a Ferro el que gravis amb el rellotge, Technogym o altres apps connectades a Strava.</p>`:''}
   <div class="li" style="padding:10px 0 0"><div class="grow"><b>Penja automàticament</b><div class="small muted">Quan acabis un entrenament o activitat</div></div><label class="switch"><input type="checkbox" id="stauto" ${c.auto?'checked':''}><span></span></label></div></div>`}
 function stravaSettingsBind(B){const q=s=>B.querySelector(s);if(!q('#stgo'))return;
   q('#stid').onchange=e=>{ST.cfg={...ST.cfg,id:e.target.value.trim()}};
   q('#stsec').onchange=e=>{const v=e.target.value.trim();if(v&&!/^•+$/.test(v))ST.cfg={...ST.cfg,secret:v}};
-  q('#stgo').onclick=()=>{q('#stid').onchange({target:q('#stid')});q('#stsec').onchange({target:q('#stsec')});if(!ST.cfg.id||!ST.cfg.secret){toast('Falta el Client ID o el Client Secret');return}stravaAuthorize()};
+  q('#stgo').onclick=()=>{const id=q('#stid').value.trim(),sec=q('#stsec').value.trim();
+    if(STRAVA_SHARED&&!id){ST.cfg={auto:ST.cfg.auto,id:STRAVA_SHARED.id,shared:true};stravaAuthorize();return}
+    q('#stid').onchange({target:q('#stid')});q('#stsec').onchange({target:q('#stsec')});ST.cfg={...ST.cfg,shared:false};if(!ST.cfg.id||!ST.cfg.secret){toast('Falta el Client ID o el Client Secret');return}stravaAuthorize()};
   q('#stauto').onchange=e=>{ST.cfg={...ST.cfg,auto:e.target.checked}};
-  if(q('#stoff'))q('#stoff').onclick=async()=>{const c=ST.cfg;try{if(c.access)await fetch('https://www.strava.com/oauth/deauthorize',{method:'POST',headers:{Authorization:'Bearer '+c.access}})}catch(e){}ST.cfg={id:c.id};toast('Strava desconnectat');closeSheet();settingsSheet()}}
+  if(q('#stoff'))q('#stoff').onclick=async()=>{const c=ST.cfg;try{if(c.access)await fetch('https://www.strava.com/oauth/deauthorize',{method:'POST',headers:{Authorization:'Bearer '+c.access}})}catch(e){}ST.cfg=c.shared?{}:{id:c.id,secret:c.secret};toast('Strava desconnectat');closeSheet();settingsSheet()}}
 function stravaAfterSave(w){if(ST.cfg.auto&&stravaReady())setTimeout(()=>stravaUpload(w,true),1500)}
 /* ---------- Importar activitats de Strava (també les de Technogym, Garmin…) ---------- */
 const STRAVA_IN={Run:'run',VirtualRun:'treadmill',TrailRun:'trail',Walk:'walk',Hike:'hike',Ride:'bike',VirtualRide:'spin',MountainBikeRide:'mtb',GravelRide:'bike',EBikeRide:'bike',EMountainBikeRide:'mtb',

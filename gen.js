@@ -109,7 +109,8 @@ function genSheet(){
     <div class="field"><label>Nivell</label>${seg('glvl',Object.entries(GEN_LVL),o.lvl)}</div>
     <div class="field"><label>Intensitat</label>${seg('gint',Object.entries(GEN_INT),o.int)}</div>
     <div class="field"><label>Cardio</label>${seg('gcar',Object.entries(GEN_CARDIO),o.cardio)}</div>
-    ${soreSet().size?`<label class="row" style="gap:10px;margin:4px 0"><input type="checkbox" id="gsore" ${o.avoidSore!==false?'checked':''}> <span class="small">${t('Evita els músculs amb molèsties')}: ${[...soreSet()].map(m=>esc(t(MUSCLES[m]||m))).join(', ')}</span></label>`:''}`};
+    ${soreSet().size?`<label class="row" style="gap:10px;margin:4px 0"><input type="checkbox" id="gsore" ${o.avoidSore!==false?'checked':''}> <span class="small">${t('Evita els músculs amb molèsties')}: ${[...soreSet()].map(m=>esc(t(MUSCLES[m]||m))).join(', ')}</span></label>`:''}
+    <button class="btn ghost sm" id="gsoreed" style="padding-left:0">🩹 ${soreSet().size?t('Canvia les molèsties'):t('Tens molèsties? Marca-les')}</button>`};
   const prev=()=>{W=genWorkout(o,seed);B.querySelector('#gprev').innerHTML=`<div class="card"><b>${esc(W.name)}</b>${W.exercises.map(x=>{const e=exOf(x.exId);const s=x.sets[0];
       return `<div class="row" style="margin-top:8px">${avatar(e)}<div class="grow"><div class="small"><b>${esc(e.name)}</b></div><div class="tiny muted">${x.sets.length} × ${s.t?fDur(s.t):s.r2?s.r+'-'+s.r2:s.r||''}${s.type==='w'?' · '+t('escalfament'):''}</div></div></div>`}).join('')}</div>`};
   const save=()=>{S.settings.gen={...o};saveSettings()};
@@ -117,6 +118,7 @@ function genSheet(){
     if(p==='gmin')o.min=+v;else if(p==='gfoc')o.focus=v;else if(p==='gsp')o.sport=v;else if(p==='geq')o.eq=v;else if(p==='glvl')o.lvl=v;else if(p==='gint')o.int=v;else if(p==='gcar')o.cardio=v;
     else if(p==='gmat'){const m=new Set(o.mat||[]);m.has(v)?m.delete(v):m.add(v);o.mat=[...m]}else return;seed=Math.random();form();prev()});
   B.addEventListener('change',e=>{if(e.target.id==='gsore'){o.avoidSore=e.target.checked;prev()}});
+  B.addEventListener('click',e=>{if(e.target.closest('#gsoreed'))soreSheet(()=>{seed=Math.random();form();prev()})});
   B.querySelector('#gnew').onclick=()=>{seed=Math.random();prev()};
   B.querySelector('#ggo').onclick=()=>{if(!W||!W.exercises.length)return;save();closeSheet(L);startWorkout({kind:'routine',r:{id:null,name:W.name,exercises:clone(W.exercises)}})};
   B.querySelector('#gsave').onclick=async()=>{if(!W||!W.exercises.length)return;save();const r={id:'r_'+uid(),name:W.name.replace(/^⚡ /,''),folderId:null,order:S.routines.length,notes:'',exercises:clone(W.exercises)};S.routines.push(r);await DB.put('routines',r);toast('Rutina desada ✓');render(true)};
