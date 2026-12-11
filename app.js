@@ -37,6 +37,7 @@ const ACT={
     if(!await confirmSheet('Eliminar l\'exercici?',n?`Apareix en ${n} entrenaments. L'historial es mantindrà però l'exercici sortirà com a "eliminat".`:'No l\'has fet servir mai.','Elimina',true))return;
     S.ex.delete(id);await DB.del('ex',id);popView();toast('Exercici eliminat')},
   musclePer:el=>{S.ui.musclePer=+el.dataset.k;render(true)},
+  progTab:el=>{S.ui.progTab=el.dataset.k;render(true);window.scrollTo(0,0);const m=document.querySelector('#view');if(m&&m.scrollTo)m.scrollTo(0,0)},
   mField:el=>{S.ui.mField=el.dataset.k;render(true)},
   addMeasure:()=>measureForm(null),
   photos:()=>photosSheet(),
@@ -47,6 +48,7 @@ const ACT={
   plateCalc:()=>plateCalc(0),
   importHevy:()=>importHevy(),
   stravaImport:()=>stravaImport(),
+  replay:el=>replayWorkout(el.dataset.id),
   exportJSON:()=>exportJSON(),
   importJSON:()=>importJSON(),
   exportCSV:()=>exportCSV(),

@@ -20,11 +20,58 @@ async function b3dLoad(){
       for(let t=0;t<p.i;t+=3){const a=ix[t]*3,b=ix[t+1]*3,c=ix[t+2]*3;
         const ux=pos[b]-pos[a],uy=pos[b+1]-pos[a+1],uz=pos[b+2]-pos[a+2],vx=pos[c]-pos[a],vy=pos[c+1]-pos[a+1],vz=pos[c+2]-pos[a+2];
         const nx=uy*vz-uz*vy,ny=uz*vx-ux*vz,nz=ux*vy-uy*vx;for(const k of [a,b,c]){nor[k]+=nx;nor[k+1]+=ny;nor[k+2]+=nz}}
-      p.pos=pos;p.nor=nor;p.ix=big?ix:ix;p.big=big;
+      p.pos=pos;p.nor=nor;p.ix=big?ix:ix;p.big=big;let sy=0;for(let i=1;i<pos.length;i+=3)sy+=pos[i];p._my=sy/p.v;
     });
     B3D.data=meta;return meta})();
   return B3D.loading;
 }
+/* ---- variant del cos: sense crani (cap de maniquí) i noi/noia segons el sexe triat ---- */
+function b3dNormals(pos,ix){const nor=new Float32Array(pos.length);
+  for(let t=0;t<ix.length;t+=3){const a=ix[t]*3,b=ix[t+1]*3,c=ix[t+2]*3;
+    const ux=pos[b]-pos[a],uy=pos[b+1]-pos[a+1],uz=pos[b+2]-pos[a+2],vx=pos[c]-pos[a],vy=pos[c+1]-pos[a+1],vz=pos[c+2]-pos[a+2];
+    const nx=uy*vz-uz*vy,ny=uz*vx-ux*vz,nz=ux*vy-uy*vx;for(const k of [a,b,c]){nor[k]+=nx;nor[k+1]+=ny;nor[k+2]+=nz}}
+  return nor}
+/* esfera deformada: f(x,y,z) de la direcció unitària → radi multiplicador */
+function b3dBlob(c,r,f,nu=48,nv=32){const pos=[],ix=[];
+  for(let j=0;j<=nv;j++){const th=j/nv*Math.PI;for(let i=0;i<=nu;i++){const ph=i/nu*2*Math.PI;
+    const x=Math.sin(th)*Math.sin(ph),y=Math.cos(th),z=Math.sin(th)*Math.cos(ph);const k=f?f(x,y,z):1;
+    pos.push(c[0]+x*r[0]*k,c[1]+y*r[1]*k,c[2]+z*r[2]*k)}}
+  for(let j=0;j<nv;j++)for(let i=0;i<nu;i++){const a=j*(nu+1)+i,b=a+nu+1;ix.push(a,a+1,b,a+1,b+1,b)}
+  // ordre de vèrtexs: normals cap a fora
+  const P=new Float32Array(pos),I=new Uint16Array(ix);return {pos:P,ix:I,i:I.length,big:false,nor:b3dNormals(P,I)}}
+const b3dG=(x,s)=>Math.exp(-(x*x)/(2*s*s));
+function b3dVariant(D,sex){
+  const key=sex==='f'?'f':'m';D.var=D.var||{};if(D.var[key])return D.var[key];
+  const keep=D.parts.filter(p=>!(p.g===''&&p._my>0.795));
+  // caixa del crani original → mida i lloc del cap
+  let mn=[9,9,9],mx=[-9,-9,-9];D.parts.filter(p=>p.g===''&&p._my>0.795).forEach(p=>{for(let i=0;i<p.pos.length;i+=3)for(let k=0;k<3;k++){const v=p.pos[i+k];if(v<mn[k])mn[k]=v;if(v>mx[k])mx[k]=v}});
+  if(mn[0]>mx[0]){mn=[-.087,.755,-.124];mx=[.087,1,.114]}
+  const fem=key==='f';
+  const hc=[0,(mn[1]+mx[1])/2+.005,(mn[2]+mx[2])/2-.004],hr=[(mx[0]-mn[0])/2*(fem?.95:1),(mx[1]-mn[1])/2*.98,(mx[2]-mn[2])/2*.96];
+  const head=b3dBlob(hc,hr,(x,y,z)=>{let k=1;
+    if(y<0){const t=Math.pow(-y,1.4);k*=1-.22*t*(1-Math.max(0,z)*.4)*(fem?1.15:1)}                 // mandíbula més estreta
+    if(z<0)k*=1+.05*(-z)*(y>-.3?1:0);                                                                // clatell
+    k+=.07*b3dG(x,.07)*b3dG(y+.1,.1)*Math.max(0,z)**6;                                             // nas
+    k+=.04*b3dG(y-.2,.08)*Math.max(0,z)**3*(1-b3dG(x,.06)*.3);                                       // cella
+    k-=.035*(b3dG(x-.36,.11)+b3dG(x+.36,.11))*b3dG(y-.08,.09)*Math.max(0,z)**2;                     // ulls
+    k+=.04*b3dG(x,.12)*b3dG(y+.72,.12)*Math.max(0,z)**2;                                             // barbeta
+    k+=.06*(b3dG(x-1,.12)+b3dG(x+1,.12))*b3dG(y,.18)*b3dG(z+.05,.25);                                // orelles
+    return k});
+  const extra=[{...head,g:'',n:'',skin:1}];
+  if(fem){ // monyo
+    extra.push({...b3dBlob([0,hc[1]+hr[1]*.3,hc[2]-hr[2]*.88],[hr[0]*.42,hr[1]*.32,hr[2]*.34],null,24,16),g:'',n:'',hair:1});
+  }
+  let parts=keep;
+  if(fem){
+    // malucs una mica més amples i cintura una mica més estreta (només tronc i cames, no els braços)
+    const xf=(x,y)=>{const inner=1-Math.min(1,Math.max(0,(Math.abs(x)-.16)/.06));return 1+inner*(.07*b3dG(y+.06,.12)-.05*b3dG(y-.2,.07))};
+    // pit: el pectoral s'infla suaument cap endavant (sense peces noves)
+    const pec=keep.filter(p=>p.g==='chest');let a=[9,9,9],b=[-9,-9,-9];pec.forEach(p=>{for(let i=0;i<p.pos.length;i+=3)for(let k=0;k<3;k++){const v=p.pos[i+k];if(v<a[k])a[k]=v;if(v>b[k])b[k]=v}});
+    const pw=(b[0]-a[0])/2,py=a[1]+(b[1]-a[1])*.3,pz=b[2]-.05;
+    const bulge=(x,y,z)=>z<pz-.04?0:.042*(b3dG(x-pw*.5,pw*.22)+b3dG(x+pw*.5,pw*.22))*b3dG(y-py,pw*.24)*Math.min(1,Math.max(0,(z-(pz-.04))/.04));
+    parts=keep.map(p=>{if(p.pos.length<3)return p;const pos=new Float32Array(p.pos);for(let i=0;i<pos.length;i+=3){const x=pos[i],y=pos[i+1],z=pos[i+2];pos[i]*=xf(x,y);pos[i+2]+=bulge(x,y,z);pos[i+1]-=bulge(x,y,z)*.35}return {...p,pos,nor:b3dNormals(pos,p.ix)}});
+  }
+  return D.var[key]=parts.concat(extra)}
 function b3dSupported(){try{const c=document.createElement('canvas');return !!(c.getContext('webgl')||c.getContext('experimental-webgl'))}catch(e){return false}}
 const b3dHex=c=>{if(!c)return[.5,.5,.5,1];if(c.startsWith('#')){const n=parseInt(c.slice(1),16);return[(n>>16&255)/255,(n>>8&255)/255,(n&255)/255,1]}
   const m=c.match(/rgba?\(([^)]+)\)/);if(m){const v=m[1].split(',').map(Number);return[v[0]/255,v[1]/255,v[2]/255,v[3]??1]}return[.5,.5,.5,1]};
@@ -32,7 +79,7 @@ function b3dVar(name,el){return getComputedStyle(el||document.documentElement).g
 /* opts: {fill:m=>css color|null, info:{m:text}, tip:element} */
 async function body3dMount(wrap,opts){
   const cv=document.createElement('canvas');cv.className='b3d';wrap.prepend(cv);
-  const gl=cv.getContext('webgl',{antialias:true,preserveDrawingBuffer:false});if(!gl)throw new Error('no webgl');
+  const gl=cv.getContext('webgl',{antialias:true,preserveDrawingBuffer:!!opts.preserve});if(!gl)throw new Error('no webgl');
   const D=await b3dLoad();
   const vs=`attribute vec3 p;attribute vec3 n;uniform mat4 M;uniform mat4 P;varying vec3 vn;varying vec3 vp;void main(){vec4 w=M*vec4(p,1.);vp=w.xyz;vn=mat3(M)*n;gl_Position=P*w;}`;
   const fs=`precision mediump float;uniform vec4 C;uniform float pick;varying vec3 vn;varying vec3 vp;void main(){if(pick>.5){gl_FragColor=C;return;}
@@ -44,15 +91,16 @@ async function body3dMount(wrap,opts){
   const pr=gl.createProgram();gl.attachShader(pr,sh(gl.VERTEX_SHADER,vs));gl.attachShader(pr,sh(gl.FRAGMENT_SHADER,fs));gl.linkProgram(pr);gl.useProgram(pr);
   const ext=gl.getExtension('OES_element_index_uint');
   const A={p:gl.getAttribLocation(pr,'p'),n:gl.getAttribLocation(pr,'n')},U={M:gl.getUniformLocation(pr,'M'),P:gl.getUniformLocation(pr,'P'),C:gl.getUniformLocation(pr,'C'),pick:gl.getUniformLocation(pr,'pick')};
-  const parts=D.parts.map((p,k)=>{const pb=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,pb);gl.bufferData(gl.ARRAY_BUFFER,p.pos,gl.STATIC_DRAW);
+  const parts=b3dVariant(D,S.settings.sex).map((p,k)=>{const pb=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,pb);gl.bufferData(gl.ARRAY_BUFFER,p.pos,gl.STATIC_DRAW);
     const nb=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,nb);gl.bufferData(gl.ARRAY_BUFFER,p.nor,gl.STATIC_DRAW);
     const ib=gl.createBuffer();gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,ib);gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,p.ix,gl.STATIC_DRAW);
-    return {pb,nb,ib,cnt:p.i,type:p.big&&ext?gl.UNSIGNED_INT:gl.UNSIGNED_SHORT,g:p.g,n:p.n,k}});
+    return {pb,nb,ib,cnt:p.i,type:p.big&&ext?gl.UNSIGNED_INT:gl.UNSIGNED_SHORT,g:p.g,n:p.n,k,skin:p.skin,hair:p.hair}});
   gl.enable(gl.DEPTH_TEST);
   // colors
   let cols=[];let sel=-1;
   function recolor(){const base=b3dHex(b3dVar('--b3d-muscle')||'#8a5a55'),bone=b3dHex(b3dVar('--b3d-bone')||'#d8d2c4');
-    cols=parts.map(p=>{if(!p.g)return bone;const c=opts.fill(p.g);return c?b3dHex(c):base})}
+    const skin=b3dHex(b3dVar('--b3d-skin')||'#b9a99c'),hair=b3dHex(b3dVar('--b3d-hair')||'#3b2f2a');
+    cols=parts.map(p=>{if(p.skin)return skin;if(p.hair)return hair;if(!p.g)return bone;const c=opts.fill(p.g);return c?b3dHex(c):base})}
   recolor();
   const st={yaw:opts.yaw||0,pitch:0.05,zoom:1,ty:0,auto:true};
   function persp(f,a,n,fa){const t=1/Math.tan(f/2);return new Float32Array([t/a,0,0,0,0,t,0,0,0,0,(fa+n)/(n-fa),-1,0,0,2*fa*n/(n-fa),0])}

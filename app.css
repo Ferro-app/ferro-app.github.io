@@ -1,5 +1,5 @@
 :root{
-  --body:#3a3f4a;--body2:#2a2e37;--b3d-muscle:#6e4e4c;--b3d-bone:#8f8a80;
+  --body:#3a3f4a;--body2:#2a2e37;--b3d-muscle:#6e4e4c;--b3d-bone:#8f8a80;--b3d-skin:#9c8c82;--b3d-hair:#2b2320;
   --bg:#0e0f12;--bg2:#16181d;--card:#1c1f26;--card2:#242832;--line:#2c313c;
   --tx:#eef0f4;--tx2:#a9afbc;--tx3:#868d9c;
   --ac:#ff6b2c;--ac2:#ff8f5c;--acrgb:255,107,44;--acbg:rgba(var(--acrgb),.14);--acfg:#1d0d00;--hero1:#ff6b2c;--hero2:#ff9a3d;--hero3:#ffc03d;
@@ -10,7 +10,7 @@
   color-scheme:dark;
 }
 :root.light{
-  --body:#c9ced8;--body2:#e3e6ec;--b3d-muscle:#c9a09a;--b3d-bone:#efe9dc;
+  --body:#c9ced8;--body2:#e3e6ec;--b3d-muscle:#c9a09a;--b3d-bone:#efe9dc;--b3d-skin:#d9c8bb;--b3d-hair:#4a3a33;
   --bg:#f3f4f7;--bg2:#ffffff;--card:#ffffff;--card2:#f0f2f6;--line:#e1e4ea;
   --tx:#14161b;--tx2:#545b6a;--tx3:#6b7180;--acbg:rgba(var(--acrgb),.12);--sh:0 8px 30px rgba(20,22,27,.12);
   color-scheme:light;
@@ -359,3 +359,8 @@ html:not(.light) .leaflet-tile-pane{filter:brightness(.75) contrast(1.1) saturat
 .ico-duo .ie{fill:rgba(var(--acrgb),.35)}.ico-duo .hero .ie,.ico-duo .btn.pri .ie{fill:rgba(0,0,0,.12)}
 .ico-tile .ie{background:var(--ac);color:var(--acfg);border-radius:30%;padding:.2em;width:1.5em;height:1.5em;vertical-align:-.38em;stroke-width:2.3}
 .ico-tile .hero .ie,.ico-tile .btn.pri .ie{background:var(--acfg);color:#fff}.ico-tile .badge:not(.on) .ie{background:var(--tx3)}
+/* Progrés: pestanyes i resum */
+.ptabs{position:sticky;top:0;z-index:3;background:var(--bg);padding:4px 0 8px;margin-bottom:4px}
+.wbar{height:8px;border-radius:8px;background:var(--card2);overflow:hidden}.wbar i{display:block;height:100%;background:var(--ac);border-radius:8px}
+.pgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.ptile{display:flex;flex-direction:column;align-items:flex-start;gap:4px;text-align:left;margin:0;border:0;color:inherit;font:inherit;cursor:pointer;padding:14px}

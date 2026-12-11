@@ -383,7 +383,7 @@ VIEWS.workout=({id})=>{
   ${prs.length?`<div class="card" style="background:rgba(255,200,61,.1)"><b style="color:var(--gold)">${ic('trophy')} ${prs.length} ${prs.length===1?'rècord':'rècords'}</b>${prs.map(p=>`<div class="small" style="margin-top:4px">${esc(exOf(p.exId).name)}: ${p.txt}</div>`).join('')}</div>`:''}
   ${w.exercises.map((x,i)=>{const e=exOf(x.exId);return `<div class="card ${groups[i]?'':''}" style="${groups[i]?`border-left:4px solid ${groups[i]}`:''}"><div class="row" style="margin-bottom:8px;cursor:pointer" data-a="openEx" data-id="${e.id}">${avatar(e)}<div class="grow" style="min-width:0"><b class="ell" style="display:block;color:var(--ac)">${esc(e.name)}${prSet.has(e.id)?' 🏆':''}</b><span class="small muted">${groups[i]?'Supersèrie · ':''}${MUSCLES[e.muscle]}</span></div></div>${x.notes?`<div class="small muted" style="margin-bottom:6px">📝 ${esc(x.notes)}</div>`:''}${x.voice&&x.voice.length&&typeof vnChips==='function'?`<div class="row" style="gap:4px;flex-wrap:wrap;margin-bottom:6px">🎤 ${vnChips(x,false)}</div>`:''}${setLines(x.sets,e.type)}</div>`}).join('')}
   ${hrCard(w)}
-  <div class="col"><button class="btn block" data-a="shareCards" data-id="${w.id}">${ic('share')} Comparteix</button><button class="btn block" data-a="strava" data-id="${w.id}">🟧 ${w.strava?'Veure a Strava':'Penja a Strava'}</button><button class="btn pri block" data-a="repeatWorkout" data-id="${w.id}">${ic('replay')} Repeteix aquest entrenament</button></div>`;
+  <div class="col"><button class="btn block" data-a="replay" data-id="${w.id}">${ic('play')} Replay a càmera ràpida</button><button class="btn block" data-a="shareCards" data-id="${w.id}">${ic('share')} Comparteix</button><button class="btn block" data-a="strava" data-id="${w.id}">🟧 ${w.strava?'Veure a Strava':'Penja a Strava'}</button><button class="btn pri block" data-a="repeatWorkout" data-id="${w.id}">${ic('replay')} Repeteix aquest entrenament</button></div>`;
 };
 function ssColors(exs){const cols=['#3b82f6','#ec4899','#22c55e','#a855f7','#eab308','#06b6d4'];const map={};let n=0;
   return exs.map(x=>{if(x.ss==null)return null;const cnt=exs.filter(y=>y.ss===x.ss).length;if(cnt<2)return null;if(!(x.ss in map))map[x.ss]=cols[n++%cols.length];return map[x.ss]})}
@@ -394,25 +394,33 @@ VIEWS.profile=()=>{
   const per=S.ui.musclePer||30;const lastM=S.measures.find(m=>m.weight);
   const wpts=S.measures.filter(m=>m.weight).map(m=>({x:m.date,y:toDisp(m.weight)})).reverse();
   const bk=S.settings.lastBackup;const bkOld=tot&&(!bk||Date.now()-bk>30*DAY);
-  return `<div class="vhead"><h1>Progrés</h1><button class="ibtn" data-a="settings">${ic('gear')}</button></div>
-  <div class="stats" style="margin-bottom:12px"><div class="stat"><b>${tot}</b><span>Entrenaments</span></div><div class="stat"><b>${fVol(vol)}</b><span>Volum total</span></div><div class="stat"><b>${Math.round(dur/3600)} h</b><span>Temps total</span></div></div>
-  ${bkOld?`<div class="card row" style="background:var(--acbg)"><div class="grow small"><b>Fes una còpia de seguretat</b><br><span class="muted">${bk?'L\'última és de fa '+Math.round((Date.now()-bk)/DAY)+' dies':'Encara no n\'has fet cap'}. Les dades només viuen en aquest mòbil.</span></div><button class="btn pri sm" data-a="exportJSON">Desa</button></div>`:''}
-  ${coachCard()}
-  <div class="row" style="margin:4px 0 0"><button class="btn block" data-a="monthReport">${ic('chart')} Informe mensual</button></div>
-  <div class="sec"><h2>Volum setmanal</h2></div><div class="card">${weeklyBars('v',16)}</div>
+  const tab=S.ui.progTab||'dash';
+  const TABS=[['dash','Resum'],['muscles','Músculs'],['strength','Força'],['body','Cos'],['more','Eines']];
+  const wk=weekStart(Date.now());const inW=(t0,t1)=>S.workouts.filter(w=>w.start>=t0&&w.start<t1);
+  const tw=inW(wk,wk+7*DAY),lw=inW(wk-7*DAY,wk);const vT=tw.reduce((a,w)=>a+wkStats(w).vol,0),vL=lw.reduce((a,w)=>a+wkStats(w).vol,0);
+  const goal=S.settings.weekGoal||3;const streak=weekStreak();
+  const recentPR=S.workouts.slice(0,20).flatMap(w=>workoutPRs(w).map(p=>({...p,at:w.start}))).slice(0,3);
+  const tile=(k,emo,ti,sub)=>`<button class="card ptile" data-a="progTab" data-k="${k}"><span style="font-size:24px">${emo}</span><b>${ti}</b><span class="small muted">${sub}</span></button>`;
+  const head=`<div class="vhead"><h1>Progrés</h1><button class="ibtn" data-a="settings">${ic('gear')}</button></div>
+  <div class="chips ptabs">${TABS.map(([k,l])=>`<button class="chip ${k===tab?'on':''}" data-a="progTab" data-k="${k}">${l}</button>`).join('')}</div>`;
+  if(tab==='muscles')return head+`
   <div class="sec"><h2>Distribució muscular</h2></div>
   <div class="seg" style="margin-bottom:10px">${[[7,'7 dies'],[30,'30 dies'],[90,'3 mesos'],[365,'1 any']].map(([k,l])=>`<button class="${per===k?'on':''}" data-a="musclePer" data-k="${k}">${l}</button>`).join('')}</div>
   <div class="card">${heatBody(muscleSets(Date.now()-per*DAY))}</div>
   ${muscleCard(per).replace(/<div class="sec">.*?<\/div>/,'')||'<div class="card empty small">Sense dades en aquest període</div>'}
   <div class="sec"><h2>Sèries per múscul i setmana</h2></div><div class="card">${weeklyMuscleTable(6)}</div>
   ${(()=>{const T=topExercises(Date.now()-per*DAY);return T.length?`<div class="sec"><h2>Exercicis principals</h2></div><div class="card list">${T.map(([id,n],i)=>`<div class="li" data-a="openEx" data-id="${id}" style="cursor:pointer"><b class="dim" style="width:18px">${i+1}</b>${avatar(exOf(id))}<span class="grow ell">${esc(exOf(id).name)}</span><span class="pill">${n} sèries</span></div>`).join('')}</div>`:''})()}
-  ${(()=>{const R=progressRanking(Date.now()-Math.max(per,30)*DAY);return R.length?`<div class="sec"><h2>Rànquing de progrés</h2><span class="small muted">1RM estimat</span></div><div class="card list">${R.map((r,i)=>`<div class="li" data-a="openEx" data-id="${r.id}" style="cursor:pointer"><b class="dim" style="width:18px">${i+1}</b>${avatar(exOf(r.id))}<div class="grow" style="min-width:0"><b class="ell" style="display:block">${esc(exOf(r.id).name)}</b><span class="small muted">${fW(r.now)}</span></div><span class="pill ${r.pct>0?'ok':''}">${r.pct>0?'+':''}${fmtN(r.pct,1)}%</span></div>`).join('')}</div>`:''})()}
-  ${painCard()}
+  ${(()=>{const R=progressRanking(Date.now()-Math.max(per,30)*DAY);return R.length?`<div class="sec"><h2>Rànquing de progrés</h2><span class="small muted">1RM estimat</span></div><div class="card list">${R.map((r,i)=>`<div class="li" data-a="openEx" data-id="${r.id}" style="cursor:pointer"><b class="dim" style="width:18px">${i+1}</b>${avatar(exOf(r.id))}<div class="grow" style="min-width:0"><b class="ell" style="display:block">${esc(exOf(r.id).name)}</b><span class="small muted">${fW(r.now)}</span></div><span class="pill ${r.pct>0?'ok':''}">${r.pct>0?'+':''}${fmtN(r.pct,1)}%</span></div>`).join('')}</div>`:''})()}`;
+  if(tab==='strength')return head+`
+    <div class="row" style="margin:4px 0 12px"><button class="btn block" data-a="monthReport">${ic('chart')} Informe mensual</button></div>
   ${typeof strengthCard==='function'?strengthCard():''}
-  ${typeof badgesCard==='function'?badgesCard():''}
+  ${typeof badgesCard==='function'?badgesCard():''}`;
+  if(tab==='body')return head+`
   <div class="sec"><h2>Mesures corporals</h2><button data-a="addMeasure">+ Afegeix</button></div>
   <div class="card">${lastM?`<div class="row between"><div><span class="small muted">Pes actual</span><h2>${fW(lastM.weight)}</h2></div>${S.settings.heightCm?`<span class="pill">IMC ${fmtN(lastM.weight/((S.settings.heightCm/100)**2),1)}</span>`:''}</div>${lineChart(wpts,{fmt:v=>fmtN(v,1)+' '+U()})}`:'<div class="empty small">Registra el pes i les mesures per veure com evolucionen.</div>'}
     <div class="row" style="gap:8px;margin-top:10px">${S.measures.length?`<button class="btn sm grow" data-a="measures">Totes les mesures</button>`:''}<button class="btn sm grow" data-a="photos">📷 Fotos de progrés</button></div></div>
+  ${painCard()}`;
+  if(tab==='more')return head+`
   <div class="sec"><h2>Eines</h2></div>
   <div class="card menu" style="padding:2px 12px">
     <button data-a="wrapped">🎁<span class="grow">El teu any (resum per compartir)</span>${ic('right','dim')}</button>
@@ -432,6 +440,17 @@ VIEWS.profile=()=>{
     <button data-a="exportCSV">${ic('share')}<span class="grow">Exporta a CSV (Excel)</span>${ic('right','dim')}</button>
     <button data-a="settings">${ic('gear')}<span class="grow">Configuració</span>${ic('right','dim')}</button></div>
   <p class="center tiny dim" style="margin-top:20px">Ferro · les teves dades són al teu mòbil, sense comptes ni límits.<br><span id="persist"></span></p>`;
+  return head+`
+  ${bkOld?`<div class="card row" style="background:var(--acbg)"><div class="grow small"><b>Fes una còpia de seguretat</b><br><span class="muted">${bk?'L\'última és de fa '+Math.round((Date.now()-bk)/DAY)+' dies':'Encara no n\'has fet cap'}. Les dades només viuen en aquest mòbil.</span></div><button class="btn pri sm" data-a="exportJSON">Desa</button></div>`:''}
+  <div class="card"><div class="row between"><h3>Aquesta setmana</h3><span class="small muted">${tw.length}/${goal} ${t('entrenaments')}</span></div>
+    <div class="wbar" style="margin:8px 0 10px"><i style="width:${Math.min(100,tw.length/goal*100)}%"></i></div>
+    <div class="row small" style="gap:16px;flex-wrap:wrap"><span>${ic('dumb','dim')} ${fVol(vT)}${vL?` <span style="color:${vT>=vL?'var(--ok)':'var(--tx3)'}">(${vT>=vL?'+':''}${Math.round((vT-vL)/vL*100)}% ${t('vs setmana passada')})</span>`:''}</span><span>${ic('fire','dim')} ${streak} ${streak===1?t('setmana seguida'):t('setmanes seguides')}</span></div></div>
+  <div class="stats" style="margin-bottom:12px"><div class="stat"><b>${tot}</b><span>Entrenaments</span></div><div class="stat"><b>${fVol(vol)}</b><span>Volum total</span></div><div class="stat"><b>${Math.round(dur/3600)} h</b><span>Temps total</span></div></div>
+  ${coachCard()}
+  <div class="sec"><h2>Volum setmanal</h2></div><div class="card">${weeklyBars('v',16)}</div>
+  ${recentPR.length?`<div class="sec"><h2>Últims rècords</h2></div><div class="card list">${recentPR.map(p=>`<div class="li" data-a="openEx" data-id="${p.exId}" style="cursor:pointer">${ic('trophy')}<div class="grow"><b>${esc(exOf(p.exId).name)}</b><div class="small muted">${p.txt} · ${relDay(p.at)}</div></div></div>`).join('')}</div>`:''}
+  <div class="sec"><h2>Més</h2></div>
+  <div class="pgrid">${tile('muscles','💪','Músculs','Distribució i sèries')}${tile('strength','🏆','Força','Nivell, rànquing, insígnies')}${tile('body','📏','Cos','Mesures, fotos, molèsties')}${tile('more','🧰','Eines i dades','Calculadores, còpies, importar')}</div>`;
 };
 AFTER.profile=async()=>{try{if(navigator.storage&&navigator.storage.persisted){const p=await navigator.storage.persisted();const el=$('#persist');if(el)el.textContent=p?'Emmagatzematge protegit ✓':'Instal·la l\'app a la pantalla d\'inici per protegir les dades.'}}catch(e){}};
 

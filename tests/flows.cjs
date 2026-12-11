@@ -43,8 +43,10 @@ for (const L of (process.env.LANGS || 'ca,es,en').split(',')) {
   await p.fill('#fn', 'Exercici prova'); await p.click('#fok'); await wait(500);
   ok(await p.evaluate(() => [...S.ex.values()].some(e => e.name === 'Exercici prova')), 'crea un exercici personalitzat');
   await p.evaluate(() => { while (document.querySelector('.layer.open')) closeSheet() }); await wait(300);
+  // 4b. Progrés: totes les pestanyes es poden obrir
+  for (const k of ['dash', 'muscles', 'strength', 'body', 'more']) { await p.click('#tabs [data-tab=profile]'); await wait(150); await p.click(`.ptabs [data-k=${k}]`); await wait(250); ok(await p.$(`.ptabs [data-k=${k}].on`) !== null, 'Progrés: pestanya ' + k) }
   // 5. mesures
-  await p.click('#tabs [data-tab=profile]'); await p.click('[data-a=addMeasure]'); await wait(400);
+  await p.click('#tabs [data-tab=profile]'); await p.click('.ptabs [data-k=body]'); await wait(200); await p.click('[data-a=addMeasure]'); await wait(400);
   await p.fill(top + ' input[data-k]', '74,5');
   await p.click(top + ' #mok'); await wait(500);
   ok(await p.evaluate(() => S.measures.length > 0), 'afegeix una mesura');
@@ -57,7 +59,7 @@ for (const L of (process.env.LANGS || 'ca,es,en').split(',')) {
   ok(await p.evaluate(() => typeof G !== 'undefined' && !!G), 'comença una activitat sense GPS');
   await p.evaluate(async () => { G = null; await DB.del('kv', 'gps'); while (document.querySelector('.layer.open')) closeSheet() }); await wait(300);
   // 8. eines
-  for (const a of ['calc1rm', 'plateCalc', 'warmupCalc', 'timerTool']) { await p.evaluate(() => { while (document.querySelector('.layer.open')) closeSheet() }); await wait(250); await p.click('#tabs [data-tab=profile]'); await wait(200); const el = await p.$(`[data-a=${a}]`); if (el) { await el.click(); await wait(350) } }
+  for (const a of ['calc1rm', 'plateCalc', 'warmupCalc', 'timerTool']) { await p.evaluate(() => { while (document.querySelector('.layer.open')) closeSheet() }); await wait(250); await p.click('#tabs [data-tab=profile]'); await wait(200); await p.click('.ptabs [data-k=more]'); await wait(200); const el = await p.$(`[data-a=${a}]`); if (el) { await el.click(); await wait(350) } }
   await p.evaluate(() => { while (document.querySelector('.layer.open')) closeSheet(); settingsSheet() }); await wait(400);
   ok(await p.$(top + ' #slang') !== null, 'configuració amb selector d\'idioma');
   await p.evaluate(() => { while (document.querySelector('.layer.open')) closeSheet() });

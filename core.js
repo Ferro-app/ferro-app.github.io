@@ -1,4 +1,4 @@
-const APP_VERSION='v34';
+const APP_VERSION='v35';
 /* ===== errors: registre local + avís amb botó de recàrrega (mai pantalla en blanc) ===== */
 function errLog(){try{return JSON.parse(localStorage.getItem('ferro-err')||'[]')}catch(e){return []}}
 function logErr(msg,stack){try{const L=errLog();L.push({t:Date.now(),v:APP_VERSION,m:String(msg).slice(0,300),s:String(stack||'').slice(0,800)});localStorage.setItem('ferro-err',JSON.stringify(L.slice(-30)))}catch(e){}
@@ -189,8 +189,11 @@ function wkStats(w){
   w.exercises.forEach(x=>{const t=exOf(x.exId).type;x.sets.forEach(s=>{if(s.done===false)return;sets++;reps+=s.r||0;if(s.type!=='w')vol+=setVol(s,t)})});
   return {vol,sets,reps,dur:w.end&&w.start?(w.end-w.start)/1000:0};
 }
+/* tipus efectiu d'un exercici dins d'un entrenament: es pot registrar per temps (x.tmode='dur') */
+const xType=x=>x&&(x.tmode==='dur'||x.tmode==='bw')?x.tmode:exOf(x.exId).type;
 function fmtSet(s,t){
   const p=[];
+  if(s&&s.t&&s.r==null&&['bw','wbw','abw'].includes(t))t='dur';else if(s&&s.r!=null&&!s.t&&t==='dur')t='bw';
   if(t==='wr')p.push(`${fmtN(toDisp(s.w||0),2)} ${U()} × ${s.r??0}`);
   else if(t==='bw')p.push(`${s.r??0} reps`);
   else if(t==='wbw')p.push(s.w?`+${fmtN(toDisp(s.w),2)} ${U()} × ${s.r??0}`:`${s.r??0} reps`);
