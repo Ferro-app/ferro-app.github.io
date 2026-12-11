@@ -1,4 +1,4 @@
-const APP_VERSION='v49';
+const APP_VERSION='v50';
 /* ===== errors: registre local + avís amb botó de recàrrega (mai pantalla en blanc) ===== */
 function errLog(){try{return JSON.parse(localStorage.getItem('ferro-err')||'[]')}catch(e){return []}}
 function logErr(msg,stack){try{const L=errLog();L.push({t:Date.now(),v:APP_VERSION,m:String(msg).slice(0,300),s:String(stack||'').slice(0,800)});localStorage.setItem('ferro-err',JSON.stringify(L.slice(-30)))}catch(e){}
@@ -298,7 +298,7 @@ function cleanWorkout(w){if(!w||typeof w!=='object')return null;const o={...w,id
   routineId:w.routineId?safeId(w.routineId,'r'):null,exercises:Array.isArray(w.exercises)?w.exercises.map(cleanBlock):[]};
   if(o.gps&&typeof o.gps==='object'){o.gps={...o.gps,sport:safeStr(o.gps.sport,30).replace(/[^\w]/g,''),unit:safeNum(o.gps.unit)||1000}}else delete o.gps;
   if(o.gps){const g=o.gps;['dist','moving','elapsed','up','down'].forEach(k=>g[k]=safeNum(g[k])||0);g.splits=Array.isArray(g.splits)?g.splits.map(x=>Array.isArray(x)?x.map(safeNum):safeNum(x)):[];
-    g.tr=Array.isArray(g.tr)?g.tr.filter(Array.isArray).map(p=>p.map(safeNum)):[];if(g.laps)g.laps=Array.isArray(g.laps)?g.laps.slice(0,200).filter(l=>l&&typeof l==='object').map(l=>({t:safeNum(l.t)||0,d:safeNum(l.d)||0})):undefined}
+    g.tr=Array.isArray(g.tr)?g.tr.filter(Array.isArray).map(p=>p.map(safeNum)):[];if(g.laps)g.laps=Array.isArray(g.laps)?g.laps.slice(0,200).filter(l=>l&&typeof l==='object').map(l=>({t:safeNum(l.t)||0,d:safeNum(l.d)||0,...(['wu','work','rest','cd'].includes(l.k)?{k:l.k}:{})})):undefined}
   if(o.hr){const h=o.hr;o.hr=h&&typeof h==='object'&&!Array.isArray(h)?{avg:safeNum(h.avg),max:safeNum(h.max),min:safeNum(h.min),s:Array.isArray(h.s)?h.s.filter(Array.isArray).map(p=>p.map(safeNum)):[]}:null}
   if(o.strava)o.strava={id:safeNum(o.strava.id)};
   if('pain' in o)o.pain=o.pain&&typeof o.pain==='object'?{lvl:o.pain.lvl==null?null:Math.max(0,Math.min(10,safeNum(o.pain.lvl)||0)),zone:safeStr(o.pain.zone,60)}:null;

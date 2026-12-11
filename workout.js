@@ -207,7 +207,7 @@ function startWorkout(src){
   const go=()=>{
     const w={id:'w_'+uid(),name:'',start:Date.now(),started:false,routineId:null,notes:'',exercises:[],rest:null};
     if(src&&src.kind==='routine'){const r=src.r;w.name=r.name;w.routineId=r.id;w.routineNotes=r.notes||'';
-      w.exercises=r.exercises.map(x=>({exId:x.exId,notes:x.notes||'',rest:x.rest,ss:x.ss??null,timer:x.timer||null,tmode:x.tmode||null,tempo:x.tempo||null,uni:!!x.uni,sets:x.sets.map(s=>({type:s.type||'n',w:s.w??(s.pct?pctW(x.exId,s.pct):null),...(s.pct?{pct:s.pct}:{}),r:s.r2?null:(s.r??null),rr:s.r2?`${s.r}-${s.r2}`:null,t:s.t??null,d:s.d??null,done:false}))}));}
+      w.exercises=r.exercises.map(x=>({exId:x.exId,notes:x.notes||'',rest:x.rest,ss:x.ss??null,timer:x.timer||null,tmode:x.tmode||null,tempo:x.tempo||null,uni:!!x.uni,sets:x.sets.map(s=>({type:s.type||'n',w:s.w??(s.pct?pctW(x.exId,s.pct):null),r:s.r2?null:(s.r??null),rr:s.r2?`${s.r}-${s.r2}`:null,t:s.t??null,d:s.d??null,done:false}))}));}
     else if(src&&src.kind==='workout'){const o=src.w;w.name=o.name;w.routineId=o.routineId||null;
       w.exercises=o.exercises.map(x=>({exId:x.exId,notes:x.notes||'',rest:x.rest,ss:x.ss??null,timer:x.timer||null,tmode:x.tmode||null,tempo:x.tempo||null,uni:!!x.uni,sets:x.sets.map(s=>({type:s.type||'n',w:null,r:null,t:null,d:null,done:false}))}));}
     else{const h=new Date().getHours();w.name=h<12?'Entrenament de matí':h<17?'Entrenament de migdia':h<21?'Entrenament de tarda':'Entrenament de nit'}

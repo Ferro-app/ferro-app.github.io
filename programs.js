@@ -18,14 +18,22 @@ const PROGRAMS=[
     x:[['Brisk Walk',1,300,0],['Run Interval',n,run,walk],['Brisk Walk',1,300,0]]}))},
  {id:'swim',emo:'🏊',n:'Nedar · principiant (6 setmanes)',d:'2-3 sessions per setmana a la piscina. Comença amb 100 m molt suaus (pots alternar estils) i descansa a la paret entre sèries. A la setmana 6 nedaràs 600 m seguits en sèries de 200.',
   r:[[1,8,25,45],[2,10,25,40],[3,6,50,45],[4,8,50,40],[5,4,100,60],[6,3,200,60]].map(([w,n,m,rest])=>({n:`Natació · setmana ${w}`,x:[['Swimming',n,m,rest]]}))},
+ {id:'lin4',emo:'📈',n:'Periodització lineal · 4 setmanes',d:'Per a qui ja porta mesos al gimnàs. Dos dies per setmana (A i B). Cada setmana puja la intensitat i baixen les reps, i la 4a és de descàrrega. Els pesos surten del teu 1RM estimat; quan acabis, torna a començar amb el 1RM nou.',
+  r:[[1,3,8,70,120],[2,4,6,75,150],[3,4,4,82.5,180],[4,3,5,65,120]].flatMap(([w,n,r,p,rs])=>[
+     {n:`Setmana ${w} · A`,x:[['Squat (Barbell)',n,r,rs,p],['Bench Press (Barbell)',n,r,rs,p],['Bent Over Row (Barbell)',3,'8-10',90]]},
+     {n:`Setmana ${w} · B`,x:[['Deadlift (Barbell)',w===3?3:n,r,rs,p],['Overhead Press (Barbell)',n,r,rs,p],['Lat Pulldown (Cable)',3,'8-12',90]]}])},
+ {id:'dup3',emo:'🔀',n:'Periodització ondulant · 3 dies',d:'Cada dia de la setmana treballa una qualitat diferent amb els mateixos exercicis: força (poques reps, molt pes), hipertròfia (més reps) i potència (pes mitjà, molt ràpid). Va bé per no estancar-se. Els pesos surten del teu 1RM estimat.',
+  r:[{n:'Dia de força',x:[['Squat (Barbell)',5,4,180,82.5],['Bench Press (Barbell)',5,4,180,82.5],['Bent Over Row (Barbell)',4,6,120]]},
+     {n:'Dia d\'hipertròfia',x:[['Squat (Barbell)',4,10,120,67.5],['Bench Press (Barbell)',4,10,120,67.5],['Romanian Deadlift (Barbell)',3,'8-10',120],['Lat Pulldown (Cable)',3,'10-12',90]]},
+     {n:'Dia de potència',x:[['Squat (Barbell)',6,3,120,70],['Bench Press (Barbell)',6,3,120,70],['Deadlift (Barbell)',3,3,150,75]]}]},
  {id:'seat',emo:'🪑',n:'Força asseguda (mobilitat reduïda)',d:'Tot es fa assegut, en una cadira estable o la cadira de rodes (frens posats), o a les màquines del gimnàs. 2-3 dies per setmana. Comença amb pesos molt lleugers o una ampolla d\'aigua i puja quan facis totes les reps sense dolor. Si tens una lesió o una condició mèdica, consulta abans un professional.',
   r:[{n:'Assegut A (manuelles)',x:[['Seated Overhead Press (Dumbbell)',3,'8-12',75],['Seated Lateral Raise (Dumbbell)',3,'10-15',60],['Hammer Curl (Dumbbell)',3,'10-12',60],['Seated Triceps Press',3,'10-12',60],['Seated Chair Spinal Twist',2,30,30],['Seated Calf Stretch',2,30,30]]},
      {n:'Assegut B (màquines)',x:[['Chest Press (Machine)',3,'8-12',90],['Lat Pulldown (Cable)',3,'8-12',90],['Seated Row (Machine)',3,'8-12',90],['Seated Shoulder Press (Machine)',2,'10-12',75],['Seated Chest Flys (Cable)',2,'12-15',60],['Seated Incline Curl (Dumbbell)',2,'10-12',60]]}]},
 ];
 function progRoutine(p,t,folderId,i){
-  return {id:'r_'+uid(),name:t.n,folderId,order:S.routines.length+i,notes:t.d||'',exercises:t.x.map(([en,n,v,rest])=>{const id=tplExId(en);if(!id)return null;const e=S.ex.get(id);
-    const set=()=>{const s={type:'n',w:null,r:null,t:null,d:null};if(e.type==='dur')s.t=v;else if(e.type==='dist')s.d=v;else if(typeof v==='string'&&v.includes('-')){const [a,b]=v.split('-');s.r=+a;s.r2=+b}else s.r=+v;return s};
-    return {exId:id,notes:'',rest:rest??60,ss:null,timer:null,sets:Array.from({length:n},set)}}).filter(Boolean)};
+  return {id:'r_'+uid(),name:t.n,folderId,order:S.routines.length+i,notes:t.d||'',exercises:t.x.map(([en,n,v,rest,pct])=>{const id=tplExId(en);if(!id)return null;const e=S.ex.get(id);
+    const set=()=>{const s={type:'n',w:null,r:null,t:null,d:null};if(e.type==='dur')s.t=v;else if(e.type==='dist')s.d=v;else if(typeof v==='string'&&v.includes('-')){const [a,b]=v.split('-');s.r=+a;s.r2=+b}else s.r=+v;if(pct)s.pct=pct;return s};
+    return {exId:id,notes:pct?`${pct}% ${window.t('del teu 1RM. Si encara no en tens, tria un pes que et deixi 2-3 reps a la reserva.')}`:'',rest:rest??60,ss:null,timer:null,sets:Array.from({length:n},set)}}).filter(Boolean)};
 }
 async function addProgram(i){
   const p=PROGRAMS[i];let f=S.folders.find(x=>x.name===p.n);
