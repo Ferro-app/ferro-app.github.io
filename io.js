@@ -154,6 +154,7 @@ function settingsSheet(){
     ${panel('app',`<div class="field"><label data-notr>Idioma · Language</label><div class="seg" id="slang" data-notr>${Object.entries(LANGS).map(([k,v])=>`<button data-l="${k}" class="${LANG===k?'on':''}">${v}</button>`).join('')}</div></div>
     <div class="field"><label>Unitats de pes</label><div class="seg" id="su"><button data-u="kg" class="${s.unit==='kg'?'on':''}">Quilos (kg)</button><button data-u="lb" class="${s.unit==='lb'?'on':''}">Lliures (lb)</button></div></div>
     <div class="field"><label>Tema</label><div class="seg" id="sth"><button data-t="dark" class="${s.theme==='dark'?'on':''}">Fosc</button><button data-t="light" class="${s.theme==='light'?'on':''}">Clar</button><button data-t="auto" class="${s.theme==='auto'?'on':''}">Automàtic</button></div></div>
+    <div class="field"><label>Icones</label><div class="seg" id="sico">${[['line','Línia'],['duo','Farcides'],['tile','Rajola'],['emoji','Emojis']].map(([k,l])=>`<button data-ico="${k}" class="${(s.icons||'line')===k?'on':''}">${l}</button>`).join('')}</div></div>
     <div class="field"><label>Color</label><div class="acrow" id="sacc"><button class="chip ${(s.accent||'daily')==='daily'?'on':''}" data-acc="daily">🎨 Canvia cada dia</button>${Object.entries(ACCENTS).map(([k,v])=>`<button class="acsw ${s.accent===k?'on':''}" data-acc="${k}" style="background:${v[0]}" aria-label="${v[3]}" title="${v[3]}"></button>`).join('')}</div></div>`)}
     ${panel('profile',`<div class="field"><label>El teu nom</label><input class="inp" id="sn" value="${esc(s.name||'')}" placeholder="Per saludar-te"></div>
     <div class="row"><div class="field grow"><label>Edat</label><input class="inp" id="sage" inputmode="numeric" value="${s.age||''}" placeholder="Per a calories i zones"></div>
@@ -183,6 +184,7 @@ function settingsSheet(){
   B.querySelector('#slang').onclick=e=>{const b=e.target.closest('[data-l]');if(b&&b.dataset.l!==LANG)setLang(b.dataset.l)};
   B.querySelector('#sn').onchange=e=>{s.name=e.target.value.trim();save()};
   B.querySelector('#su').onclick=e=>{const b=e.target.closest('[data-u]');if(!b)return;s.unit=b.dataset.u;$$('#su button',B).forEach(z=>z.classList.toggle('on',z===b));B.querySelector('#sb').value=fmtN(toDisp(s.bar),1);save()};
+  B.querySelector('#sico').onclick=async e=>{const b=e.target.closest('[data-ico]');if(!b)return;const was=s.icons||'line';s.icons=b.dataset.ico;await save();if(was==='emoji'||s.icons==='emoji'){location.reload();return}$$('#sico [data-ico]',B).forEach(z=>z.classList.toggle('on',z===b));applyAccent()};
   B.querySelector('#sacc').onclick=e=>{const b=e.target.closest('[data-acc]');if(!b)return;s.accent=b.dataset.acc;$$('#sacc [data-acc]',B).forEach(z=>z.classList.toggle('on',z===b));applyAccent();save()};
   B.querySelector('#sth').onclick=e=>{const b=e.target.closest('[data-t]');if(!b)return;s.theme=b.dataset.t;$$('#sth button',B).forEach(z=>z.classList.toggle('on',z===b));applyTheme();save()};
   B.querySelector('#sg').onchange=e=>{s.weekGoal=+e.target.value;save()};
@@ -211,7 +213,7 @@ const ACCENTS={orange:['#ff6b2c','#ff9a3d','#ffc03d','Taronja'],blue:['#3d8bff',
   yellow:['#f5b82e','#ffd45c','#fff09a','Groc'],red:['#f04848','#ff7a59','#ffb15c','Vermell'],teal:['#14b8a6','#3fd0c0','#8ee8d8','Turquesa'],
   purple:['#9f7aea','#b794f6','#e3a8ff','Lila'],pink:['#ec4899','#ff6fae','#ffb0c8','Rosa']};
 function accentKey(){const a=S.settings.accent||'daily';if(a!=='daily'&&ACCENTS[a])return a;const d=new Date();const doy=Math.floor((Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())-Date.UTC(d.getFullYear(),0,1))/864e5);const K=Object.keys(ACCENTS);return K[doy%K.length]}
-function applyAccent(){const [a,b,c]=ACCENTS[accentKey()];const r=document.documentElement.style;const rgb=[1,3,5].map(i=>parseInt(a.slice(i,i+2),16)).join(',');
+function applyAccent(){const ic=S.settings.icons||'line';const D=document.documentElement;['line','duo','tile','emoji'].forEach(k=>D.classList.toggle('ico-'+k,k===ic));const [a,b,c]=ACCENTS[accentKey()];const r=document.documentElement.style;const rgb=[1,3,5].map(i=>parseInt(a.slice(i,i+2),16)).join(',');
   r.setProperty('--ac',a);r.setProperty('--ac2',b);r.setProperty('--acrgb',rgb);r.setProperty('--hero1',a);r.setProperty('--hero2',b);r.setProperty('--hero3',c)}
 const acc=()=>ACCENTS[accentKey()][0];const accRGB=()=>getComputedStyle(document.documentElement).getPropertyValue('--acrgb').trim()||'255,107,44';
 function applyTheme(){applyAccent();const t=S.settings.theme;const light=t==='light'||(t==='auto'&&matchMedia('(prefers-color-scheme: light)').matches);
