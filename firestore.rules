@@ -9,7 +9,11 @@ service cloud.firestore {
     function isFriend(owner) { return exists(/databases/$(db)/documents/users/$(owner)/friends/$(me())); }
     function pending(a, b) { return exists(/databases/$(db)/documents/requests/$(a + '_' + b)); }
     function str(v, max) { return v is string && v.size() <= max; }
-    function photoOk(v) { return v == '' || (v is string && v.size() < 400 && v.matches('https://[a-z0-9-]+[.]googleusercontent[.]com/.*')); }
+    function photoOk(v) { return v == '' || (v is string && (
+      (v.size() < 400 && v.matches('https://[a-z0-9-]+[.]googleusercontent[.]com/.*')) ||
+      (v.size() < 24000 && v.matches('data:image/jpeg;base64,[A-Za-z0-9+/=]+')))); }
+    function aliasOk(a) { return a is string && a.matches('[a-z0-9_.]{3,20}'); }
+    function aliasMine(a) { return a == '' || (aliasOk(a) && get(/databases/$(db)/documents/aliases/$(a)).data.uid == me()); }
     function recent(v) { return v is int && v <= request.time.toMillis() + 600000; }
 
     match /users/{uid} {
@@ -17,8 +21,9 @@ service cloud.firestore {
       allow get: if signed() && (me() == uid || isFriend(uid) || pending(uid, me()) || pending(me(), uid));
       allow list: if false;
       allow create, update: if signed() && me() == uid
-        && request.resource.data.keys().hasOnly(['name','photo','code','share','created','bio','stats'])
+        && request.resource.data.keys().hasOnly(['name','photo','code','share','created','bio','stats','findable','alias'])
         && str(request.resource.data.name, 40) && photoOk(request.resource.data.get('photo', ''))
+        && aliasMine(request.resource.data.get('alias', '')) && request.resource.data.get('findable', false) is bool
         && str(request.resource.data.get('bio', ''), 160) && request.resource.data.share is bool;
       allow delete: if signed() && me() == uid;
 
@@ -59,6 +64,26 @@ service cloud.firestore {
       allow get: if signed();
       allow list: if false;
       allow create: if signed() && code.size() == 6 && request.resource.data.keys().hasOnly(['uid']) && request.resource.data.uid == me();
+      allow delete: if signed() && resource.data.uid == me();
+      allow update: if false;
+    }
+    // Directori opcional: només hi és qui activa «Deixa que em trobin pel nom». Cerca de 20 en 20.
+    match /directory/{uid} {
+      allow get: if signed();
+      allow list: if signed() && request.query.limit <= 20;
+      allow create, update: if signed() && me() == uid
+        && request.resource.data.keys().hasOnly(['name','p','photo','code','alias','lvl'])
+        && str(request.resource.data.name, 40) && request.resource.data.p is list && request.resource.data.p.size() <= 40
+        && photoOk(request.resource.data.photo) && str(request.resource.data.code, 6)
+        && aliasMine(request.resource.data.get('alias', '')) && request.resource.data.lvl is int;
+      allow delete: if signed() && me() == uid;
+    }
+    // Àlies únics: el primer que el crea se'l queda (no es pot sobreescriure).
+    match /aliases/{alias} {
+      allow get: if signed();
+      allow list: if false;
+      allow create: if signed() && aliasOk(alias) && request.resource.data.keys().hasOnly(['uid','code'])
+        && request.resource.data.uid == me() && str(request.resource.data.code, 6);
       allow delete: if signed() && resource.data.uid == me();
       allow update: if false;
     }

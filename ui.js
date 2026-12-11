@@ -252,7 +252,7 @@ VIEWS.exercises=()=>{
   <div class="small muted" id="excount" style="margin:8px 4px 0"></div>
   <div class="card list" id="exlist" style="padding:4px 12px"></div>`;
 };
-AFTER.home=()=>{if(isBirthday()&&localStorage.getItem('ferro-bday')!==String(new Date().getFullYear())){localStorage.setItem('ferro-bday',String(new Date().getFullYear()));setTimeout(confetti,400)}};
+AFTER.home=()=>{if(typeof xpCheckLevelUp==='function')setTimeout(xpCheckLevelUp,600);if(isBirthday()&&localStorage.getItem('ferro-bday')!==String(new Date().getFullYear())){localStorage.setItem('ferro-bday',String(new Date().getFullYear()));setTimeout(confetti,400)}};
 AFTER.exercises=()=>{const i=$('#exq');let t=null;i.oninput=()=>{S.ui.exq=i.value;clearTimeout(t);t=setTimeout(fillExList,140)};fillExList()};
 const _coll=new Intl.Collator(LOC);const _sk=new WeakMap();
 const exKey=x=>{let k=_sk.get(x);if(!k||k.n!==x.name){k={n:x.name,s:norm(x.name+' '+(x.en||'')+' '+(x.es||'')+' '+(x.ca||''))};_sk.set(x,k)}return k.s};
@@ -444,6 +444,7 @@ VIEWS.profile=()=>{
   <p class="center tiny dim" style="margin-top:20px">Ferro · les teves dades són al teu mòbil, sense comptes ni límits.<br><span id="persist"></span></p>`;
   return head+`
   ${bkOld?`<div class="card row" style="background:var(--acbg)"><div class="grow small"><b>Fes una còpia de seguretat</b><br><span class="muted">${bk?'L\'última és de fa '+Math.round((Date.now()-bk)/DAY)+' dies':'Encara no n\'has fet cap'}. Les dades només viuen en aquest mòbil.</span></div><button class="btn pri sm" data-a="exportJSON">Desa</button></div>`:''}
+  ${typeof xpCard==='function'?xpCard():''}
   <div class="card"><div class="row between"><h3>Aquesta setmana</h3><span class="small muted">${tw.length}/${goal} ${t('entrenaments')}</span></div>
     <div class="wbar" style="margin:8px 0 10px"><i style="width:${Math.min(100,tw.length/goal*100)}%"></i></div>
     <div class="row small" style="gap:16px;flex-wrap:wrap"><span>${ic('dumb','dim')} ${fVol(vT)}${vL?` <span style="color:${vT>=vL?'var(--ok)':'var(--tx3)'}">(${vT>=vL?'+':''}${Math.round((vT-vL)/vL*100)}% ${t('vs setmana passada')})</span>`:''}</span><span>${ic('fire','dim')} ${streak} ${streak===1?t('setmana seguida'):t('setmanes seguides')}</span></div></div>

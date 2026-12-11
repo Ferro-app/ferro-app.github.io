@@ -14,10 +14,10 @@ async function fbInit(){
 const D=(...p)=>FB.m.doc(FB.db,...p);
 /* --- seguretat: ids i fotos que venen del núvol --- */
 const okId=v=>typeof v==='string'&&/^[\w-]{1,128}$/.test(v);
-const okPhoto=u=>(typeof u==='string'&&u.length<400&&/^https:\/\/[a-z0-9-]+\.googleusercontent\.com\//.test(u))?u:'';
+const okPhoto=u=>(typeof u==='string'&&((u.length<400&&/^https:\/\/[a-z0-9-]+\.googleusercontent\.com\//.test(u))||(u.length<24000&&/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(u))))?u:'';
 const nm=v=>String(v||'').slice(0,40);
 const uAvatar=(u,sm,st='')=>`<img src="${esc(okPhoto(u)||'icon2-192.png')}" class="avatar-u${sm?' sm':''}" alt="" referrerpolicy="no-referrer" ${st?`style="${st}"`:''}>`;
-const myStats=()=>({w:S.workouts.length,streak:weekStreak(),since:S.workouts.length?Math.min(...S.workouts.map(w=>w.start)):0});
+const myStats=()=>{const I=myLvl();return {w:S.workouts.length,streak:weekStreak(),since:S.workouts.length?Math.min(...S.workouts.map(w=>w.start)):0,lvl:I.lvl,xp:I.xp}};
 async function fbSignIn(){
   if(!await fbInit()){toast('Els amics encara no estan configurats');return}
   const m=FB.m,p=new m.GoogleAuthProvider();
@@ -28,8 +28,35 @@ async function fbSignOut(){if(!FB.ready)return;await FB.m.signOut(FB.auth);FB.us
 function genCode(){const a='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';let s='';for(let i=0;i<6;i++)s+=a[Math.random()*a.length|0];return s}
 let _stT=null;
 function saveStatsSoon(){clearTimeout(_stT);_stT=setTimeout(async()=>{if(!FB.user||!FB.profile)return;const st=myStats();const o=FB.profile.stats||{};
-  if(o.w===st.w&&o.streak===st.streak)return;FB.profile.stats=st;try{await FB.m.setDoc(D('users',FB.user.uid),FB.profile)}catch(e){console.warn(e)}},3000)}
-async function saveProfile(){await FB.m.setDoc(D('users',FB.user.uid),FB.profile)}
+  if(o.w===st.w&&o.streak===st.streak&&o.lvl===st.lvl)return;FB.profile.stats=st;try{await FB.m.setDoc(D('users',FB.user.uid),FB.profile);await dirSync()}catch(e){console.warn(e)}},3000)}
+async function saveProfile(){await FB.m.setDoc(D('users',FB.user.uid),FB.profile);await dirSync()}
+/* --- directori opcional per trobar gent pel nom (només qui ho activa) --- */
+const normName=s=>String(s||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9 ]/g,' ').replace(/\s+/g,' ').trim();
+function namePrefixes(name){const out=new Set();normName(name).split(' ').filter(Boolean).slice(0,5).forEach(w=>{for(let i=2;i<=Math.min(12,w.length);i++)out.add(w.slice(0,i))});return [...out].slice(0,40)}
+async function dirSync(){if(!FB.user||!FB.profile)return;const ref=D('directory',FB.user.uid);
+  try{if(FB.profile.findable){const P=FB.profile;await FB.m.setDoc(ref,{name:nm(P.name),p:namePrefixes(P.name),photo:okPhoto(P.photo),code:P.code,alias:P.alias||'',lvl:(P.stats&&P.stats.lvl)||1})}
+    else await FB.m.deleteDoc(ref)}catch(e){console.warn(e)}}
+async function searchPeople(q){const w=normName(q).split(' ').filter(x=>x.length>=2);if(!w.length)return [];const m=FB.m;
+  const first=w[0].slice(0,12);const s=await m.getDocs(m.query(m.collection(FB.db,'directory'),m.where('p','array-contains',first),m.limit(20)));
+  return s.docs.map(d=>({uid:d.id,...d.data()})).filter(r=>okId(r.uid)&&r.uid!==FB.user.uid&&w.every(x=>(r.p||[]).includes(x.slice(0,12))))}
+/* àlies únic: el tria cadascú; aliases/{àlies} només es pot crear si no existeix */
+const normAlias=s=>String(s||'').trim().replace(/^@/,'').toLowerCase();
+const okAlias=a=>/^[a-z0-9_.]{3,20}$/.test(a)&&!/^[.]|[.]$|[.]{2}/.test(a);
+async function findAlias(q){const a=normAlias(q);if(!okAlias(a))return null;const d=await FB.m.getDoc(D('aliases',a));if(!d.exists())return null;const r=d.data();
+  return okId(r.uid)&&r.uid!==FB.user.uid?{uid:r.uid,code:r.code,alias:a}:null}
+async function setAlias(v){const a=normAlias(v),m=FB.m,me=FB.user.uid,old=FB.profile.alias||'';
+  if(a===old)return true;
+  if(a===''){FB.profile.alias='';await saveProfile();if(old)await m.deleteDoc(D('aliases',old)).catch(()=>{});return true}
+  if(!okAlias(a)){toast(t('L\'àlies ha de tenir de 3 a 20 caràcters: lletres, números, _ o .'));return false}
+  const d=await m.getDoc(D('aliases',a));if(d.exists()&&d.data().uid!==me){toast(t('Aquest àlies ja està agafat. Prova\'n un altre.'));return false}
+  if(!d.exists()){try{await m.setDoc(D('aliases',a),{uid:me,code:FB.profile.code})}catch(e){toast(t('Aquest àlies ja està agafat. Prova\'n un altre.'));return false}}
+  FB.profile.alias=a;await saveProfile();if(old)await m.deleteDoc(D('aliases',old)).catch(()=>{});return true}
+/* foto de perfil pròpia: quadrada, 160 px, JPEG (uns 10 KB) desada al perfil */
+async function pickProfilePhoto(){const f=await pickFile('image/*');if(!f)return null;
+  const img=await new Promise((res,rej)=>{const i=new Image();i.onload=()=>res(i);i.onerror=rej;i.src=URL.createObjectURL(f)});
+  const c=document.createElement('canvas');c.width=c.height=160;const s=Math.min(img.width,img.height);
+  c.getContext('2d').drawImage(img,(img.width-s)/2,(img.height-s)/2,s,s,0,0,160,160);URL.revokeObjectURL(img.src);
+  for(const q of [.8,.7,.6,.5]){const d=c.toDataURL('image/jpeg',q);if(d.length<22000)return d}return null}
 async function ensureProfile(){
   const m=FB.m,u=FB.user;const ref=D('users',u.uid);const snap=await m.getDoc(ref);
   let p=snap.exists()?snap.data():null;
@@ -45,7 +72,7 @@ function feedDoc(w){
   return {...g,name:String(w.name||'Entrenament').slice(0,120),start:w.start,end:w.end||w.start,vol:st.vol,sets:st.sets,prs:workoutPRs(w).length,
     ex:w.exercises.slice(0,12).map(x=>{const e=exOf(x.exId);const ws=x.sets.filter(isWork);const best=ws.reduce((a,s)=>(!a||e1rm(s.w||0,s.r||0)>e1rm(a.w||0,a.r||0))?s:a,null);
       return {n:e.name,m:e.muscle,img:e.img||null,k:x.sets.length,b:best?fmtSet({...best,rpe:null},e.type):''}}),
-    u:{name:nm(FB.profile.name),photo:okPhoto(FB.profile.photo)}};
+    u:{name:nm(FB.profile.name),photo:okPhoto(FB.profile.photo),lvl:myLvl().lvl}};
 }
 async function publishWorkout(w){
   if(!FB.user||!FB.profile||!FB.profile.share)return;
@@ -124,17 +151,19 @@ function friendsView(tab){
   return head+`<div class="card row"><button class="ibtn" data-a="myProfile" style="padding:0;width:auto;height:auto" aria-label="Perfil">${uAvatar(P.photo)}</button><div class="grow"><b>${esc(P.name||'')}</b><div class="small muted">El teu codi d'amic</div><div class="fcode">${esc(P.code||'')}</div></div>
     <button class="btn sm" data-a="shareCode">${ic('share')}</button></div>
   <div class="row" style="margin-bottom:10px"><input class="inp grow" id="fcode" placeholder="Codi d'un amic (ex: K7P2QX)" maxlength="8" style="text-transform:uppercase" value="${esc(S.ui.pendingCode||'')}"><button class="btn pri" data-a="addFriend">Afegeix</button></div>
+  <div class="row" style="margin-bottom:6px"><input class="inp grow" id="fsearch" placeholder="Busca per nom, cognom o @àlies" autocomplete="off"><button class="btn" data-a="searchPeople">${ic('search')}</button></div>
+  <div id="fsres"></div>${P.findable?'':`<p class="tiny dim" style="margin:0 0 10px">${t('Pel nom només surten els qui han activat «Deixa que em trobin pel nom». Amb @àlies trobes qualsevol que n\'hagi triat un.')} <a href="#" data-a="myProfile" style="color:var(--ac)">${t('Activa-ho al teu perfil')}</a></p>`}
   ${SOC.requests.length?`<div class="sec"><h2>Sol·licituds</h2></div><div class="card list">${SOC.requests.map(r=>`<div class="li">${uAvatar(r.fromPhoto,1)}<b class="grow">${esc(nm(r.fromName))}</b><button class="btn sm" data-a="declineReq" data-id="${r.from}">No</button><button class="btn sm pri" data-a="acceptReq" data-id="${r.from}">Accepta</button></div>`).join('')}</div>`:''}
   ${SOC.sent.length?`<p class="small muted">Esperant resposta: ${SOC.sent.length} ${SOC.sent.length===1?'sol·licitud enviada':'sol·licituds enviades'}</p>`:''}
   <div class="sec"><h2>Activitat</h2><button data-a="refreshSocial">Actualitza</button></div>
   ${SOC.loading&&!SOC.at?'<div class="empty">Carregant…</div>':SOC.feed.length?SOC.feed.map(feedCard).join(''):`<div class="card empty small">${SOC.friends.length?'Els teus amics encara no han entrenat aquests dies.':'Encara no tens amics. Comparteix el teu codi!'}</div>`}
-  ${SOC.friends.length?`<div class="sec"><h2>Amics (${SOC.friends.length})</h2></div><div class="card list">${SOC.friends.map(f=>`<div class="li"><button class="row grow" data-a="profile" data-id="${f.uid}" style="background:none;border:0;color:inherit;padding:0;text-align:left">${uAvatar(f.photo,1)}<b class="grow">${esc(nm(f.name))}</b></button><button class="ibtn" data-a="friendMenu" data-id="${f.uid}">${ic('dots')}</button></div>`).join('')}</div>`:''}`;
+  ${SOC.friends.length?`<div class="sec"><h2>Amics (${SOC.friends.length})</h2></div><div class="card list">${SOC.friends.map(f=>`<div class="li"><button class="row grow" data-a="profile" data-id="${f.uid}" style="background:none;border:0;color:inherit;padding:0;text-align:left">${uAvatar(f.photo,1)}<b class="grow">${esc(nm(f.name))} ${f.stats&&f.stats.lvl?lvlBadge(f.stats.lvl,1):''}</b></button><button class="ibtn" data-a="friendMenu" data-id="${f.uid}">${ic('dots')}</button></div>`).join('')}</div>`:''}`;
 }
 VIEWS.friends=()=>friendsView(false);VIEWS.social=()=>friendsView(true);
 AFTER.friends=async()=>{if(!FB.user)return;const was=SOC.at;await loadSocial();if(SOC.at!==was)render(true)};AFTER.social=async()=>{if(FB_CONFIG&&!FB.ready){try{await fbInit()}catch(e){}if(S.ui.tab==='social'&&!S.ui.stack.length)render(true);return}return AFTER.friends()};
 function feedCard(f){
   const d=(f.end-f.start)/1000;
-  return `<div class="card"><div class="row" style="margin-bottom:8px"><button class="row grow" data-a="profile" data-id="${f.uid}" style="background:none;border:0;color:inherit;padding:0;text-align:left">${uAvatar(f.u&&f.u.photo,1)}<div class="grow"><b>${esc(f.uid===FB.user.uid?'Tu':nm(f.u&&f.u.name))}</b><div class="small muted">${relDay(f.start)} · ${fTime(f.start)}</div></div></button>${f.prs?`<span class="pill gold">${ic('trophy')} ${esc(f.prs)}</span>`:''}</div>
+  return `<div class="card"><div class="row" style="margin-bottom:8px"><button class="row grow" data-a="profile" data-id="${f.uid}" style="background:none;border:0;color:inherit;padding:0;text-align:left">${uAvatar(f.u&&f.u.photo,1)}<div class="grow"><b>${esc(f.uid===FB.user.uid?'Tu':nm(f.u&&f.u.name))}</b>${f.u&&f.u.lvl?' '+lvlBadge(f.u.lvl,1):''}<div class="small muted">${relDay(f.start)} · ${fTime(f.start)}</div></div></button>${f.prs?`<span class="pill gold">${ic('trophy')} ${esc(f.prs)}</span>`:''}</div>
   <h3>${esc(f.name)}</h3><div class="row small" style="gap:14px;margin:6px 0 8px"><span>${ic('clock','dim')} ${fDurLong(d)}</span><span>${ic('dumb','dim')} ${fVol(+f.vol||0)}</span><span class="muted">${esc(f.sets)} sèries</span>${f.dist?`<span>${fKm(+f.dist||0)}</span>`:''}</div>
   ${(f.ex||[]).slice(0,5).map(x=>`<div class="row small" style="gap:8px;margin:3px 0"><span class="dim" style="width:24px">${esc(x.k)}×</span><span class="grow ell">${esc(x.n)}</span><span class="muted">${esc(x.b)}</span></div>`).join('')}
   <div class="row" style="margin-top:8px">${f.uid!==FB.user.uid?`<button class="btn sm" data-a="likeW" data-u="${esc(f.uid)}" data-w="${esc(f.id)}">💪 Ànims</button>`:''}<button class="btn sm" data-a="comments" data-u="${esc(f.uid)}" data-w="${esc(f.id)}">💬 Comentaris</button></div></div>`;
@@ -165,14 +194,23 @@ function commentsSheet(uid,wid){
 function profileSheet(uid){
   if(!FB.user||!okId(uid))return;const mine=uid===FB.user.uid;
   const P=mine?FB.profile:SOC.friends.find(f=>f.uid===uid);if(!P)return;
-  const st=P.stats||{};const ws=SOC.feed.filter(f=>f.uid===uid).slice(0,10);
+  const st=mine?myStats():(P.stats||{});const ws=SOC.feed.filter(f=>f.uid===uid).slice(0,10);const I=lvlInfo(+st.xp||0);
   const box=(v,l)=>`<div class="card center" style="flex:1;margin:0;padding:10px 4px"><b style="font-size:20px">${v}</b><div class="small muted">${l}</div></div>`;
-  openSheet({title:mine?'El meu perfil':esc(nm(P.name)),full:true,body:`<div class="center" style="margin-bottom:12px">${uAvatar(P.photo,0,'width:84px;height:84px')}<h2 style="margin:8px 0 2px">${esc(nm(P.name))}</h2>
-    ${P.bio?`<p class="muted" style="margin:4px 0;white-space:pre-wrap;word-break:break-word">${esc(String(P.bio).slice(0,160))}</p>`:mine?'<p class="small dim">Encara no tens cap presentació</p>':''}</div>
-    <div class="row" style="gap:8px;margin-bottom:12px">${box(+st.w||0,'entrenaments')}${box(+st.streak||0,'setmanes seguides')}${box(st.since?new Date(+st.since).getFullYear():'–','des de')}</div>
+  const L=openSheet({title:mine?'El meu perfil':esc(nm(P.name)),full:true,body:`<div class="center" style="margin-bottom:12px"><div style="position:relative;display:inline-block">${uAvatar(P.photo,0,'width:96px;height:96px')}<span style="position:absolute;right:-4px;bottom:-2px">${lvlBadge(st.lvl||1)}</span></div>
+    ${mine?`<div><button class="btn sm" data-pp style="margin-top:8px">${ic('edit')} ${t('Canvia la foto')}</button></div>`:''}
+    <h2 style="margin:8px 0 2px">${esc(nm(P.name))}</h2>${P.alias&&okAlias(P.alias)?`<div class="small muted">@${esc(P.alias)}</div>`:''}<div class="small" style="color:var(--ac);font-weight:700">${t('Nivell')} ${st.lvl||1} · ${t(I.title)}</div>
+    ${P.bio?`<p class="muted" style="margin:6px 0;white-space:pre-wrap;word-break:break-word">${esc(String(P.bio).slice(0,160))}</p>`:mine?'<p class="small dim">Encara no tens cap presentació</p>':''}</div>
+    ${mine?xpCard():''}
+    <div class="row" style="gap:8px;margin:12px 0">${box(+st.w||0,'entrenaments')}${box(+st.streak||0,'setmanes seguides')}${box(st.since?new Date(+st.since).getFullYear():'–','des de')}</div>
     ${mine?`<div class="row" style="gap:8px;margin-bottom:12px"><button class="btn grow" data-a="editProfile" data-f="name">Canvia el nom</button><button class="btn grow" data-a="editProfile" data-f="bio">Presentació</button></div>
+      <button class="btn" style="width:100%;margin-bottom:12px" data-a="editAlias">@ ${P.alias?t('Canvia l\'àlies'):t('Tria un àlies')}</button>
+      <div class="card row" style="margin-bottom:8px;gap:12px;align-items:center"><div class="grow"><b>${t('Deixa que em trobin pel nom')}</b><div class="small muted">${t('Qualsevol usuari de Ferro podrà trobar el teu nom, foto i nivell per enviar-te una sol·licitud. Els entrenaments continuen sent només per als amics.')}</div></div><label class="switch"><input type="checkbox" data-fd ${P.findable?'checked':''}><span></span></label></div>
       <p class="small muted">Només els teus amics veuen el teu perfil.</p>`:''}
     <div class="sec"><h2>Últims entrenaments</h2></div>${ws.length?ws.map(feedCard).join(''):'<div class="card empty small">Res els últims 45 dies</div>'}`});
+  if(mine){
+    const pp=L.body.querySelector('[data-pp]');pp.onclick=async()=>{try{const d=await pickProfilePhoto();if(!d){toast(t('No s\'ha pogut fer servir aquesta imatge'));return}
+      FB.profile.photo=d;await saveProfile();toast('Desat ✓');closeSheet(L);profileSheet(uid);render(true)}catch(e){toast('No s\'ha pogut desar')}};
+    const fd=L.body.querySelector('[data-fd]');fd.onchange=async()=>{FB.profile.findable=fd.checked;try{await saveProfile();toast(fd.checked?t('Ara et poden trobar pel nom'):t('Ja no et poden trobar pel nom'))}catch(e){toast('No s\'ha pogut desar')}}}
 }
 /* --- esborrar el compte i totes les dades del núvol --- */
 async function deleteAccount(){
@@ -186,7 +224,7 @@ async function deleteAccount(){
     for(const f of await all('users',me,'friends')){await m.deleteDoc(D('users',f.id,'friends',me)).catch(()=>{});await m.deleteDoc(f.ref)}
     for(const k of ['from','to']){const q=await m.getDocs(m.query(m.collection(FB.db,'requests'),m.where(k,'==',me)));for(const d of q.docs)await m.deleteDoc(d.ref)}
     for(const d of await all('users',me,'private'))await m.deleteDoc(d.ref);
-    if(FB.profile&&FB.profile.code)await m.deleteDoc(D('codes',FB.profile.code)).catch(()=>{});
+    await m.deleteDoc(D('directory',me)).catch(()=>{});if(FB.profile&&FB.profile.code)await m.deleteDoc(D('codes',FB.profile.code)).catch(()=>{});if(FB.profile&&FB.profile.alias)await m.deleteDoc(D('aliases',FB.profile.alias)).catch(()=>{});
     await m.deleteDoc(D('users',me));await m.deleteUser(FB.user);
   }catch(e){toast('No s\'ha pogut acabar: '+esc(e.code||e.message));return}
   FB.user=null;FB.profile=null;localStorage.removeItem('ferro-fb');S.settings.cloudBk=false;S.settings.lastCloud=0;await saveSettings();
@@ -224,10 +262,19 @@ Object.assign(ACT,{
   refreshSocial:async()=>{await loadSocial(true);render(true)},
   likeW:el=>likeWorkout(el.dataset.u,el.dataset.w,el),
   comments:el=>commentsSheet(el.dataset.u,el.dataset.w),
+  searchPeople:async()=>{const q=$('#fsearch').value;const box=$('#fsres');if(!box)return;if(normName(q).length<2&&normAlias(q).length<3){toast(t('Escriu almenys 2 lletres'));return}
+    box.innerHTML='<div class="small muted" style="margin-bottom:8px">Carregant…</div>';
+    try{const al=await findAlias(q).catch(()=>null);const R=(q.trim().startsWith('@')?[]:await searchPeople(q).catch(e=>{if(!al)throw e;return []})).filter(r=>!al||r.uid!==al.uid);
+      if(al){R.unshift({uid:al.uid,code:al.code,alias:al.alias,name:'@'+al.alias,photo:'',lvl:0})}const fr=new Set(SOC.friends.map(f=>f.uid));
+      box.innerHTML=R.length?`<div class="card list" style="margin-bottom:10px">${R.map(r=>`<div class="li">${uAvatar(r.photo,1)}<b class="grow">${esc(nm(r.name))} ${r.lvl?lvlBadge(r.lvl,1):''}${r.alias&&!String(r.name).startsWith('@')?`<div class="small muted">@${esc(r.alias)}</div>`:''}</b>${fr.has(r.uid)?`<span class="small muted">${t('Amic')}</span>`:/^[A-Z0-9]{6}$/.test(r.code||'')?`<button class="btn sm pri" data-a="addByCode" data-code="${r.code}">Afegeix</button>`:''}</div>`).join('')}</div>`:`<div class="small muted" style="margin-bottom:10px">${t('No he trobat ningú amb aquest nom')}</div>`}
+    catch(e){box.innerHTML='';toast(t('No s\'ha pogut buscar'))}},
+  addByCode:el=>{if(/^[A-Z0-9]{6}$/.test(el.dataset.code||''))addFriendByCode(el.dataset.code)},
   profile:el=>profileSheet(el.dataset.id),
   myProfile:()=>FB.user&&profileSheet(FB.user.uid),
   privacy:()=>privacySheet(),
   deleteAccount:()=>{closeSheet();deleteAccount()},
+  editAlias:async()=>{const v=await promptSheet('El teu àlies (únic, 3-20 caràcters)',FB.profile.alias||'','ex: arnau_fort');if(v==null)return;
+    try{if(await setAlias(v)){toast('Desat ✓');closeSheet();profileSheet(FB.user.uid)}}catch(e){toast('No s\'ha pogut desar')}},
   editProfile:async el=>{const f=el.dataset.f,P=FB.profile;const v=await promptSheet(f==='name'?'El teu nom':'Presentació (160 lletres)',P[f]||'',f==='name'?'Nom':'Ex: Aprenent a fer dominades');if(v==null)return;
     P[f]=f==='name'?(nm(v)||P.name):String(v).slice(0,160);try{await saveProfile();if(f==='name'){S.settings.name=P.name;await saveSettings()}toast('Desat ✓');closeSheet();profileSheet(FB.user.uid);render(true)}catch(e){toast('No s\'ha pogut desar')}},
   shareCode:()=>{const url=location.origin+location.pathname+'#f='+FB.profile.code;const t=`Afegeix-me a Ferro 💪 El meu codi és ${FB.profile.code}`;if(navigator.share)navigator.share({text:t,url}).catch(()=>{});else navigator.clipboard.writeText(t+' '+url).then(()=>toast('Copiat'))},
