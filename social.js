@@ -9,7 +9,7 @@ async function fbInit(){
   const app=m.initializeApp(FB_CONFIG);FB.auth=m.getAuth(app);FB.db=m.getFirestore(app);
   await new Promise(res=>{let first=true;m.onAuthStateChanged(FB.auth,u=>{FB.user=u;if(u)localStorage.setItem('ferro-fb','1');if(first){first=false;res()}else render(true)})});
   try{const r=await m.getRedirectResult(FB.auth);if(r&&r.user)FB.user=r.user}catch(e){}
-  FB.ready=true;if(FB.user)await ensureProfile();return true;
+  FB.ready=true;if(FB.user){await ensureProfile();if(typeof syncStart==='function')syncStart()}return true;
 }
 const D=(...p)=>FB.m.doc(FB.db,...p);
 /* --- seguretat: ids i fotos que venen del núvol --- */
@@ -22,7 +22,7 @@ async function fbSignIn(){
   if(!await fbInit()){toast('Els amics encara no estan configurats');return}
   const m=FB.m,p=new m.GoogleAuthProvider();
   try{await m.signInWithPopup(FB.auth,p)}catch(e){if(/popup/i.test(e.code||''))return m.signInWithRedirect(FB.auth,p);toast('No s\'ha pogut entrar: '+esc(e.code||e.message));return}
-  FB.user=FB.auth.currentUser;await ensureProfile();await backfillFeed();render(true);toast('Hola, '+esc(FB.user.displayName||'')+' 👋');
+  FB.user=FB.auth.currentUser;await ensureProfile();await backfillFeed();render(true);if(typeof syncStart==='function')syncStart();toast('Hola, '+esc(FB.user.displayName||'')+' 👋');
 }
 async function fbSignOut(){if(!FB.ready)return;await FB.m.signOut(FB.auth);FB.user=null;FB.profile=null;localStorage.removeItem('ferro-fb');render(true)}
 function genCode(){const a='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';let s='';for(let i=0;i<6;i++)s+=a[Math.random()*a.length|0];return s}
@@ -223,6 +223,7 @@ async function deleteAccount(){
     for(const w of await all('users',me,'workouts')){for(const c of ['likes','comments'])for(const d of await all('users',me,'workouts',w.id,c))await m.deleteDoc(d.ref);await m.deleteDoc(w.ref)}
     for(const f of await all('users',me,'friends')){await m.deleteDoc(D('users',f.id,'friends',me)).catch(()=>{});await m.deleteDoc(f.ref)}
     for(const k of ['from','to']){const q=await m.getDocs(m.query(m.collection(FB.db,'requests'),m.where(k,'==',me)));for(const d of q.docs)await m.deleteDoc(d.ref)}
+    if(typeof syncDeleteCloud==='function')await syncDeleteCloud();
     for(const d of await all('users',me,'private'))await m.deleteDoc(d.ref);
     await m.deleteDoc(D('directory',me)).catch(()=>{});if(FB.profile&&FB.profile.code)await m.deleteDoc(D('codes',FB.profile.code)).catch(()=>{});if(FB.profile&&FB.profile.alias)await m.deleteDoc(D('aliases',FB.profile.alias)).catch(()=>{});
     await m.deleteDoc(D('users',me));await m.deleteUser(FB.user);
@@ -244,7 +245,8 @@ async function toggleCloudBk(){
 function privacySheet(){
   const B=(t,x)=>`<h3 style="margin:14px 0 4px">${t}</h3><p class="small muted" style="margin:0">${x}</p>`;
   openSheet({title:'Privadesa',full:true,body:
-    B('📱 Al teu mòbil','Els entrenaments, rutines, notes, molèsties, mesures, fotos i notes de veu es guarden només al teu mòbil. Ferro no té anuncis, ni analítiques, ni cap servidor propi.')+
+    B('📱 Al teu mòbil','Si no entres amb Google, tot es guarda només al teu mòbil. Ferro no té anuncis, ni analítiques, ni cap servidor propi.')+
+    B('🔄 Sincronització entre dispositius','Si entres amb Google, els entrenaments, rutines, exercicis, mesures i la configuració es guarden al teu compte perquè els tinguis a tots els dispositius. Només tu els pots llegir des de l\'app, però l\'administrador del projecte Firebase hi podria accedir tècnicament. Les fotos de progrés i les notes de veu es queden al mòbil. Es pot desactivar al menú de Social.')+
     B('🤝 Amics (opcional)','Si entres amb Google, es guarden el teu nom, la foto de Google, el codi d\'amic, la presentació i uns números (entrenaments i setmanes seguides). Si comparteixes els entrenaments, els amics en veuen un resum: nom, durada, volum, sèries, exercicis i la millor sèrie. Mai les notes, les molèsties, les mesures ni les fotos. Ningú que no sigui amic teu ho pot veure, i no hi ha cap cercador d\'usuaris.')+
     B('💬 Comentaris i ànims','Els veuen el propietari de l\'entrenament i els seus amics. Pots esborrar els teus comentaris, i els que et deixin a tu.')+
     B('☁️ Còpia al núvol (opcional)','Està desactivada si no l\'actives tu. Inclou totes les dades menys les fotos i les notes de veu.')+
@@ -279,8 +281,8 @@ Object.assign(ACT,{
     P[f]=f==='name'?(nm(v)||P.name):String(v).slice(0,160);try{await saveProfile();if(f==='name'){S.settings.name=P.name;await saveSettings()}toast('Desat ✓');closeSheet();profileSheet(FB.user.uid);render(true)}catch(e){toast('No s\'ha pogut desar')}},
   shareCode:()=>{const url=location.origin+location.pathname+'#f='+FB.profile.code;const t=`Afegeix-me a Ferro 💪 El meu codi és ${FB.profile.code}`;if(navigator.share)navigator.share({text:t,url}).catch(()=>{});else navigator.clipboard.writeText(t+' '+url).then(()=>toast('Copiat'))},
   friendMenu:async el=>{const f=SOC.friends.find(x=>x.uid===el.dataset.id);if(!f)return;const v=await menuSheet(esc(f.name),[{label:'Deixa de ser amics',icon:'x',v:'rm',bad:true}]);if(v==='rm'&&await confirmSheet('Deixar de ser amics?',`${esc(f.name)} ja no veurà els teus entrenaments ni tu els seus.`,'Elimina',true))removeFriend(f.uid)},
-  friendsMenu:async()=>{const P=FB.profile;const v=await menuSheet('Amics',[{label:P.share?'Deixa de compartir els meus entrenaments':'Comparteix els meus entrenaments',icon:'share',v:'sh'},{label:'El meu perfil',icon:'user',v:'pr'},{label:S.settings.cloudBk?'Còpia automàtica al núvol: activada':'Còpia automàtica al núvol: desactivada',icon:'upload',v:'cb'},S.settings.cloudBk?{label:'Fes una còpia al núvol ara',icon:'upload',v:'bk'}:null,{label:'Restaura des del núvol',icon:'download',v:'rs'},{label:'Privadesa',icon:'lock',v:'pv'},{label:'Tanca la sessió',icon:'x',v:'out'},{label:'Esborra el meu compte',icon:'trash',v:'del',bad:true}]);
-    if(v==='pr')profileSheet(FB.user.uid);else if(v==='cb')toggleCloudBk();else if(v==='pv')privacySheet();else if(v==='del')deleteAccount();
+  friendsMenu:async()=>{const P=FB.profile;const v=await menuSheet('Amics',[{label:P.share?'Deixa de compartir els meus entrenaments':'Comparteix els meus entrenaments',icon:'share',v:'sh'},{label:'El meu perfil',icon:'user',v:'pr'},{label:S.settings.sync===false?'Sincronització entre dispositius: desactivada':'Sincronització entre dispositius: activada',icon:'replay',v:'sy'},{label:S.settings.cloudBk?'Còpia automàtica al núvol: activada':'Còpia automàtica al núvol: desactivada',icon:'upload',v:'cb'},S.settings.cloudBk?{label:'Fes una còpia al núvol ara',icon:'upload',v:'bk'}:null,{label:'Restaura des del núvol',icon:'download',v:'rs'},{label:'Privadesa',icon:'lock',v:'pv'},{label:'Tanca la sessió',icon:'x',v:'out'},{label:'Esborra el meu compte',icon:'trash',v:'del',bad:true}]);
+    if(v==='pr')profileSheet(FB.user.uid);else if(v==='sy')toggleSync();else if(v==='cb')toggleCloudBk();else if(v==='pv')privacySheet();else if(v==='del')deleteAccount();
     else if(v==='sh'){P.share=!P.share;await saveProfile();if(P.share)await backfillFeed();else await unpublishAll();toast(P.share?'Comparteixes els entrenaments amb els amics':'Ja no comparteixes res')}
     else if(v==='bk'){toast('Desant al núvol…');if(await cloudBackup())toast('Còpia al núvol feta ✓')}
     else if(v==='rs')cloudRestore();else if(v==='out')fbSignOut()},
