@@ -423,6 +423,7 @@ VIEWS.profile=()=>{
   <div class="sec"><h2>Dades</h2></div>
   <div class="card menu" style="padding:2px 12px">
     <button data-a="friends">${ic('users')}<span class="grow">Amics i còpia automàtica al núvol</span>${ic('right','dim')}</button>
+    <button data-a="stravaImport">${ic('download')}<span class="grow">Importa activitats de Strava</span>${ic('right','dim')}</button>
     <button data-a="importHevy">${ic('upload')}<span class="grow">Importa l'historial de Hevy (CSV)</span>${ic('right','dim')}</button>
     <button data-a="importGPX">${ic('upload')}<span class="grow">Importa una activitat GPX (rellotge)</span>${ic('right','dim')}</button>
     <button data-a="hrConnect">❤<span class="grow">Connecta la banda de pulsacions</span>${ic('right','dim')}</button>

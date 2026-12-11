@@ -46,6 +46,7 @@ const ACT={
   calc1rm:()=>calc1rm(),
   plateCalc:()=>plateCalc(0),
   importHevy:()=>importHevy(),
+  stravaImport:()=>stravaImport(),
   exportJSON:()=>exportJSON(),
   importJSON:()=>importJSON(),
   exportCSV:()=>exportCSV(),
