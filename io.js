@@ -144,30 +144,41 @@ function measureForm(m){
 function settingsSheet(){
   const s=S.settings;
   const sw=(k,l,sub='')=>`<div class="li"><div class="grow"><b>${l}</b>${sub?`<div class="small muted">${sub}</div>`:''}</div><label class="switch"><input type="checkbox" data-sw="${k}" ${s[k]?'checked':''}><span></span></label></div>`;
+  const panel=(k,body)=>`<div class="spanel" data-p="${k}" hidden><button class="btn ghost sm" data-sback style="margin:-4px 0 12px;padding-left:0">${ic('back')} Configuració</button>${body}</div>`;
+  const SEC=[['app','🌐','Idioma i aparença','Idioma, unitats, tema'],['profile','👤','Perfil','Nom, edat, sexe, alçada, pulsacions'],['train','🏋️','Entrenament','Objectiu, descans, barra, RPE'],
+    ['alerts','🔔','Avisos i recordatoris','So, vibració, notificacions, dies'],['devices','❤️','Pulsòmetre i Strava','Banda de pulsacions, connexió amb Strava'],
+    ['offline','📶','Sense connexió','Imatges dels exercicis'],['adv','🛠️','Avançat','Benvinguda, errors, esborrar dades']];
   const L=openSheet({title:'Configuració',full:true,body:`
-    <div class="field"><label data-notr>Idioma · Language</label><div class="seg" id="slang" data-notr>${Object.entries(LANGS).map(([k,v])=>`<button data-l="${k}" class="${LANG===k?'on':''}">${v}</button>`).join('')}</div></div>
-    <div class="field"><label>El teu nom</label><input class="inp" id="sn" value="${esc(s.name||'')}" placeholder="Per saludar-te"></div>
+    <div id="smenu" class="card menu" style="padding:2px 12px">${SEC.map(([k,e,l,d])=>`<button data-sp="${k}"><span style="font-size:22px;width:30px;text-align:center">${e}</span><span class="grow" style="text-align:left"><b style="display:block">${l}</b><span class="small muted">${d}</span></span>${ic('right','dim')}</button>`).join('')}</div>
+    <p class="tiny dim center" style="margin-top:16px" id="sver">Ferro ${APP_VERSION}</p>
+    ${panel('app',`<div class="field"><label data-notr>Idioma · Language</label><div class="seg" id="slang" data-notr>${Object.entries(LANGS).map(([k,v])=>`<button data-l="${k}" class="${LANG===k?'on':''}">${v}</button>`).join('')}</div></div>
     <div class="field"><label>Unitats de pes</label><div class="seg" id="su"><button data-u="kg" class="${s.unit==='kg'?'on':''}">Quilos (kg)</button><button data-u="lb" class="${s.unit==='lb'?'on':''}">Lliures (lb)</button></div></div>
-    <div class="field"><label>Tema</label><div class="seg" id="sth"><button data-t="dark" class="${s.theme==='dark'?'on':''}">Fosc</button><button data-t="light" class="${s.theme==='light'?'on':''}">Clar</button><button data-t="auto" class="${s.theme==='auto'?'on':''}">Automàtic</button></div></div>
-    <div class="row"><div class="field grow"><label>Objectiu setmanal</label><select class="inp" id="sg">${[1,2,3,4,5,6,7].map(n=>`<option ${n===s.weekGoal?'selected':''}>${n}</option>`).join('')}</select></div>
-    <div class="field grow"><label>Descans per defecte</label><select class="inp" id="sr">${[0,30,45,60,75,90,120,150,180,240].map(n=>`<option value="${n}" ${n===s.rest?'selected':''}>${n?fDur(n):'Cap'}</option>`).join('')}</select></div></div>
-    <div class="row"><div class="field grow"><label>Barra (${U()})</label><input class="inp" id="sb" inputmode="decimal" value="${fmtN(toDisp(s.bar),1)}"></div><div class="field grow"><label>Alçada (cm)</label><input class="inp" id="sh" inputmode="numeric" value="${s.heightCm||''}" placeholder="Per a l'IMC"></div></div>
-    <div class="card list" style="padding:0 12px;margin-bottom:12px">${sw('hrAuto','Connecta la banda de pulsacions en començar','Entrenaments i activitats')}<div class="li"><div class="grow"><b>Banda predefinida</b><div class="small muted">${s.hrName?esc(s.hrName):'Cap. Connecta-la un cop i quedarà desada.'}</div></div><button class="btn sm" id="shrb">${s.hrName?'Canvia':'Connecta'}</button></div></div>
-    ${stravaSettingsHTML()}
+    <div class="field"><label>Tema</label><div class="seg" id="sth"><button data-t="dark" class="${s.theme==='dark'?'on':''}">Fosc</button><button data-t="light" class="${s.theme==='light'?'on':''}">Clar</button><button data-t="auto" class="${s.theme==='auto'?'on':''}">Automàtic</button></div></div>`)}
+    ${panel('profile',`<div class="field"><label>El teu nom</label><input class="inp" id="sn" value="${esc(s.name||'')}" placeholder="Per saludar-te"></div>
     <div class="row"><div class="field grow"><label>Edat</label><input class="inp" id="sage" inputmode="numeric" value="${s.age||''}" placeholder="Per a calories i zones"></div>
-    <div class="field grow"><label>Sexe (per a les calories)</label><select class="inp" id="ssex"><option value="">Prefereixo no dir-ho</option><option value="m" ${s.sex==='m'?'selected':''}>Home</option><option value="f" ${s.sex==='f'?'selected':''}>Dona</option></select></div></div>
+    <div class="field grow"><label>Alçada (cm)</label><input class="inp" id="sh" inputmode="numeric" value="${s.heightCm||''}" placeholder="Per a l'IMC"></div></div>
+    <div class="field"><label>Sexe (per a les calories i el nivell de força)</label><select class="inp" id="ssex"><option value="">Prefereixo no dir-ho</option><option value="m" ${s.sex==='m'?'selected':''}>Home</option><option value="f" ${s.sex==='f'?'selected':''}>Dona</option></select></div>
     <div class="field"><label>Freqüència cardíaca màxima (per a les zones)</label><input class="inp" id="shr" inputmode="numeric" value="${s.hrMax||''}" placeholder="190 (o 220 menys l'edat)"></div>
-    <div class="card list" style="padding:0 12px">${sw('sound','So en acabar el descans')}${sw('vibrate','Vibració')}${sw('wake','Pantalla sempre encesa','Mentre entrenes')}${sw('notify','Notificació de descans','Avisa encara que el mòbil estigui bloquejat')}${sw('rpe','Columna RPE','Esforç percebut (1-10)')}</div>
-    ${typeof remindSettingsHTML==='function'?remindSettingsHTML():''}
-    <div class="sec"><h2>Sense connexió</h2></div>
-    <div class="card" style="margin-bottom:12px"><div class="small muted" style="margin-bottom:8px">L'app ja funciona sense cobertura. Les imatges dels exercicis es guarden quan les veus; si vols, descarrega-les totes ara (uns 15 MB).</div>
-      <button class="btn block" id="soff">📥 Descarrega totes les imatges</button><div class="tiny dim" id="soffst" style="margin-top:6px"></div></div>
+    <p class="tiny dim">El pes el registres a Progrés → Mesures.</p>`)}
+    ${panel('train',`<div class="row"><div class="field grow"><label>Objectiu setmanal</label><select class="inp" id="sg">${[1,2,3,4,5,6,7].map(n=>`<option ${n===s.weekGoal?'selected':''}>${n}</option>`).join('')}</select></div>
+    <div class="field grow"><label>Descans per defecte</label><select class="inp" id="sr">${[0,30,45,60,75,90,120,150,180,240].map(n=>`<option value="${n}" ${n===s.rest?'selected':''}>${n?fDur(n):'Cap'}</option>`).join('')}</select></div></div>
+    <div class="field"><label>Barra (${U()})</label><input class="inp" id="sb" inputmode="decimal" value="${fmtN(toDisp(s.bar),1)}"></div>
+    <div class="card list" style="padding:0 12px">${sw('wake','Pantalla sempre encesa','Mentre entrenes')}${sw('rpe','Columna RPE','Esforç percebut (1-10)')}</div>`)}
+    ${panel('alerts',`<div class="card list" style="padding:0 12px">${sw('sound','So en acabar el descans')}${sw('vibrate','Vibració')}${sw('notify','Notificació de descans','Avisa encara que el mòbil estigui bloquejat')}</div>
+    ${typeof remindSettingsHTML==='function'?remindSettingsHTML():''}`)}
+    ${panel('devices',`<div class="card list" style="padding:0 12px;margin-bottom:12px">${sw('hrAuto','Connecta la banda de pulsacions en començar','Entrenaments i activitats')}<div class="li"><div class="grow"><b>Banda predefinida</b><div class="small muted">${s.hrName?esc(s.hrName):'Cap. Connecta-la un cop i quedarà desada.'}</div></div><button class="btn sm" id="shrb">${s.hrName?'Canvia':'Connecta'}</button></div></div>
+    ${stravaSettingsHTML()}`)}
+    ${panel('offline',`<div class="card" style="margin-bottom:12px"><div class="small muted" style="margin-bottom:8px">L'app ja funciona sense cobertura. Les imatges dels exercicis es guarden quan les veus; si vols, descarrega-les totes ara (uns 15 MB).</div>
+      <button class="btn block" id="soff">📥 Descarrega totes les imatges</button><div class="tiny dim" id="soffst" style="margin-top:6px"></div></div>`)}
+    ${panel('adv',`<button class="btn block" id="sob">Torna a veure la benvinguda</button>
+    <button class="btn block" id="serr" style="margin-top:8px">Registre d'errors (${errLog().length})</button>
     <div class="sec"><h2>Perill</h2></div>
-    <button class="btn bad block" id="swipe">${ic('trash')} Esborra totes les dades</button>
-    <p class="tiny dim center" style="margin-top:16px">Ferro ${APP_VERSION}</p>
-    <button class="btn sm block" id="sob" style="margin-top:6px">Torna a veure la benvinguda</button>
-    <button class="btn sm block" id="serr" style="margin-top:6px">Registre d'errors (${errLog().length})</button>`,onClose:()=>render(true)});
+    <button class="btn bad block" id="swipe">${ic('trash')} Esborra totes les dades</button>`)}`,onClose:()=>render(true)});
   const B=L.body;const save=()=>saveSettings();if(typeof bindRemind==='function')bindRemind(B);
+  const show=k=>{B.querySelector('#smenu').hidden=!!k;B.querySelector('#sver').hidden=!!k;$$('.spanel',B).forEach(p=>p.hidden=p.dataset.p!==k);
+    const h=L.el.querySelector('.sh-head h2');if(h){const sec=SEC.find(x=>x[0]===k);h.textContent=sec?t(sec[2]):t('Configuració')}L.sheet.scrollTop=0;B.scrollTop=0;S.ui.setPanel=k||null};
+  B.addEventListener('click',e=>{const m=e.target.closest('[data-sp]');if(m){show(m.dataset.sp);return}if(e.target.closest('[data-sback]'))show(null)});
+  if(S.ui.openPanel){show(S.ui.openPanel);S.ui.openPanel=null}
   B.querySelector('#slang').onclick=e=>{const b=e.target.closest('[data-l]');if(b&&b.dataset.l!==LANG)setLang(b.dataset.l)};
   B.querySelector('#sn').onchange=e=>{s.name=e.target.value.trim();save()};
   B.querySelector('#su').onclick=e=>{const b=e.target.closest('[data-u]');if(!b)return;s.unit=b.dataset.u;$$('#su button',B).forEach(z=>z.classList.toggle('on',z===b));B.querySelector('#sb').value=fmtN(toDisp(s.bar),1);save()};
