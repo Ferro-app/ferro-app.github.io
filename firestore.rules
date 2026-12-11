@@ -1,0 +1,75 @@
+rules_version = '2';
+// Regles de seguretat de Ferro (Firestore). Enganxa-les a Firebase → Firestore Database → Regles → Publica.
+// Principis: cada usuari només escriu les seves coses; els entrenaments només els veuen els amics;
+// no es pot llistar ningú (ni usuaris ni codis); la còpia privada només la llegeix el seu amo.
+service cloud.firestore {
+  match /databases/{db}/documents {
+    function signed() { return request.auth != null; }
+    function me() { return request.auth.uid; }
+    function isFriend(owner) { return exists(/databases/$(db)/documents/users/$(owner)/friends/$(me())); }
+    function pending(a, b) { return exists(/databases/$(db)/documents/requests/$(a + '_' + b)); }
+    function str(v, max) { return v is string && v.size() <= max; }
+    function photoOk(v) { return v == '' || (v is string && v.size() < 400 && v.matches('https://[a-z0-9-]+[.]googleusercontent[.]com/.*')); }
+    function recent(v) { return v is int && v <= request.time.toMillis() + 600000; }
+
+    match /users/{uid} {
+      // Perfil: només tu, els teus amics i qui t'ha enviat o rebut una sol·licitud. No es pot llistar.
+      allow get: if signed() && (me() == uid || isFriend(uid) || pending(uid, me()) || pending(me(), uid));
+      allow list: if false;
+      allow create, update: if signed() && me() == uid
+        && request.resource.data.keys().hasOnly(['name','photo','code','share','created','bio','stats'])
+        && str(request.resource.data.name, 40) && photoOk(request.resource.data.get('photo', ''))
+        && str(request.resource.data.get('bio', ''), 160) && request.resource.data.share is bool;
+      allow delete: if signed() && me() == uid;
+
+      match /friends/{fid} {
+        allow read: if signed() && (me() == uid || me() == fid);
+        allow create: if signed() && request.resource.data.keys().hasOnly(['since']) && (
+          (me() == uid && pending(fid, uid)) || (me() == fid && pending(uid, fid)));
+        allow delete: if signed() && (me() == uid || me() == fid);
+        allow update: if false;
+      }
+      match /workouts/{wid} {
+        allow read: if signed() && (me() == uid || isFriend(uid));
+        allow create, update: if signed() && me() == uid
+          && request.resource.data.keys().hasOnly(['name','start','end','vol','sets','prs','ex','u','sport','dist'])
+          && str(request.resource.data.name, 120) && request.resource.data.ex.size() <= 12;
+        allow delete: if signed() && me() == uid;
+        match /likes/{lid} {
+          allow read: if signed() && (me() == uid || isFriend(uid));
+          allow create, update: if signed() && me() == lid && (me() == uid || isFriend(uid))
+            && request.resource.data.keys().hasOnly(['at','name']) && str(request.resource.data.name, 40);
+          allow delete: if signed() && (me() == lid || me() == uid);
+        }
+        match /comments/{cid} {
+          allow read: if signed() && (me() == uid || isFriend(uid));
+          allow create: if signed() && (me() == uid || isFriend(uid))
+            && request.resource.data.keys().hasOnly(['by','name','photo','text','at'])
+            && request.resource.data.by == me() && str(request.resource.data.text, 300) && request.resource.data.text.size() > 0
+            && str(request.resource.data.name, 40) && photoOk(request.resource.data.photo) && recent(request.resource.data.at);
+          allow delete: if signed() && (resource.data.by == me() || me() == uid);
+          allow update: if false;
+        }
+      }
+      match /private/{doc=**} {
+        allow read, write: if signed() && me() == uid;
+      }
+    }
+    match /codes/{code} {
+      allow get: if signed();
+      allow list: if false;
+      allow create: if signed() && code.size() == 6 && request.resource.data.keys().hasOnly(['uid']) && request.resource.data.uid == me();
+      allow delete: if signed() && resource.data.uid == me();
+      allow update: if false;
+    }
+    match /requests/{rid} {
+      allow read: if signed() && (resource.data.from == me() || resource.data.to == me());
+      allow create: if signed() && request.resource.data.from == me() && rid == me() + '_' + request.resource.data.to
+        && request.resource.data.to != me()
+        && request.resource.data.keys().hasOnly(['from','to','fromName','fromPhoto','at'])
+        && str(request.resource.data.fromName, 40) && photoOk(request.resource.data.fromPhoto);
+      allow delete: if signed() && (resource.data.from == me() || resource.data.to == me());
+      allow update: if false;
+    }
+  }
+}

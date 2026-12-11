@@ -12,7 +12,7 @@ const STR_LIFTS=[
 const STR_LEVELS=['Principiant','Novell','Intermedi','Avançat','Elit'];
 const STR_PCT=[5,20,50,80,95];
 function strAgeF(age){age=+age||0;if(!age)return 1;if(age<18)return Math.max(.7,1-(18-age)*.04);if(age>40)return Math.max(.6,1-(age-40)*.01);return 1}
-function strLevel(lift,ratio){const s=S.settings.sex;const base=s==='m'?lift.m:s==='f'?lift.f:lift.m.map((v,i)=>(v+lift.f[i])/2);const th=base.map(v=>v*strAgeF(S.settings.age));
+function strLevel(lift,ratio){const s=S.settings.sex;const base=s==='m'?lift.m:s==='f'?lift.f:lift.m.map((v,i)=>(v+lift.f[i])/2);const th=base.map(v=>v*strAgeF(userAge()));
   let pct;if(ratio<th[0])pct=STR_PCT[0]*ratio/th[0];else if(ratio>=th[4])pct=Math.min(99,95+4*(ratio-th[4])/(th[4]*.25));
   else{let i=0;while(ratio>=th[i+1])i++;pct=STR_PCT[i]+(STR_PCT[i+1]-STR_PCT[i])*(ratio-th[i])/(th[i+1]-th[i])}
   let lv=0;for(let i=0;i<5;i++)if(ratio>=th[i])lv=i;return {pct:Math.max(1,Math.round(pct)),lv,th,below:ratio<th[0]}}

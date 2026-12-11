@@ -147,7 +147,7 @@ function settingsSheet(){
   const panel=(k,body)=>`<div class="spanel" data-p="${k}" hidden><button class="btn ghost sm" data-sback style="margin:-4px 0 12px;padding-left:0">${ic('back')} Configuració</button>${body}</div>`;
   const SEC=[['app','🌐','Idioma i aparença','Idioma, unitats, tema'],['profile','👤','Perfil','Nom, edat, sexe, alçada, pulsacions'],['train','🏋️','Entrenament','Objectiu, descans, barra, RPE'],
     ['alerts','🔔','Avisos i recordatoris','So, vibració, notificacions, dies'],['devices','❤️','Pulsòmetre i Strava','Banda de pulsacions, connexió amb Strava'],
-    ['offline','📶','Sense connexió','Imatges dels exercicis'],['adv','🛠️','Avançat','Benvinguda, errors, esborrar dades']];
+    ['offline','📶','Sense connexió','Imatges dels exercicis'],['adv','🛠️','Avançat','Privadesa, benvinguda, errors, esborrar dades']];
   const L=openSheet({title:'Configuració',full:true,body:`
     <div id="smenu" class="card menu" style="padding:2px 12px">${SEC.map(([k,e,l,d])=>`<button data-sp="${k}"><span style="font-size:22px;width:30px;text-align:center">${e}</span><span class="grow" style="text-align:left"><b style="display:block">${l}</b><span class="small muted">${d}</span></span>${ic('right','dim')}</button>`).join('')}</div>
     <p class="tiny dim center" style="margin-top:16px" id="sver">Ferro ${APP_VERSION}</p>
@@ -157,7 +157,7 @@ function settingsSheet(){
     <div class="field"><label>Icones</label><div class="seg" id="sico">${[['line','Línia'],['duo','Farcides'],['tile','Rajola'],['emoji','Emojis']].map(([k,l])=>`<button data-ico="${k}" class="${(s.icons||'line')===k?'on':''}">${l}</button>`).join('')}</div></div>
     <div class="field"><label>Color</label><div class="acrow" id="sacc"><button class="chip ${(s.accent||'daily')==='daily'?'on':''}" data-acc="daily">🎨 Canvia cada dia</button>${Object.entries(ACCENTS).map(([k,v])=>`<button class="acsw ${s.accent===k?'on':''}" data-acc="${k}" style="background:${v[0]}" aria-label="${v[3]}" title="${v[3]}"></button>`).join('')}</div></div>`)}
     ${panel('profile',`<div class="field"><label>El teu nom</label><input class="inp" id="sn" value="${esc(s.name||'')}" placeholder="Per saludar-te"></div>
-    <div class="row"><div class="field grow"><label>Edat</label><input class="inp" id="sage" inputmode="numeric" value="${s.age||''}" placeholder="Per a calories i zones"></div>
+    <div class="row"><div class="field grow"><label>Data de naixement</label><input class="inp" id="sage" type="date" min="1920-01-01" max="${todayISO()}" value="${esc(s.birth||'')}">${!s.birth&&s.age?`<div class="tiny dim">${t('Ara tens posada l\'edat')}: ${s.age}</div>`:''}</div>
     <div class="field grow"><label>Alçada (cm)</label><input class="inp" id="sh" inputmode="numeric" value="${s.heightCm||''}" placeholder="Per a l'IMC"></div></div>
     <div class="field"><label>Sexe (per a les calories i el nivell de força)</label><select class="inp" id="ssex"><option value="">Prefereixo no dir-ho</option><option value="m" ${s.sex==='m'?'selected':''}>Home</option><option value="f" ${s.sex==='f'?'selected':''}>Dona</option></select></div>
     <div class="field"><label>Freqüència cardíaca màxima (per a les zones)</label><input class="inp" id="shr" inputmode="numeric" value="${s.hrMax||''}" placeholder="190 (o 220 menys l'edat)"></div>
@@ -172,7 +172,8 @@ function settingsSheet(){
     ${stravaSettingsHTML()}`)}
     ${panel('offline',`<div class="card" style="margin-bottom:12px"><div class="small muted" style="margin-bottom:8px">L'app ja funciona sense cobertura. Les imatges dels exercicis es guarden quan les veus; si vols, descarrega-les totes ara (uns 15 MB).</div>
       <button class="btn block" id="soff">📥 Descarrega totes les imatges</button><div class="tiny dim" id="soffst" style="margin-top:6px"></div></div>`)}
-    ${panel('adv',`<button class="btn block" id="sob">Torna a veure la benvinguda</button>
+    ${panel('adv',`<button class="btn block" data-a="privacy">${ic('lock')} Privadesa i dades</button>
+    <button class="btn block" id="sob" style="margin-top:8px">Torna a veure la benvinguda</button>
     <button class="btn block" id="serr" style="margin-top:8px">Registre d'errors (${errLog().length})</button>
     <div class="sec"><h2>Perill</h2></div>
     <button class="btn bad block" id="swipe">${ic('trash')} Esborra totes les dades</button>`)}`,onClose:()=>render(true)});
@@ -197,7 +198,7 @@ function settingsSheet(){
   imgCacheCount().then(n=>{const el=B.querySelector('#soffst');if(el&&n!=null)el.textContent=`${n} de ${allImageUrls().length} imatges guardades al mòbil`});
   B.querySelector('#serr').onclick=()=>showErrLog();
   B.querySelector('#sob').onclick=()=>{closeSheet(L);onboarding()};
-  B.querySelector('#sage').onchange=e=>{const a=num(e.target.value);s.age=a&&a>8&&a<100?a:null;save()};
+  B.querySelector('#sage').onchange=e=>{setBirth(e.target.value);save()};
   B.querySelector('#ssex').onchange=e=>{s.sex=e.target.value||null;save()};
   B.querySelector('#shr').onchange=e=>{s.hrMax=num(e.target.value)||null;save()};
   $$('[data-sw]',B).forEach(i=>i.onchange=async()=>{s[i.dataset.sw]=i.checked;

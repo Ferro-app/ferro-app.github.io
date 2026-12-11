@@ -3,7 +3,7 @@
 function needsOnboarding(){return !S.settings.onboarded&&!S.workouts.length&&!S.routines.length}
 async function onboardDone(){S.settings.onboarded=Date.now();S.settings.lang=S.settings.lang||LANG;try{if(!localStorage.getItem('ferro-lang'))localStorage.setItem('ferro-lang',LANG)}catch(e){}await saveSettings()}
 function onboarding(){
-  const s=S.settings;const D={name:s.name||'',unit:s.unit||'kg',weight:'',height:s.heightCm||'',age:s.age||'',goal:s.weekGoal||3,rest:s.rest??90,sex:s.sex||''};
+  const s=S.settings;const D={name:s.name||'',unit:s.unit||'kg',weight:'',height:s.heightCm||'',age:s.birth||'',goal:s.weekGoal||3,rest:s.rest??90,sex:s.sex||''};
   let step=0;let done=false;
   const L=openSheet({full:true,cls:'obsheet',head:`<div class="sh-head"><span class="small muted" id="obn"></span><h2 style="flex:1;text-align:center">Benvinguda</h2><button class="btn sm" id="obskip">Salta</button></div>`,body:'<div id="ob"></div>',
     guard:()=>false,onClose:()=>{if(!done)onboardDone()}});
@@ -19,7 +19,7 @@ function onboarding(){
     ()=>`<div class="obhero">⚖️</div><h2>Unitats i cos</h2><p class="muted">Serveix per als pesos, les calories i les zones de pulsacions.</p>
       <div class="field" style="text-align:left"><label>Unitats de pes</label><div class="seg" id="obu"><button data-u="kg" class="${D.unit==='kg'?'on':''}">Quilos (kg)</button><button data-u="lb" class="${D.unit==='lb'?'on':''}">Lliures (lb)</button></div></div>
       <div class="row" style="text-align:left"><div class="field grow"><label>Pes (<span id="obwu">${D.unit}</span>)</label><input class="inp" id="obw" inputmode="decimal" value="${esc(D.weight)}" placeholder="Opcional"></div>
-      <div class="field grow"><label>Alçada (cm)</label><input class="inp" id="obh" inputmode="numeric" value="${esc(D.height)}" placeholder="Opcional"></div><div class="field grow"><label>Edat</label><input class="inp" id="oba" inputmode="numeric" value="${esc(D.age)}" placeholder="Opcional"></div></div>
+      <div class="field grow"><label>Alçada (cm)</label><input class="inp" id="obh" inputmode="numeric" value="${esc(D.height)}" placeholder="Opcional"></div><div class="field grow"><label>Data de naixement</label><input class="inp" id="oba" type="date" min="1920-01-01" max="${todayISO()}" value="${esc(D.age)}"></div></div>
       <div class="field" style="text-align:left"><label>Sexe (només per calcular calories)</label><div class="seg" id="obsx">${[['m','Home'],['f','Dona'],['','No ho dic']].map(([k,l])=>`<button data-x="${k}" class="${(s.sex||'')===k?'on':''}">${l}</button>`).join('')}</div></div>`,
     ()=>`<div class="obhero">🎯</div><h2>El teu objectiu</h2><p class="muted">Quants dies vols entrenar cada setmana?</p>
       <div class="obgoal" id="obg">${[1,2,3,4,5,6,7].map(n=>`<button class="${n===D.goal?'on':''}" data-g="${n}">${n}</button>`).join('')}</div>
@@ -45,7 +45,7 @@ function onboarding(){
     if(step===0&&q('#obname'))D.name=q('#obname').value.trim();
     if(step===1){D.weight=q('#obw').value;D.height=q('#obh').value;D.age=q('#oba').value}
     s.name=D.name;s.unit=D.unit;s.weekGoal=D.goal;s.rest=D.rest;
-    const h=num(D.height);if(h)s.heightCm=h;const a=num(D.age);if(a&&a>8&&a<100){s.age=a;if(!s.hrMax)s.hrMax=Math.round(208-0.7*a)}
+    const h=num(D.height);if(h)s.heightCm=h;if(D.age)setBirth(D.age)
     const wv=num(D.weight);if(wv&&step===1&&!D._wsaved){D._wsaved=true;const m={id:'m_'+uid(),date:Date.now(),weight:fromDisp(wv)};S.measures.unshift(m);await DB.put('measures',m)}
     await saveSettings()};
   const draw=()=>{B.querySelector('#ob').innerHTML=`<div class="ob">${steps[step]()}</div>

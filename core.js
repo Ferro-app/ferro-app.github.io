@@ -1,4 +1,4 @@
-const APP_VERSION='v32';
+const APP_VERSION='v33';
 /* ===== errors: registre local + avís amb botó de recàrrega (mai pantalla en blanc) ===== */
 function errLog(){try{return JSON.parse(localStorage.getItem('ferro-err')||'[]')}catch(e){return []}}
 function logErr(msg,stack){try{const L=errLog();L.push({t:Date.now(),v:APP_VERSION,m:String(msg).slice(0,300),s:String(stack||'').slice(0,800)});localStorage.setItem('ferro-err',JSON.stringify(L.slice(-30)))}catch(e){}
@@ -64,6 +64,7 @@ ruler:'<path d="M3 17L17 3l4 4L7 21zM7 13l2 2M10 10l2 2M13 7l2 2"/>',
 calc:'<rect x="5" y="3" width="14" height="18" rx="2"/><path d="M8 7h8M8 12h.01M12 12h.01M16 12h.01M8 16h.01M12 16h.01M16 16h.01"/>',
 fire:'<path d="M12 22a7 7 0 0 0 7-7c0-4-3-6-4-10-2 2-3 4-3 6-1-1-2-2-2-4-2 2-5 5-5 8a7 7 0 0 0 7 7z"/>',
 share:'<path d="M4 12v7a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-7M16 6l-4-4-4 4M12 2v13"/>',
+lock:'<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>',
 minus:'<path d="M5 12h14"/>',
 min:'<path d="M6 9l6 6 6-6"/>',
 replay:'<path d="M3 12a9 9 0 1 0 3-6.7L3 8M3 3v5h5"/>',
@@ -292,7 +293,13 @@ const SPORT_MET={walk:3.5,hike:6,run:9.8,trail:10,bike:7.5,mtb:8.5,skate:7,ski:7
   climb:8,martial:10,boxing:9,dance:5,hiit:8,spin:8.5,treadmill:9,elliptical:5,rowerg:7,swimpool:8,castells:4,custom:5};
 function bodyKg(){const m=S.measures.find(x=>x.weight);return m?m.weight:75}
 function wkDurS(w){return w.gps?(w.gps.moving||w.gps.elapsed||0):Math.max(0,((w.end||Date.now())-w.start)/1000)}
-function wkCalories(w){const dur=wkDurS(w);if(!dur)return null;const kg=bodyKg(),age=S.settings.age||35,sex=S.settings.sex;const min=dur/60;
+/* edat a partir de la data de naixement (o l'edat antiga, si no n'hi ha) */
+function userAge(){const b=S.settings.birth;if(b&&/^\d{4}-\d{2}-\d{2}$/.test(b)){const d=new Date(b+'T12:00'),n=new Date();let a=n.getFullYear()-d.getFullYear();if(n.getMonth()<d.getMonth()||(n.getMonth()===d.getMonth()&&n.getDate()<d.getDate()))a--;if(a>8&&a<100)return a}return S.settings.age||null}
+function setBirth(v){const s=S.settings;if(!v){s.birth=null;s.age=null;return}if(!/^\d{4}-\d{2}-\d{2}$/.test(v))return;s.birth=v;s.age=null;const a=userAge();if(!a){s.birth=null;return}s.age=a;if(!s.hrMax)s.hrMax=Math.round(208-0.7*a)}
+function isBirthday(){const b=S.settings.birth;if(!b||!/^\d{4}-\d{2}-\d{2}$/.test(b))return false;const n=new Date();let m=+b.slice(5,7),d=+b.slice(8,10);
+  const leap=y=>(y%4===0&&y%100!==0)||y%400===0;if(m===2&&d===29&&!leap(n.getFullYear()))d=28;return n.getMonth()+1===m&&n.getDate()===d}
+const todayISO=()=>new Date(Date.now()-new Date().getTimezoneOffset()*60000).toISOString().slice(0,10);
+function wkCalories(w){const dur=wkDurS(w);if(!dur)return null;const kg=bodyKg(),age=userAge()||35,sex=S.settings.sex;const min=dur/60;
   const h=w.hr;if(h&&h.avg&&h.s&&h.s.length>2){
     const M=(-55.0969+0.6309*h.avg+0.1988*kg+0.2017*age)/4.184,F=(-20.4022+0.4472*h.avg-0.1263*kg+0.074*age)/4.184;
     const perMin=sex==='m'?M:sex==='f'?F:(M+F)/2;if(perMin>0)return {kcal:Math.round(perMin*min),how:'hr'}}

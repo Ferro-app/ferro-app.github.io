@@ -145,7 +145,7 @@ VIEWS.home=()=>{
   ${progState()?programBanner():''}
   ${typeof remindBanner==='function'?remindBanner():''}
   ${typeof wrappedBanner==='function'?wrappedBanner():''}
-  ${S.active?'':`<div class="hero"><h2>LET'S GO! 🔥</h2><p class="dq" data-notr onclick="this.classList.toggle('open')">${esc(dailyQuote())}</p><p style="margin:0 0 14px;opacity:.85">${sug?`Et toca <b>${esc(sug.name)}</b>`:'Comença un entrenament nou o crea la primera rutina.'}</p>
+  ${S.active?'':`<div class="hero">${isBirthday()?`<h2 data-notr>${esc(t('Per molts anys'))}${S.settings.name?', '+esc(S.settings.name.split(' ')[0]):''}! 🎂</h2><p class="dq open" data-notr>${esc(t('Avui fas'))} ${userAge()} ${esc(t('anys'))}. ${esc(t('El millor regal: un bon entrenament 💪'))}</p>`:`<h2>LET'S GO! 🔥</h2><p class="dq" data-notr onclick="this.classList.toggle('open')">${esc(dailyQuote())}</p>`}<p style="margin:0 0 14px;opacity:.85">${sug?`Et toca <b>${esc(sug.name)}</b>`:'Comença un entrenament nou o crea la primera rutina.'}</p>
     <div class="row wrap">${sug?`<button class="btn" data-a="startRoutine" data-id="${sug.id}">${ic('play')} Comença</button>`:''}<button class="btn ${sug?'ghost':''}" style="${sug?'background:rgba(29,13,0,.12);color:#1d0d00':''}" data-a="startEmpty">${ic('plus')} Entrenament buit</button><button class="btn ghost" style="background:rgba(29,13,0,.12);color:#1d0d00" data-a="genWorkout">⚡ Genera</button><button class="btn ghost" style="background:rgba(29,13,0,.12);color:#1d0d00" data-a="gpsStart">📍 Activitat</button></div></div>`}
   ${onboardHTML()}
   <div class="card"><div class="row">
@@ -251,6 +251,7 @@ VIEWS.exercises=()=>{
   <div class="small muted" id="excount" style="margin:8px 4px 0"></div>
   <div class="card list" id="exlist" style="padding:4px 12px"></div>`;
 };
+AFTER.home=()=>{if(isBirthday()&&localStorage.getItem('ferro-bday')!==String(new Date().getFullYear())){localStorage.setItem('ferro-bday',String(new Date().getFullYear()));setTimeout(confetti,400)}};
 AFTER.exercises=()=>{const i=$('#exq');let t=null;i.oninput=()=>{S.ui.exq=i.value;clearTimeout(t);t=setTimeout(fillExList,140)};fillExList()};
 const _coll=new Intl.Collator(LOC);const _sk=new WeakMap();
 const exKey=x=>{let k=_sk.get(x);if(!k||k.n!==x.name){k={n:x.name,s:norm(x.name+' '+(x.en||'')+' '+(x.es||'')+' '+(x.ca||''))};_sk.set(x,k)}return k.s};
