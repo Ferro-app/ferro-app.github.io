@@ -9,7 +9,7 @@ const STRAVA_TYPE={run:'Run',walk:'Walk',hike:'Hike',trail:'TrailRun',bike:'Ride
 const stravaType=w=>w.gps?(STRAVA_TYPE[w.gps.sport]||'Workout'):'WeightTraining';
 /* App de Strava compartida de Ferro: el Client Secret viu en un servidor petit (Cloudflare Worker, gratis) que només
    fa l'intercanvi de tokens. Quan és null, cada usuari fa servir la seva pròpia app (mode antic). */
-const STRAVA_SHARED=null; // {id:'123456',proxy:'https://ferro-strava.EL-TEU-COMPTE.workers.dev'}
+const STRAVA_SHARED={id:'305917',proxy:'https://ferro-strava.ferro-app.workers.dev'}; // app de Strava compartida de Ferro (el secret és al Worker)
 const ST={get cfg(){try{return JSON.parse(localStorage.getItem('ferro-strava')||'{}')}catch(e){return{}}},set cfg(v){localStorage.setItem('ferro-strava',JSON.stringify(v))}};
 const stravaReady=()=>{const c=ST.cfg;return !!(c.id&&(c.secret||c.shared)&&c.refresh)};
 function stravaDesc(w){
