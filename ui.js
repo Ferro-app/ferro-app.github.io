@@ -378,17 +378,43 @@ function histEntry({w,x},t){
 function setLines(sets,t){let n=0;return sets.map(s=>{const lbl=s.type==='w'?'E':s.type==='f'?'F':s.type==='d'?'D':++n;return `<div class="hset"><span class="n ${s.type||''}">${lbl}</span><span class="grow">${fmtSet(s,t)}</span>${t==='wr'&&s.w&&s.r&&s.r<=15&&s.type!=='w'?`<span class="dim small">1RM ${fmtN(toDisp(e1rm(s.w,s.r)),1)}</span>`:''}</div>`}).join('')}
 
 /* --- Historial --- */
+/* filtres de l'historial: text (nom, exercici, notes), tipus d'activitat, període i només amb rècords */
+const hfCfg=()=>S.ui.hf||(S.ui.hf={q:'',type:'all',per:'all',from:'',to:'',pr:false});
+function histKind(w){return w.gps?'s:'+(w.gps.sport||'other'):'gym'}
+function histFiltered(){const f=hfCfg();const q=normTxt(f.q);const now=new Date();let a=0,b=Infinity;
+  if(f.per==='30')a=Date.now()-30*DAY;else if(f.per==='month')a=new Date(now.getFullYear(),now.getMonth(),1).getTime();
+  else if(f.per==='year')a=new Date(now.getFullYear(),0,1).getTime();else if(f.per==='custom'){if(f.from)a=new Date(f.from+'T00:00').getTime();if(f.to)b=new Date(f.to+'T23:59:59').getTime()}
+  return S.workouts.filter(w=>{if(w.start<a||w.start>b)return false;if(f.type!=='all'&&histKind(w)!==f.type)return false;
+    if(f.pr&&!(w.exercises||[]).some(x=>x.sets.some(s=>s.pr&&s.pr.length)))return false;
+    if(q){const txt=normTxt([w.name,w.notes,...(w.exercises||[]).map(x=>exOf(x.exId).name)].join(' '));if(!q.split(' ').every(z=>txt.includes(z)))return false}
+    return true})}
+const normTxt=s=>String(s||'').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/\s+/g,' ').trim();
+function histFilterBar(){const f=hfCfg();const kinds=[...new Set(S.workouts.map(histKind))];
+  const kl=k=>k==='gym'?'🏋️ '+t('Força'):(()=>{const s=typeof sportOf==='function'?sportOf(k.slice(2)):{emo:'',name:k.slice(2)};return s.emo+' '+t(s.name)})();
+  const active=f.q||f.type!=='all'||f.per!=='all'||f.pr;
+  return `<div class="row" style="margin-bottom:8px"><input class="inp grow" id="hfq" placeholder="${t('Busca per nom, exercici o nota')}" value="${esc(f.q)}" autocomplete="off"><button class="btn${S.ui.hfOpen||active?' pri':''}" data-a="hfToggle" aria-label="${t('Filtres')}">${ic('filter')}</button></div>
+  ${S.ui.hfOpen?`<div class="card" style="margin-bottom:10px">
+    <div class="small muted" style="margin-bottom:6px">${t('Tipus')}</div><div class="chips" style="flex-wrap:wrap;margin-bottom:10px"><button class="chip ${f.type==='all'?'on':''}" data-a="hfSet" data-k="type" data-v="all">${t('Tots')}</button>${kinds.map(k=>`<button class="chip ${f.type===k?'on':''}" data-a="hfSet" data-k="type" data-v="${esc(k)}">${esc(kl(k))}</button>`).join('')}</div>
+    <div class="small muted" style="margin-bottom:6px">${t('Període')}</div><div class="chips" style="flex-wrap:wrap;margin-bottom:8px">${[['all','Sempre'],['30','Últims 30 dies'],['month','Aquest mes'],['year','Aquest any'],['custom','Entre dates']].map(([v,l])=>`<button class="chip ${f.per===v?'on':''}" data-a="hfSet" data-k="per" data-v="${v}">${t(l)}</button>`).join('')}</div>
+    ${f.per==='custom'?`<div class="row" style="gap:8px;margin-bottom:8px"><div class="field grow" style="margin:0"><label>${t('Des de')}</label><input type="date" class="inp" id="hffrom" value="${esc(f.from)}"></div><div class="field grow" style="margin:0"><label>${t('Fins a')}</label><input type="date" class="inp" id="hfto" value="${esc(f.to)}"></div></div>`:''}
+    <label class="row" style="gap:8px;margin:6px 0 4px"><input type="checkbox" id="hfpr" ${f.pr?'checked':''}> ${t('Només amb rècords')} 🏆</label>
+    ${active?`<button class="btn sm ghost" data-a="hfClear" style="padding-left:0">${t('Treu els filtres')}</button>`:''}</div>`:''}`}
 VIEWS.history=()=>{
   if(!S.workouts.length)return `<div class="vhead"><h1>Historial</h1></div><div class="card empty"><div class="big">🗓️</div><b>Encara no hi ha entrenaments</b><p class="small">Tot el que facis quedarà guardat per sempre, sense límit.</p></div>`;
-  const lim=S.ui.histLim||30;const list=S.workouts.slice(0,lim);
+  const f=hfCfg();const filt=f.q||f.type!=='all'||f.per!=='all'||f.pr;const ALL=filt?histFiltered():S.workouts;
+  const lim=S.ui.histLim||30;const list=ALL.slice(0,lim);
   let out='',cur='';
   list.forEach(w=>{const d=new Date(w.start);const k=d.getFullYear()+'-'+d.getMonth();
-    if(k!==cur){cur=k;const ms=S.workouts.filter(x=>{const y=new Date(x.start);return y.getFullYear()===d.getFullYear()&&y.getMonth()===d.getMonth()});
+    if(k!==cur){cur=k;const ms=ALL.filter(x=>{const y=new Date(x.start);return y.getFullYear()===d.getFullYear()&&y.getMonth()===d.getMonth()});
       out+=`<div class="sec"><h2>${cap(MES[d.getMonth()])} ${d.getFullYear()}</h2><span class="small muted">${ms.length} entr. · ${fVol(ms.reduce((a,x)=>a+wkStats(x).vol,0))}</span></div>`}
     out+=workoutCard(w)});
-  return `<div class="vhead"><h1>Historial</h1><span class="pill">${S.workouts.length===1?t("1 entrenament"):S.workouts.length+" entrenaments"}</span></div>${out}
-  ${S.workouts.length>lim?`<button class="btn block" data-a="moreHist">Mostra'n més</button>`:''}`;
+  const sum=filt?(()=>{const v=ALL.reduce((a,x)=>a+wkStats(x).vol,0),mins=ALL.reduce((a,x)=>a+(x.end&&x.start?(x.end-x.start)/6e4:0),0),km=ALL.reduce((a,x)=>a+(x.gps&&x.gps.dist||0),0)/1000;
+    return `<div class="card small" style="margin-bottom:6px"><b>${ALL.length}</b> ${t('entrenaments')} · ${Math.round(mins/60)} h${v?' · '+fVol(v):''}${km?' · '+km.toFixed(1)+' km':''}</div>`})():'';
+  return `<div class="vhead"><h1>Historial</h1><span class="pill">${S.workouts.length===1?t("1 entrenament"):S.workouts.length+" entrenaments"}</span></div>${histFilterBar()}${sum}${out||`<div class="card empty small">${t('Cap entrenament amb aquests filtres')}</div>`}
+  ${ALL.length>lim?`<button class="btn block" data-a="moreHist">Mostra'n més</button>`:''}`;
 };
+AFTER.history=()=>{const q=$('#hfq');if(q){let T=0;q.oninput=()=>{clearTimeout(T);T=setTimeout(()=>{hfCfg().q=q.value;S.ui.histLim=30;render(true);const n=$('#hfq');if(n){n.focus();n.setSelectionRange(n.value.length,n.value.length)}},250)}}
+  const fr=$('#hffrom'),to=$('#hfto'),pr=$('#hfpr');if(fr)fr.onchange=()=>{hfCfg().from=fr.value;render(true)};if(to)to.onchange=()=>{hfCfg().to=to.value;render(true)};if(pr)pr.onchange=()=>{hfCfg().pr=pr.checked;render(true)}};
 VIEWS.workout=({id})=>{
   const w=S.workouts.find(x=>x.id===id);if(!w)return `<div class="vhead">${backBtn()}<h1>No trobat</h1></div>`;
   if(w.gps)return gpsDetail(w);

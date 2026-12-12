@@ -1,4 +1,4 @@
-const APP_VERSION='v60';
+const APP_VERSION='v61';
 // a l'APK d'Android (Capacitor) hi ha connectors natius: GPS en segon pla, inici de sessió amb Google
 const IS_APK=!!(window.Capacitor&&window.Capacitor.isNativePlatform&&window.Capacitor.isNativePlatform());
 /* ===== errors: registre local + avís amb botó de recàrrega (mai pantalla en blanc) ===== */
@@ -32,7 +32,7 @@ const fmtN=(n,d=1)=>n==null?'':(Math.round(n*10**d)/10**d).toLocaleString(LOC,{m
 const DAY=864e5;
 
 /* ===== icones (traç) ===== */
-const IC={
+const IC={filter:'<path d="M3 5h18l-7 8.5V19l-4 2v-7.5z"/>',
 home:'<path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/>',
 list:'<path d="M8 6h13M8 12h13M8 18h13M3.5 6h.01M3.5 12h.01M3.5 18h.01"/>',
 dumb:'<path d="M6.5 6.5v11M17.5 6.5v11M3 9v6M21 9v6M6.5 12h11"/>',

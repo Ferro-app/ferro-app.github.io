@@ -114,7 +114,10 @@ async function publishWorkout(w){
   if(!FB.user||!FB.profile||!FB.profile.share)return;
   if(!okId(w.id))return;try{const ref=D('users',FB.user.uid,'workouts',w.id);if(w.priv){await FB.m.deleteDoc(ref).catch(()=>{});SOC.feed=SOC.feed.filter(f=>f.id!==w.id);SOC.at=0;return}await FB.m.setDoc(ref,feedDoc(w));SOC.at=0}catch(e){console.warn(e);fbQuotaHit(e)}saveStatsSoon();
 }
-async function backfillFeed(){if(!FB.profile||!FB.profile.share)return;for(const w of S.workouts.filter(w=>!w.priv).slice(0,15))await publishWorkout(w)}
+async function backfillFeed(all){if(!FB.profile||!FB.profile.share)return;const L=S.workouts.filter(w=>!w.priv&&okId(w.id));
+  if(!all){for(const w of L.slice(0,15))await publishWorkout(w);return}
+  const m=FB.m;for(let i=0;i<L.length;i+=400){const b=m.writeBatch(FB.db);L.slice(i,i+400).forEach(w=>b.set(D('users',FB.user.uid,'workouts',w.id),feedDoc(w)));await b.commit()}
+  S.settings.sharedAll=Date.now();await saveSettings()}
 async function unpublishAll(){const m=FB.m;const s=await m.getDocs(m.collection(FB.db,'users',FB.user.uid,'workouts'));for(const d of s.docs)await m.deleteDoc(d.ref)}
 /* --- còpia de seguretat al núvol (privada) --- */
 let _cbT=null;
@@ -295,7 +298,15 @@ function profileSheet(uid){
       <button class="btn" style="width:100%;margin-bottom:12px" data-a="editAlias">@ ${P.alias?t('Canvia l\'àlies'):t('Tria un àlies')}</button>
       <div class="card row" style="margin-bottom:8px;gap:12px;align-items:center"><div class="grow"><b>${t('Deixa que em trobin pel nom')}</b><div class="small muted">${t('Qualsevol usuari de Ferro podrà trobar el teu nom, foto i nivell per enviar-te una sol·licitud. Els entrenaments continuen sent només per als amics.')}</div></div><label class="switch"><input type="checkbox" data-fd ${P.findable?'checked':''}><span></span></label></div>
       <p class="small muted">Només els teus amics veuen el teu perfil.</p>`:''}
-    <div class="sec"><h2>Últims entrenaments</h2></div>${ws.length?ws.map(feedCard).join(''):'<div class="card empty small">Res els últims 45 dies</div>'}`});
+    <div class="sec"><h2>${t('Entrenaments')}</h2></div><div id="pfw">${ws.length?ws.map(feedCard).join(''):''}</div><div id="pfmore"><div class="small muted center">${t('Carregant…')}</div></div>`});
+  const box2=L.body.querySelector('#pfw'),more=L.body.querySelector('#pfmore');let last=Infinity,got=[];
+  const page=async()=>{more.innerHTML=`<div class="small muted center">${t('Carregant…')}</div>`;
+    try{const m=FB.m;const s=await m.getDocs(m.query(m.collection(FB.db,'users',uid,'workouts'),m.where('start','<',last===Infinity?4e12:last),m.orderBy('start','desc'),m.limit(20)));
+      const L2=s.docs.filter(d=>okId(d.id)).map(d=>({...d.data(),id:d.id,uid}));if(last===Infinity)got=[];got=got.concat(L2);if(L2.length)last=Math.min(...L2.map(x=>+x.start||0));
+      box2.innerHTML=got.length?got.map(feedCard).join(''):`<div class="card empty small">${mine?t('No comparteixes cap entrenament amb els amics.'):t('Encara no ha compartit cap entrenament.')}</div>`;
+      more.innerHTML=L2.length===20?`<button class="btn block" data-pm>${t('Carrega\'n més')}</button>`:(got.length?`<p class="tiny dim center">${got.length} ${t('entrenaments compartits')}</p>`:'');
+      const b=more.querySelector('[data-pm]');if(b)b.onclick=page}catch(e){more.innerHTML=`<div class="small muted center">${t('No s\'han pogut carregar')}</div>`}};
+  page();
   if(mine){
     const pp=L.body.querySelector('[data-pp]');pp.onclick=async()=>{try{const d=await pickProfilePhoto();if(!d){toast(t('No s\'ha pogut fer servir aquesta imatge'));return}
       FB.profile.photo=d;await saveProfile();toast('Desat ✓');closeSheet(L);profileSheet(uid);render(true)}catch(e){toast('No s\'ha pogut desar')}};
@@ -383,9 +394,10 @@ Object.assign(ACT,{
   reqMenu:async el=>{const r=SOC.requests.find(x=>x.from===el.dataset.id);if(!r)return;const v=await menuSheet(esc(nm(r.fromName)),[{label:t('Bloqueja'),icon:'lock',v:'bl',bad:true},{label:t('Denuncia'),icon:'note',v:'rp',bad:true}]);if(v==='bl')blockUser(r.from,r.fromName);else if(v==='rp')reportUser(r.from,r.fromName,'sol·licitud: '+nm(r.fromName))},
   blockedList:()=>{const L=openSheet({title:t('Usuaris bloquejats'),body:SOC.blocked.length?`<div class="list">${SOC.blocked.map(b=>`<div class="li"><b class="grow">${esc(b.name||'?')}</b><button class="btn sm" data-ub="${b.uid}">${t('Desbloqueja')}</button></div>`).join('')}</div>`:`<div class="empty small">${t('No has bloquejat ningú')}</div>`});
     L.body.querySelectorAll('[data-ub]').forEach(b=>b.onclick=async()=>{await unblockUser(b.dataset.ub);b.closest('.li').remove()})},
-  friendsMenu:async()=>{const P=FB.profile;const v=await menuSheet('Amics',[{label:P.share?'Deixa de compartir els meus entrenaments':'Comparteix els meus entrenaments',icon:'share',v:'sh'},{label:'El meu perfil',icon:'user',v:'pr'},{label:S.settings.sync===false?'Sincronització entre dispositius: desactivada':'Sincronització entre dispositius: activada',icon:'replay',v:'sy'},S.settings.sync===false?null:{label:S.settings.syncMedia===false?'Fotos i notes de veu: només al mòbil':'Fotos i notes de veu: se sincronitzen',icon:'replay',v:'sm'},{label:'Privadesa',icon:'lock',v:'pv'},{label:t('Usuaris bloquejats'),icon:'x',v:'blk'},{label:'Tanca la sessió',icon:'x',v:'out'},{label:'Esborra el meu compte',icon:'trash',v:'del',bad:true}]);
+  friendsMenu:async()=>{const P=FB.profile;const v=await menuSheet('Amics',[{label:P.share?'Deixa de compartir els meus entrenaments':'Comparteix els meus entrenaments',icon:'share',v:'sh'},P.share&&!S.settings.sharedAll?{label:t('Comparteix també tot l\'historial'),icon:'share',v:'sha'}:null,{label:'El meu perfil',icon:'user',v:'pr'},{label:S.settings.sync===false?'Sincronització entre dispositius: desactivada':'Sincronització entre dispositius: activada',icon:'replay',v:'sy'},S.settings.sync===false?null:{label:S.settings.syncMedia===false?'Fotos i notes de veu: només al mòbil':'Fotos i notes de veu: se sincronitzen',icon:'replay',v:'sm'},{label:'Privadesa',icon:'lock',v:'pv'},{label:t('Usuaris bloquejats'),icon:'x',v:'blk'},{label:'Tanca la sessió',icon:'x',v:'out'},{label:'Esborra el meu compte',icon:'trash',v:'del',bad:true}]);
+    if(v==='sha'){toast(t('Compartint…'));try{await backfillFeed(true);toast(t('Fet: els amics ja poden veure tot el teu historial'))}catch(e){toast(t('No s\'ha pogut compartir'))}}
     if(v==='pr')profileSheet(FB.user.uid);else if(v==='sy')toggleSync();else if(v==='sm')toggleSyncMedia();else if(v==='cb')toggleCloudBk();else if(v==='pv')privacySheet();else if(v==='blk')ACT.blockedList();else if(v==='del')deleteAccount();
-    else if(v==='sh'){P.share=!P.share;await saveProfile();if(P.share){if(await confirmSheet(t('Compartir també els últims entrenaments?'),t('Els amics veuran un resum dels teus 15 últims entrenaments. Si dius que no, només veuran els nous.'),t('Sí, comparteix-los')))await backfillFeed()}else await unpublishAll();toast(P.share?'Comparteixes els entrenaments amb els amics':'Ja no comparteixes res')}
+    else if(v==='sh'){P.share=!P.share;await saveProfile();if(P.share){if(await confirmSheet(t('Compartir també els entrenaments d\'abans?'),t('Els amics veuran un resum de tot el teu historial (no les notes ni les molèsties, ni els entrenaments privats). Si dius que no, només veuran els nous.'),t('Sí, comparteix-los')))await backfillFeed(true)}else await unpublishAll();toast(P.share?'Comparteixes els entrenaments amb els amics':'Ja no comparteixes res')}
     else if(v==='bk'){toast('Desant al núvol…');if(await cloudBackup())toast('Còpia al núvol feta ✓')}
     else if(v==='rs')cloudRestore();else if(v==='out')fbSignOut()},
 });
