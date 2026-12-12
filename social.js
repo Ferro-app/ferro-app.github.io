@@ -2,7 +2,7 @@
 /* ===== Amics i còpia al núvol (Firebase, pla gratuït) ===== */
 // Projecte Firebase de Ferro (pla gratuït Spark). Aquesta configuració és pública per disseny: la seguretat la donen les regles de Firestore (firestore.rules).
 // FB_SELFAUTH: l'ajudant d'inici de sessió de Firebase és a ferro-app.github.io/__/auth/ (cal per a Safari/iPhone)
-const FB_SELFAUTH=false;
+const FB_SELFAUTH=true;
 const FB_CONFIG={apiKey:"AIzaSyBH3LFuMOTsYqRx2w3L2F06Tfm8uQrmawo",authDomain:FB_SELFAUTH?"ferro-app.github.io":"ferro-app-1.firebaseapp.com",projectId:"ferro-app-1",storageBucket:"ferro-app-1.firebasestorage.app",messagingSenderId:"970073776884",appId:"1:970073776884:web:7b57881f4f7696ec0134a1"};
 const FB={ready:false,user:null,m:null,auth:null,db:null,profile:null};
 async function fbInit(){
