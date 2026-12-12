@@ -134,7 +134,10 @@ document.addEventListener('click',async e=>{
   applyTheme();matchMedia('(prefers-color-scheme: light)').addEventListener('change',applyTheme);
   window._ferroReady=true;render();
   try{checkIncomingRoutine();}catch(e){logErr(e.message,e.stack)}
-  if(typeof needsOnboarding==='function'&&needsOnboarding()&&!location.hash.includes('r='))setTimeout(onboarding,300);else if(!S.settings.onboarded&&(S.workouts.length||S.routines.length)){S.settings.onboarded=Date.now();saveSettings()}
+  const _redir=Date.now()-(+localStorage.getItem('ferro-auth-redir')||0)<15*60e3;
+  if(_redir&&typeof fbInit==='function')fbInit().then(async()=>{if(FB.user){if(typeof syncStart==='function')await syncStart();if(typeof needsOnboarding==='function'&&needsOnboarding())await onboardDone();render(true);toast('Hola, '+esc(FB.user.displayName||'')+' 👋')}
+    else if(typeof needsOnboarding==='function'&&needsOnboarding())onboarding()}).catch(()=>{});
+  else if(typeof needsOnboarding==='function'&&needsOnboarding()&&!location.hash.includes('r='))setTimeout(onboarding,300);else if(!S.settings.onboarded&&(S.workouts.length||S.routines.length)){S.settings.onboarded=Date.now();saveSettings()}
   try{gpsBoot();}catch(e){logErr(e.message,e.stack)}
   try{stravaCheckReturn();}catch(e){logErr(e.message,e.stack)}
   if(typeof socialBoot==='function')socialBoot();

@@ -56,7 +56,7 @@ function onboarding(){
     const h=num(D.height);if(h)s.heightCm=h;if(D.age)setBirth(D.age)
     const wv=num(D.weight);if(wv&&step===2&&!D._wsaved){D._wsaved=true;const m={id:'m_'+uid(),date:Date.now(),weight:fromDisp(wv)};S.measures.unshift(m);await DB.put('measures',m)}
     await saveSettings()};
-  const draw=()=>{B.querySelector('#ob').innerHTML=`<div class="ob">${steps[step]()}</div>
+  const draw=()=>{if(FB_CONFIG&&step===1&&!FB.ready&&typeof fbInit==='function')fbInit().catch(()=>{});B.querySelector('#ob').innerHTML=`<div class="ob">${steps[step]()}</div>
       <div class="obdots">${steps.map((_,i)=>`<i class="${i===step?'on':''}"></i>`).join('')}</div>
       ${step<steps.length-1?`<div class="row" style="gap:10px;margin-top:14px">${step?'<button class="btn grow" data-ob="prev">Enrere</button>':''}<button class="btn pri grow" data-ob="next">${step?'Següent':'Comença'}</button></div>`:''}`;
     L.sheet.querySelector('#obn').textContent=`${step+1}/${steps.length}`;bind()};

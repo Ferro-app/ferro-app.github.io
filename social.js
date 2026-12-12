@@ -1,14 +1,18 @@
 'use strict';
 /* ===== Amics i còpia al núvol (Firebase, pla gratuït) ===== */
 // Projecte Firebase de Ferro (pla gratuït Spark). Aquesta configuració és pública per disseny: la seguretat la donen les regles de Firestore (firestore.rules).
-const FB_CONFIG={apiKey:"AIzaSyBH3LFuMOTsYqRx2w3L2F06Tfm8uQrmawo",authDomain:"ferro-app-1.firebaseapp.com",projectId:"ferro-app-1",storageBucket:"ferro-app-1.firebasestorage.app",messagingSenderId:"970073776884",appId:"1:970073776884:web:7b57881f4f7696ec0134a1"};
+// FB_SELFAUTH: l'ajudant d'inici de sessió de Firebase és a ferro-app.github.io/__/auth/ (cal per a Safari/iPhone)
+const FB_SELFAUTH=false;
+const FB_CONFIG={apiKey:"AIzaSyBH3LFuMOTsYqRx2w3L2F06Tfm8uQrmawo",authDomain:FB_SELFAUTH?"ferro-app.github.io":"ferro-app-1.firebaseapp.com",projectId:"ferro-app-1",storageBucket:"ferro-app-1.firebasestorage.app",messagingSenderId:"970073776884",appId:"1:970073776884:web:7b57881f4f7696ec0134a1"};
 const FB={ready:false,user:null,m:null,auth:null,db:null,profile:null};
 async function fbInit(){
   if(FB.ready)return true;if(!FB_CONFIG)return false;
   FB.m=await import('./fb.js');const m=FB.m;
   const app=m.initializeApp(FB_CONFIG);FB.app=app;FB.auth=m.getAuth(app);FB.db=m.getFirestore(app);
   await new Promise(res=>{let first=true;m.onAuthStateChanged(FB.auth,u=>{FB.user=u;if(u)localStorage.setItem('ferro-fb','1');if(first){first=false;res()}else render(true)})});
-  try{const r=await m.getRedirectResult(FB.auth);if(r&&r.user)FB.user=r.user}catch(e){}
+  const redir=+localStorage.getItem('ferro-auth-redir')||0;localStorage.removeItem('ferro-auth-redir');
+  try{const r=await m.getRedirectResult(FB.auth);if(r&&r.user)FB.user=r.user}catch(e){if(redir)toast(t('No s\'ha pogut entrar')+': '+esc(e.code||e.message))}
+  if(redir&&Date.now()-redir<15*60e3&&!FB.user)toast(t('No s\'ha pogut entrar amb Google. Torna-ho a provar des de Social.'));
   FB.ready=true;if(FB.user){await ensureProfile();if(typeof syncStart==='function')syncStart();if(typeof ntBoot==='function')ntBoot()}return true;
 }
 const D=(...p)=>FB.m.doc(FB.db,...p);
@@ -41,7 +45,13 @@ async function fbSignIn(){
   if(!await fbInit()){toast('Els amics encara no estan configurats');return}
   const m=FB.m,p=new m.GoogleAuthProvider();
   if(IS_APK){try{await m.signInWithCredential(FB.auth,await apkGoogleCred())}catch(e){toast('No s\'ha pogut entrar: '+esc(e.code||e.message||''));return}}
-  else try{await m.signInWithPopup(FB.auth,p)}catch(e){if(/popup/i.test(e.code||''))return m.signInWithRedirect(FB.auth,p);toast('No s\'ha pogut entrar: '+esc(e.code||e.message));return}
+  else if(IS_IOS&&FB_SELFAUTH){// a l'iPhone la finestra emergent no torna bé a l'app instal·lada: anem i tornem
+    localStorage.setItem('ferro-auth-redir',String(Date.now()));await m.signInWithRedirect(FB.auth,p);return}
+  else try{await m.signInWithPopup(FB.auth,p)}catch(e){const c=e.code||'';
+    if(/popup-closed|cancelled-popup/.test(c))return;
+    if(/popup-blocked/.test(c)){toast(t('El navegador ha bloquejat la finestra de Google. Torna a tocar «Entra amb Google».'));return}
+    if(FB_SELFAUTH&&/operation-not-supported|web-storage/.test(c)){localStorage.setItem('ferro-auth-redir',String(Date.now()));await m.signInWithRedirect(FB.auth,p);return}
+    toast(t('No s\'ha pogut entrar')+': '+esc(c||e.message));return}
   FB.user=FB.auth.currentUser;await ensureProfile();await backfillFeed();render(true);if(typeof syncStart==='function')syncStart();toast('Hola, '+esc(FB.user.displayName||'')+' 👋');
 }
 async function fbSignOut(){if(!FB.ready)return;await FB.m.signOut(FB.auth);FB.user=null;FB.profile=null;localStorage.removeItem('ferro-fb');render(true)}
