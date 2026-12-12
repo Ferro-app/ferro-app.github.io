@@ -17,7 +17,7 @@ async function apkCheck(force){
     if(had!==localStorage.getItem('ferro-apk-new')&&S.ui.tab==='home'&&!S.ui.stack.length&&!S.active)render(true)}catch(e){}
 }
 function apkBanner(){
-  if(!IS_APK)return '';const v=localStorage.getItem('ferro-apk-new');
+  if(!IS_APK||(typeof ntCfg==='function'&&!ntCfg().apk))return '';const v=localStorage.getItem('ferro-apk-new');
   if(!v||apkVer(v)<=(+localStorage.getItem('ferro-apk-mine')||0))return '';
   return `<a class="card banner" href="${APK_DL}" target="_blank" rel="noopener" style="display:flex;gap:10px;align-items:center;text-decoration:none;color:inherit">
     <span style="font-size:24px">⬇️</span><span class="grow"><b>${t('Nova versió de Ferro')} (${esc(v)})</b><br><span class="dim">${t("Toca per descarregar l'APK i instal·la-la a sobre: no perdràs res.")}</span></span></a>`;

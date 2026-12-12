@@ -324,7 +324,7 @@ function restDone(){const wasHidden=document.hidden;restEnd=0;clearTimeout(restT
   toast('⏱ Descans acabat · som-hi!')}
 function scheduleRestNotif(){clearTimeout(restT);restT=setTimeout(()=>{if(restEnd&&Date.now()>=restEnd-300)tick()},restEnd-Date.now()+50);swRest()}
 // Amb la pantalla apagada Chrome congela la pàgina: el service worker s'encarrega de l'avís (descansos de fins a 5 min)
-function swRest(){try{const sw=navigator.serviceWorker&&navigator.serviceWorker.controller;if(!sw)return;
+function swRest(){if(IS_APK){if(typeof ntApkRest==='function')ntApkRest(restEnd&&S.settings.notify?restEnd:0,t('Descans acabat ⏱'),t('Torna-hi! Següent sèrie de')+' '+(restName||t('l\'exercici')));return}try{const sw=navigator.serviceWorker&&navigator.serviceWorker.controller;if(!sw)return;
   if(restEnd&&S.settings.notify&&'Notification' in window&&Notification.permission==='granted')sw.postMessage({t:'rest',at:restEnd,title:t('Descans acabat ⏱'),body:t('Torna-hi! Següent sèrie de')+' '+(restName||t('l\'exercici')),vib:!!S.settings.vibrate});
   else sw.postMessage({t:'restCancel'})}catch(e){}}
 function showNotif(){if(!S.settings.notify||!('Notification' in window)||Notification.permission!=='granted')return;

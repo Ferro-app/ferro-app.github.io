@@ -13,10 +13,12 @@ function remindDue(now=Date.now()){const r=rmCfg();if(!r.on)return false;const d
 async function remindSync(){try{const r=rmCfg();const sug=typeof suggestRoutine==='function'?suggestRoutine():null;
   const old=await DB.get('kv','remind').catch(()=>null);
   await DB.put('kv',{id:'remind',on:!!r.on,days:r.days,hour:r.hour,last:S.workouts[0]?S.workouts[0].start:0,notified:old&&old.notified||0,
-    title:t('Avui toca entrenar 💪'),body:sug?t('Et toca')+' '+sug.name:t('Obre Ferro i comença quan vulguis.')});
-  if(r.on&&navigator.serviceWorker&&navigator.serviceWorker.ready){const reg=await navigator.serviceWorker.ready;
+    title:t('Avui toca entrenar 💪'),body:sug?t('Et toca')+' '+sug.name:t('Obre Ferro i comença quan vulguis.'),
+    ...(()=>{const st=typeof ntStreakAt==='function'&&typeof ntCfg==='function'&&ntCfg().streak?ntStreakAt():null;return {stAt:st?st.at:0,stTitle:t('La ratxa està en perill 🔥'),stBody:st?st.body:'',stDone:old&&old.stAt===(st&&st.at)?old.stDone||0:0}})()});
+  const want=r.on||(typeof ntCfg==='function'&&ntCfg().streak);if(typeof ntLocal==='function')ntLocal();
+  if(want&&!IS_APK&&navigator.serviceWorker&&navigator.serviceWorker.ready){const reg=await navigator.serviceWorker.ready;
     if(reg.periodicSync){try{await reg.periodicSync.register('ferro-remind',{minInterval:3*3600e3})}catch(e){}}}
-  else if(!r.on&&navigator.serviceWorker&&navigator.serviceWorker.ready){const reg=await navigator.serviceWorker.ready;if(reg.periodicSync)try{await reg.periodicSync.unregister('ferro-remind')}catch(e){}}
+  else if(!want&&navigator.serviceWorker&&navigator.serviceWorker.ready){const reg=await navigator.serviceWorker.ready;if(reg.periodicSync)try{await reg.periodicSync.unregister('ferro-remind')}catch(e){}}
 }catch(e){}}
 async function remindBgOk(){try{if(!('serviceWorker' in navigator))return false;const reg=await navigator.serviceWorker.ready;if(!reg.periodicSync)return false;
   const p=await navigator.permissions.query({name:'periodic-background-sync'});return p.state==='granted'}catch(e){return false}}
@@ -31,11 +33,12 @@ function remindSettingsHTML(){const r=rmCfg();
 function bindRemind(B){const box=B.querySelector('#rmon');if(!box)return;
   const save=()=>{saveSettings();remindSync();status()};
   const status=async()=>{const el=B.querySelector('#rmst');if(!el)return;const bg=await remindBgOk();
-    el.textContent=bg?t('✓ T\'avisarà encara que l\'app estigui tancada. Android tria el moment exacte, així que pot arribar una mica més tard.')
+    el.textContent=IS_APK?t('✓ T\'avisarà a l\'hora triada encara que l\'app estigui tancada.'):bg?t('✓ T\'avisarà encara que l\'app estigui tancada. Android tria el moment exacte, així que pot arribar una mica més tard.')
       :t('Amb l\'app tancada només funciona si està instal·lada a la pantalla d\'inici. Si no, l\'avís surt quan obres l\'app.')};
   box.onchange=async()=>{const r={...rmCfg(),on:box.checked};
     if(r.on&&!notifOk()&&IS_IOS)notifHelp();
-    if(r.on&&'Notification' in window&&Notification.permission!=='granted'){const p=await Notification.requestPermission();if(p!=='granted')toast(t('Sense permís de notificacions, només veuràs l\'avís dins l\'app'))}
+    if(r.on&&IS_APK){if(!(await ntPermission()))toast(t('Sense permís de notificacions, només veuràs l\'avís dins l\'app'))}
+    else if(r.on&&'Notification' in window&&Notification.permission!=='granted'){const p=await Notification.requestPermission();if(p!=='granted')toast(t('Sense permís de notificacions, només veuràs l\'avís dins l\'app'))}
     S.settings.remind=r;B.querySelector('#rmopts').style.display=r.on?'':'none';save()};
   $$('#rmdays [data-d]',B).forEach(b=>b.onclick=()=>{const r={...rmCfg()};const d=+b.dataset.d;r.days=r.days.includes(d)?r.days.filter(x=>x!==d):[...r.days,d];
     if(!r.days.length){toast(t('Tria almenys un dia'));return}S.settings.remind=r;b.classList.toggle('on');save()});

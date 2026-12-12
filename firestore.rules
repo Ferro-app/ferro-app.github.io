@@ -106,6 +106,17 @@ service cloud.firestore {
       allow delete: if signed() && resource.data.uid == me();
       allow update: if false;
     }
+    // Notificacions: preferències, tokens de push i resum per als correus. Només el propietari; el Worker hi accedeix amb el compte de servei.
+    // El correu ha de ser el del compte de Google (no es pot apuntar ningú altre), i el que controla el Worker no es pot tocar.
+    match /notif/{uid} {
+      allow read, delete: if signed() && me() == uid;
+      allow create, update: if signed() && me() == uid
+        && request.resource.data.keys().hasOnly(['kind','p','mail','email','name','lang','tz','seen','tokens','dg','q','likeQ','mailed','chalSent'])
+        && (request.resource.data.get('email','') == '' || (request.resource.data.email == request.auth.token.email && request.auth.token.email_verified == true))
+        && request.resource.data.get('tokens',[]) is list && request.resource.data.get('tokens',[]).size() <= 5
+        && request.resource.data.get('mailed',null) == (resource == null ? null : resource.data.get('mailed',null))
+        && request.resource.data.get('chalSent',null) == (resource == null ? null : resource.data.get('chalSent',null));
+    }
     // Denúncies: només es poden crear; les llegeix el responsable des de la consola de Firebase
     match /reports/{rid} {
       allow read, update, delete: if false;

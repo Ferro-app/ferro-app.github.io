@@ -13,6 +13,16 @@
       "providers": [
         "google.com"
       ]
+    },
+    "LocalNotifications": {
+      "smallIcon": "ic_stat_ferro",
+      "iconColor": "#FF6B2C"
+    },
+    "FirebaseMessaging": {
+      "presentationOptions": [
+        "alert",
+        "sound"
+      ]
     }
   },
   "server": {

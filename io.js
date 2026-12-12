@@ -146,7 +146,7 @@ function settingsSheet(){
   const sw=(k,l,sub='')=>`<div class="li"><div class="grow"><b>${l}</b>${sub?`<div class="small muted">${sub}</div>`:''}</div><label class="switch"><input type="checkbox" data-sw="${k}" ${s[k]?'checked':''}><span></span></label></div>`;
   const panel=(k,body)=>`<div class="spanel" data-p="${k}" hidden><button class="btn ghost sm" data-sback style="margin:-4px 0 12px;padding-left:0">${ic('back')} Configuració</button>${body}</div>`;
   const SEC=[['app','🌐','Idioma i aparença','Idioma, unitats, tema'],['profile','👤','Perfil','Nom, edat, sexe, alçada, pulsacions'],['train','🏋️','Entrenament','Objectiu, descans, barra, RPE'],
-    ['alerts','🔔','Avisos i recordatoris','So, vibració, notificacions, dies'],['devices','❤️','Pulsòmetre i Strava','Banda de pulsacions, connexió amb Strava'],
+    ['alerts','🔔','Notificacions','Descans, recordatoris, amics, correu'],['devices','❤️','Pulsòmetre i Strava','Banda de pulsacions, connexió amb Strava'],
     ['offline','📶','Sense connexió','Imatges dels exercicis'],['adv','🛠️','Avançat','Privadesa, benvinguda, errors, esborrar dades']];
   const L=openSheet({title:'Configuració',full:true,body:`
     <div id="smenu" class="card menu" style="padding:2px 12px">${SEC.map(([k,e,l,d])=>`<button data-sp="${k}"><span style="font-size:22px;width:30px;text-align:center">${e}</span><span class="grow" style="text-align:left"><b style="display:block">${l}</b><span class="small muted">${d}</span></span>${ic('right','dim')}</button>`).join('')}</div>
@@ -170,7 +170,7 @@ function settingsSheet(){
     <div class="field"><label>Barra (${U()})</label><input class="inp" id="sb" inputmode="decimal" value="${fmtN(toDisp(s.bar),1)}"></div>
     <div class="card list" style="padding:0 12px">${sw('wake','Pantalla sempre encesa','Mentre entrenes')}${sw('rpe','Columna d\'esforç','Per saber com de dur ha estat cada sèrie. El coach ho fa servir per decidir si pujar pes.')}${sw('rir','Fes servir RIR en lloc de RPE','RIR: repeticions que et quedaven a la reserva (0 = al límit). RPE: esforç de 1 a 10.')}</div>`)}
     ${panel('alerts',`<div class="card list" style="padding:0 12px">${sw('sound','So en acabar el descans')}${sw('vibrate','Vibració')}${sw('notify','Notificació de descans','Avisa encara que el mòbil estigui bloquejat')}</div>
-    ${typeof remindSettingsHTML==='function'?remindSettingsHTML():''}`)}
+    ${typeof remindSettingsHTML==='function'?remindSettingsHTML():''}${typeof ntSettingsHTML==='function'?ntSettingsHTML():''}`)}
     ${panel('devices',`<div class="card list" style="padding:0 12px;margin-bottom:12px">${sw('hrAuto','Connecta la banda de pulsacions en començar','Entrenaments i activitats')}<div class="li"><div class="grow"><b>Banda predefinida</b><div class="small muted">${s.hrName?esc(s.hrName):'Cap. Connecta-la un cop i quedarà desada.'}</div></div><button class="btn sm" id="shrb">${s.hrName?'Canvia':'Connecta'}</button></div></div>
     ${stravaSettingsHTML()}`)}
     ${panel('offline',`<div class="card" style="margin-bottom:12px"><div class="small muted" style="margin-bottom:8px">L'app ja funciona sense cobertura. Les imatges dels exercicis es guarden quan les veus; si vols, descarrega-les totes ara (uns 15 MB).</div>
@@ -180,7 +180,7 @@ function settingsSheet(){
     <button class="btn block" id="serr" style="margin-top:8px">Registre d'errors (${errLog().length})</button>
     <div class="sec"><h2>Perill</h2></div>
     <button class="btn bad block" id="swipe">${ic('trash')} Esborra totes les dades</button>`)}`,onClose:()=>render(true)});
-  const B=L.body;const save=()=>saveSettings();if(typeof bindRemind==='function')bindRemind(B);
+  const B=L.body;const save=()=>saveSettings();if(typeof bindRemind==='function')bindRemind(B);if(typeof bindNotif==='function')bindNotif(B);
   const show=k=>{B.querySelector('#smenu').hidden=!!k;B.querySelector('#sver').hidden=!!k;$$('.spanel',B).forEach(p=>p.hidden=p.dataset.p!==k);
     const h=L.el.querySelector('.sh-head h2');if(h){const sec=SEC.find(x=>x[0]===k);h.textContent=sec?t(sec[2]):t('Configuració')}L.sheet.scrollTop=0;B.scrollTop=0;S.ui.setPanel=k||null};
   B.addEventListener('click',e=>{const m=e.target.closest('[data-sp]');if(m){show(m.dataset.sp);return}if(e.target.closest('[data-sback]'))show(null)});
@@ -208,7 +208,8 @@ function settingsSheet(){
   B.querySelector('#shrr').onchange=e=>{const v=num(e.target.value);s.hrRest=v&&v>30&&v<120?Math.round(v):null;save()};
   $$('[data-sw]',B).forEach(i=>i.onchange=async()=>{s[i.dataset.sw]=i.checked;
     if(i.dataset.sw==='notify'&&i.checked&&!notifOk()){i.checked=false;s.notify=false;notifHelp();return}
-    if(i.dataset.sw==='notify'&&i.checked&&'Notification' in window){const p=await Notification.requestPermission();if(p!=='granted'){i.checked=false;s.notify=false;toast('Cal donar permís de notificacions')}}
+    if(i.dataset.sw==='notify'&&i.checked&&IS_APK){if(!(await ntPermission())){i.checked=false;s.notify=false;toast(t('Sense permís de notificacions, només veuràs l\'avís dins l\'app'))}}
+    else if(i.dataset.sw==='notify'&&i.checked&&'Notification' in window){const p=await Notification.requestPermission();if(p!=='granted'){i.checked=false;s.notify=false;toast('Cal donar permís de notificacions')}}
     save()});
   B.querySelector('#swipe').onclick=async()=>{if(!await confirmSheet('Esborrar-ho tot?','S\'esborraran tots els entrenaments, rutines i mesures d\'aquest mòbil. Fes abans una còpia de seguretat!','Esborra-ho tot',true))return;
     if(!await confirmSheet('N\'estàs segur del tot?','Aquesta acció no es pot desfer.','Sí, esborra-ho',true))return;

@@ -6,10 +6,10 @@ const FB={ready:false,user:null,m:null,auth:null,db:null,profile:null};
 async function fbInit(){
   if(FB.ready)return true;if(!FB_CONFIG)return false;
   FB.m=await import('./fb.js');const m=FB.m;
-  const app=m.initializeApp(FB_CONFIG);FB.auth=m.getAuth(app);FB.db=m.getFirestore(app);
+  const app=m.initializeApp(FB_CONFIG);FB.app=app;FB.auth=m.getAuth(app);FB.db=m.getFirestore(app);
   await new Promise(res=>{let first=true;m.onAuthStateChanged(FB.auth,u=>{FB.user=u;if(u)localStorage.setItem('ferro-fb','1');if(first){first=false;res()}else render(true)})});
   try{const r=await m.getRedirectResult(FB.auth);if(r&&r.user)FB.user=r.user}catch(e){}
-  FB.ready=true;if(FB.user){await ensureProfile();if(typeof syncStart==='function')syncStart()}return true;
+  FB.ready=true;if(FB.user){await ensureProfile();if(typeof syncStart==='function')syncStart();if(typeof ntBoot==='function')ntBoot()}return true;
 }
 const D=(...p)=>FB.m.doc(FB.db,...p);
 /* --- seguretat: ids i fotos que venen del núvol --- */
@@ -48,7 +48,7 @@ async function fbSignOut(){if(!FB.ready)return;await FB.m.signOut(FB.auth);FB.us
 function genCode(){const a='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';let s='';for(let i=0;i<6;i++)s+=a[Math.random()*a.length|0];return s}
 let _stT=null;
 function saveStatsSoon(){clearTimeout(_stT);_stT=setTimeout(async()=>{if(!FB.user||!FB.profile)return;const st=myStats();const o=FB.profile.stats||{};
-  if(o.w===st.w&&o.streak===st.streak&&o.lvl===st.lvl&&o.wk===st.wk&&o.wks===st.wks&&o.goal===st.goal)return;FB.profile.stats=st;try{await FB.m.setDoc(D('users',FB.user.uid),FB.profile);await dirSync()}catch(e){console.warn(e)}},3000)}
+  if(o.w===st.w&&o.streak===st.streak&&o.lvl===st.lvl&&o.wk===st.wk&&o.wks===st.wks&&o.goal===st.goal)return;const hit=st.wk>=st.goal&&!((o.wk||0)>=(o.goal||99)&&o.wks===st.wks);FB.profile.stats=st;try{await FB.m.setDoc(D('users',FB.user.uid),FB.profile);await dirSync();if(hit&&typeof ntSend==='function')ntSend('chal','')}catch(e){console.warn(e)}},3000)}
 async function saveProfile(){await FB.m.setDoc(D('users',FB.user.uid),FB.profile);await dirSync()}
 /* --- directori opcional per trobar gent pel nom (només qui ho activa) --- */
 const normName=s=>String(s||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9 ]/g,' ').replace(/\s+/g,' ').trim();
@@ -136,13 +136,13 @@ async function addFriendByCode(code){
   // si l'altre ja m'havia enviat sol·licitud, l'accepto directament
   const back=await m.getDoc(D('requests',to+'_'+FB.user.uid)).catch(()=>null);
   if(back&&back.exists()){await acceptRequest(to);return}
-  await m.setDoc(D('requests',FB.user.uid+'_'+to),{from:FB.user.uid,to,fromName:nm(FB.profile.name),fromPhoto:'',at:Date.now()});
+  await m.setDoc(D('requests',FB.user.uid+'_'+to),{from:FB.user.uid,to,fromName:nm(FB.profile.name),fromPhoto:'',at:Date.now()});if(typeof ntSend==='function')ntSend('freq',to);
   toast('Sol·licitud enviada ✓');render(true);
 }
 async function acceptRequest(from){
   if(!okId(from))return;const m=FB.m,me=FB.user.uid;
   const b=m.writeBatch(FB.db);b.set(D('users',me,'friends',from),{since:Date.now()});b.set(D('users',from,'friends',me),{since:Date.now()});
-  b.delete(D('requests',from+'_'+me));await b.commit();toast('Ara sou amics 🤝');await loadSocial(true);render(true);
+  b.delete(D('requests',from+'_'+me));await b.commit();if(typeof ntSend==='function')ntSend('facc',from);toast('Ara sou amics 🤝');await loadSocial(true);render(true);
 }
 async function declineRequest(from){if(!okId(from))return;await FB.m.deleteDoc(D('requests',from+'_'+FB.user.uid));await loadSocial(true);render(true)}
 async function removeFriend(fid){if(!okId(fid))return;const m=FB.m,me=FB.user.uid;await m.deleteDoc(D('users',me,'friends',fid));await m.deleteDoc(D('users',fid,'friends',me)).catch(()=>{});for(const r of [me+'_'+fid,fid+'_'+me])await m.deleteDoc(D('requests',r)).catch(()=>{});await loadSocial(true);render(true)}
@@ -194,7 +194,7 @@ async function loadSocial(force){
 }
 async function likeWorkout(uid,wid,btn){
   if(!okId(uid)||!okId(wid))return;const m=FB.m;const ref=D('users',uid,'workouts',wid,'likes',FB.user.uid);
-  try{await m.setDoc(ref,{at:Date.now(),name:nm(FB.profile.name)});rememberComment(uid,wid,'like');btn.textContent='💪 Fet!';btn.disabled=true}catch(e){toast('No s\'ha pogut enviar')}
+  try{await m.setDoc(ref,{at:Date.now(),name:nm(FB.profile.name)});rememberComment(uid,wid,'like');if(typeof ntSend==='function')ntSend('like',uid,{wid});btn.textContent='💪 Fet!';btn.disabled=true}catch(e){toast('No s\'ha pogut enviar')}
 }
 function friendsView(tab){
   const head=`<div class="vhead">${tab?'':backBtn()}<h1 class="grow">${tab?'Social':'Amics'}</h1>${FB.user?`<button class="ibtn" data-a="friendsMenu">${ic('dots')}</button>`:''}</div>`;
@@ -246,7 +246,7 @@ function commentsSheet(uid,wid){
       <div class="row" style="margin-top:12px"><input class="inp grow" id="cmt" maxlength="300" placeholder="Escriu un comentari…" autocomplete="off"><button class="btn pri" data-send>Envia</button></div><p class="tiny dim" style="margin:6px 0 0">${t('Sigues amable: ànims i consells, res d\'insults ni comentaris sobre el cos de ningú.')}</p>`;
     const i=L.body.querySelector('#cmt');
     const send=async()=>{const t=i.value.trim().slice(0,300);if(!t)return;i.disabled=true;
-      try{const ref=m.doc(col('comments'));await m.setDoc(ref,{by:me,name:nm(FB.profile.name),photo:okPhoto(FB.profile.photo),text:t,at:Date.now()});if(!mine)rememberComment(uid,wid,ref.id);await load()}
+      try{const ref=m.doc(col('comments'));await m.setDoc(ref,{by:me,name:nm(FB.profile.name),photo:okPhoto(FB.profile.photo),text:t,at:Date.now()});if(!mine){rememberComment(uid,wid,ref.id);if(typeof ntSend==='function')ntSend('comment',uid,{wid,cid:ref.id})}await load()}
       catch(e){toast('No s\'ha pogut enviar');i.disabled=false}};
     L.body.querySelector('[data-send]').onclick=send;i.onkeydown=e=>{if(e.key==='Enter')send()};
     L.body.querySelectorAll('[data-del]').forEach(b=>b.onclick=async()=>{if(!await confirmSheet('Esborrar el comentari?','','Esborra',true))return;
@@ -298,6 +298,7 @@ async function deleteAccount(){
     localStorage.removeItem(myComKey());
     if(typeof syncDeleteCloud==='function')await syncDeleteCloud();
     for(const d of await all('users',me,'private'))await m.deleteDoc(d.ref);
+    await m.deleteDoc(D('notif',me)).catch(()=>{});localStorage.removeItem('ferro-nt-tok');localStorage.removeItem('ferro-nt-at');
     await m.deleteDoc(D('directory',me)).catch(()=>{});if(FB.profile&&FB.profile.code)await m.deleteDoc(D('codes',FB.profile.code)).catch(()=>{});if(FB.profile&&FB.profile.alias)await m.deleteDoc(D('aliases',FB.profile.alias)).catch(()=>{});
     await m.deleteDoc(D('users',me));await m.deleteUser(FB.user);
   }catch(e){toast('No s\'ha pogut acabar: '+esc(e.code||e.message));return}
@@ -367,7 +368,7 @@ Object.assign(ACT,{
     else if(v==='rs')cloudRestore();else if(v==='out')fbSignOut()},
 });
 /* enganxa al final d'un entrenament i a l'inici */
-async function socialAfterSave(w){if(!FB_CONFIG||!localStorage.getItem('ferro-fb'))return;try{await fbInit();if(FB.user){await publishWorkout(w);saveStatsSoon()}}catch(e){}}
+async function socialAfterSave(w){if(!FB_CONFIG||!localStorage.getItem('ferro-fb'))return;try{await fbInit();if(FB.user){await publishWorkout(w);saveStatsSoon();if(typeof ntSync==='function')ntSync(true)}}catch(e){}}
 async function socialBoot(){
   const m=location.hash.match(/#f=([A-Za-z0-9]{6})/);
   if(m){history.replaceState(null,'',location.pathname);S.ui.pendingCode=m[1].toUpperCase();ACT.friends();toast('Toca "Afegeix" per afegir l\'amic')}

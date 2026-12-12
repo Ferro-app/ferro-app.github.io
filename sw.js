@@ -1,5 +1,5 @@
-const V='ferro-v54',C=V,IMG='ferro-img',TILES='ferro-tiles',TILE_MAX=1500;
-const FILES=['./','index.html','app.css','i18n.js','i18n-load.js','emoji.js','i18n-es.js','i18n-en.js','exercises.js','programs.js','gen.js','strength.js','badges.js','xp.js','photos.js','recovery.js','remind.js','voice.js','wrapped.js','apkupd.js','daily.js','core.js','ui.js','workout.js','io.js','body.js','body3d.js','body3d.json','body3d.bin','tips.js','extra.js','hr.js','gps.js','strava.js','replay.js','share.js','guided.js','onboard.js','lib/leaflet.js','lib/leaflet.css','media.js','mob.js','instr.json','app.js','social.js','sync.js','privacitat.html','qrcode.js','manifest.webmanifest','icon2-192.png','icon2-512.png','icon2-maskable.png','favicon.png','badge.png'];
+const V='ferro-v55',C=V,IMG='ferro-img',TILES='ferro-tiles',TILE_MAX=1500;
+const FILES=['./','index.html','app.css','i18n.js','i18n-load.js','emoji.js','i18n-es.js','i18n-en.js','exercises.js','programs.js','gen.js','strength.js','badges.js','xp.js','photos.js','recovery.js','remind.js','voice.js','wrapped.js','apkupd.js','notif.js','daily.js','core.js','ui.js','workout.js','io.js','body.js','body3d.js','body3d.json','body3d.bin','tips.js','extra.js','hr.js','gps.js','strava.js','replay.js','share.js','guided.js','onboard.js','lib/leaflet.js','lib/leaflet.css','media.js','mob.js','instr.json','app.js','social.js','sync.js','privacitat.html','qrcode.js','manifest.webmanifest','icon2-192.png','icon2-512.png','icon2-maskable.png','favicon.png','badge.png'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(C).then(c=>c.addAll(FILES.map(f=>new Request(f,{cache:'reload'})))).then(()=>self.skipWaiting()));});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x!==C&&x!==IMG&&x!==TILES).map(x=>caches.delete(x)))));self.clients.claim();});
 let restId=0;
@@ -26,12 +26,18 @@ self.addEventListener('fetch',e=>{if(e.request.method!=='GET')return;
   if(/tile\.openstreetmap\.org$/.test(u.hostname))return e.respondWith(cacheFirst(e.request,TILES,TILE_MAX).catch(()=>Response.error()));
   // la resta (Strava, Firebase, CDN...) va directa a la xarxa i no es guarda
 });
-self.addEventListener('notificationclick',e=>{e.notification.close();e.waitUntil(self.clients.matchAll({type:'window'}).then(cs=>{if(cs[0])return cs[0].focus();return self.clients.openWindow('./')}));});
+self.addEventListener('notificationclick',e=>{e.notification.close();const u=(e.notification.data&&e.notification.data.url)||'./';e.waitUntil(self.clients.matchAll({type:'window'}).then(cs=>{if(cs[0]){if(u!=='./'&&cs[0].navigate)return cs[0].focus().then(c=>c.navigate(u)).catch(()=>cs[0].focus());return cs[0].focus()}return self.clients.openWindow(u)}));});
+// avisos dels amics (Firebase Cloud Messaging, missatges només de dades)
+self.addEventListener('push',e=>{let d={};try{d=e.data?e.data.json():{}}catch(x){}const m=d.data||d;if(!m||!m.title)return;
+  e.waitUntil(self.registration.showNotification(m.title,{body:m.body||'',tag:m.tag||'ferro',icon:'icon2-192.png',badge:'badge.png',data:{url:m.url||'./'}}))});
 // Recordatori dels dies d'entrenament (Chrome desperta el SW de tant en tant si l'app està instal·lada)
 function kvGet(db,id){return new Promise((res,rej)=>{const r=db.transaction('kv','readonly').objectStore('kv').get(id);r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)})}
 function kvPut(db,o){return new Promise((res,rej)=>{const r=db.transaction('kv','readwrite').objectStore('kv').put(o);r.onsuccess=()=>res();r.onerror=()=>rej(r.error)})}
 async function remindCheck(){const db=await new Promise((res,rej)=>{const r=indexedDB.open('ferro');r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)});
-  try{if(!db.objectStoreNames.contains('kv'))return;const R=await kvGet(db,'remind');if(!R||!R.on)return;
+  try{if(!db.objectStoreNames.contains('kv'))return;const R=await kvGet(db,'remind');if(!R)return;
+    if(R.stAt&&!R.stDone&&Date.now()>=R.stAt&&Date.now()<R.stAt+5*3600e3){const cs0=await self.clients.matchAll({type:'window'});
+      if(!cs0.some(c=>c.visibilityState==='visible')){await self.registration.showNotification(R.stTitle||'Ferro',{body:R.stBody||'',tag:'streak',icon:'icon2-192.png',badge:'badge.png'});R.stDone=Date.now();await kvPut(db,R)}}
+    if(!R.on)return;
     const now=new Date();const d0=new Date(now);d0.setHours(0,0,0,0);const t0=d0.getTime();
     if(!(R.days||[]).includes(now.getDay())||now.getHours()<R.hour||now.getHours()>=23)return;
     if((R.last||0)>=t0||(R.notified||0)>=t0)return;
