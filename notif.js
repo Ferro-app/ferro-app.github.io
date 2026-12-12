@@ -27,6 +27,7 @@ function ntSettingsHTML(){const c=ntCfg();
   <div class="sec"><h2>${t('Per correu')}</h2></div>
   ${signed&&FB.user.email?`<p class="small muted" style="margin:0 0 8px">${t('S\'enviaran a')} <b data-notr>${esc(FB.user.email)}</b></p>`:`<p class="small muted" style="margin:0 0 8px">${t('Cal entrar amb Google per rebre correus.')}</p>`}
   <div class="card list" style="padding:0 12px;margin-bottom:6px">${m('week','Resum setmanal','Dilluns al matí: entrenaments, temps, volum i rècords')}${m('month','Resum del mes','El dia 1')}${m('req','Sol·licituds d\'amistat pendents','Si fa 3 dies que no obres Ferro')}</div>
+  ${signed?`<button class="btn block" id="nttest" style="margin-bottom:10px">${t('Prova-ho: envia\'m un avís i un correu')}</button>`:''}
   <p class="tiny dim" style="margin:0 0 12px">${t('Cada correu porta un enllaç per donar-te de baixa. Si no el trobes, mira a la carpeta de correu brossa.')}</p>`}
 function bindNotif(B){
   $$('[data-nt]',B).forEach(i=>i.onchange=async()=>{const c=ntCfg();const k=i.dataset.nt;
@@ -37,6 +38,9 @@ function bindNotif(B){
     if(typeof remindSync==='function')remindSync();ntSync(true)});
   const q=(id,k)=>{const el=B.querySelector(id);if(el)el.onchange=()=>{S.settings.nt={...ntCfg(),[k]:+el.value};saveSettings();ntSync(true)}};
   q('#ntqs','qs');q('#ntqe','qe');
+  const tb=B.querySelector('#nttest');if(tb)tb.onclick=async()=>{tb.disabled=true;await ntPermission();await ntSync(true);
+    try{const tok=await FB.user.getIdToken();const r=await fetch(NT_WORKER+'/notify',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+tok},body:JSON.stringify({type:'test',mail:ntMailOn(ntCfg())})});
+      toast(r.ok?t('Enviat. Si no et surt l\'avís en un minut, revisa els permisos de notificacions.'):r.status===429?t('Ja ho has provat fa poc. Torna-ho a provar d\'aquí a una hora.'):t('No s\'ha pogut enviar'))}catch(e){toast(t('No s\'ha pogut enviar'))}tb.disabled=false};
 }
 
 /* --- permís i tokens de push --- */

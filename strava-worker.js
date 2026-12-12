@@ -146,6 +146,14 @@ async function notify(req, env) {
     }
     return 204;
   }
+  if (type === 'test') { // «Prova-ho»: un avís i (si hi ha correu activat) un correu a un mateix, com a molt 3 per hora
+    if (tooMany('t:' + me, 3, 3600000)) return 429; const nd = await fsGet(env, 'notif/' + me); if (!nd) return 404;
+    const L = MT[nd.lang] || MT.ca; const T = { ca: ['Ferro funciona ✓', 'Així et sortiran els avisos.'], es: ['Ferro funciona ✓', 'Así te saldrán los avisos.'], en: ['Ferro works ✓', 'This is how alerts will look.'] }[nd.lang] || ['Ferro funciona ✓', 'Així et sortiran els avisos.'];
+    await push(env, me, nd, { title: T[0], body: T[1], tag: 'test' });
+    if (b.mail && nd.email && env.BREVO_KEY) { const off = await unsubUrl(env, new URL(req.url).origin, me, 'all');
+      await sendMail(env, nd.email, T[0], mailHtml(L, T[0], `<p>${esc(T[1])}</p>`, off, off), off); }
+    return 204;
+  }
   if (!okId(to) || to === me) return 400;
   if (await fsGet(env, `users/${to}/blocked/${me}`)) return 204;
   const wid = b.wid, cid = b.cid;

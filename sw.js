@@ -1,4 +1,4 @@
-const V='ferro-v58',C=V,IMG='ferro-img',TILES='ferro-tiles',TILE_MAX=1500;
+const V='ferro-v59',C=V,IMG='ferro-img',TILES='ferro-tiles',TILE_MAX=1500;
 const FILES=['./','index.html','app.css','i18n.js','i18n-load.js','emoji.js','i18n-es.js','i18n-en.js','exercises.js','programs.js','gen.js','strength.js','badges.js','xp.js','photos.js','recovery.js','remind.js','voice.js','wrapped.js','apkupd.js','notif.js','daily.js','core.js','ui.js','workout.js','io.js','body.js','body3d.js','body3d.json','body3d.bin','tips.js','extra.js','hr.js','gps.js','strava.js','replay.js','share.js','guided.js','onboard.js','lib/leaflet.js','lib/leaflet.css','media.js','mob.js','instr.json','app.js','social.js','sync.js','privacitat.html','qrcode.js','manifest.webmanifest','icon2-192.png','icon2-512.png','icon2-maskable.png','favicon.png','badge.png'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(C).then(c=>c.addAll(FILES.map(f=>new Request(f,{cache:'reload'})))).then(()=>self.skipWaiting()));});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x!==C&&x!==IMG&&x!==TILES).map(x=>caches.delete(x)))));self.clients.claim();});
