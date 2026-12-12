@@ -6,7 +6,7 @@
    - Correu (opcional): el Worker envia el resum setmanal/mensual i les sol·licituds pendents. L'app hi deixa el resum ja calculat. */
 const NT_DEF={streak:true,freq:true,facc:true,comment:true,likes:false,chal:false,apk:true,qs:22,qe:8,mail:{week:false,month:false,req:false}};
 const NT_WORKER='https://ferro-strava.ferro-app.workers.dev';
-const NT_VAPID='';// clau pública de «Web Push» de Firebase (Cloud Messaging); buida = sense push a la web
+const NT_VAPID='BEj9v-Nzi2Kjoc8Xyjm4YMrRZCC9KDsdxureAD8jdD_1X4UWH-wv5T6mrYCa0MSC5FUk8FR8WPjw1tmsiG4mE50';// clau pública de «Web Push» de Firebase (Cloud Messaging); buida = sense push a la web
 const ntCfg=()=>{const n=S.settings.nt||{};return {...NT_DEF,...n,mail:{...NT_DEF.mail,...(n.mail||{})}}};
 const ntSocialOn=c=>c.freq||c.facc||c.comment||c.likes||c.chal;
 const ntMailOn=c=>c.mail.week||c.mail.month||c.mail.req;
