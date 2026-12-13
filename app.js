@@ -51,6 +51,7 @@ const ACT={
   plateCalc:()=>plateCalc(0),
   importHevy:()=>importHevy(),
   stravaImport:()=>stravaImport(),
+  hcImport:()=>hcImport(),
   replay:el=>replayWorkout(el.dataset.id),
   exList:()=>pushView({v:'exercises'}),
   soreSheet:()=>soreSheet(),
