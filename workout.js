@@ -313,10 +313,11 @@ function tick(){
   }
 }
 let restEnd=0,restTotal=0,restName='';
-function startRest(sec,name){restTotal=sec;restEnd=Date.now()+sec*1000;restName=name||'';renderRest();scheduleRestNotif();tick()}
+let restQ='';
+function startRest(sec,name){restQ=typeof restQuote==='function'?restQuote():'';restTotal=sec;restEnd=Date.now()+sec*1000;restName=name||'';renderRest();scheduleRestNotif();tick()}
 function renderRest(){const r=$('#rest');if(!r)return;if(!restEnd){r.classList.add('hide');return}
   r.classList.remove('hide');r.innerHTML=`<div class="prog" style="width:0"></div><div class="tm"><b>${fDur(Math.max(0,Math.ceil((restEnd-Date.now())/1000)))}</b><small>Descans${restName?' · '+esc(restName):''}</small></div>
-  <button class="btn sm" data-a="restAdj" data-d="-15">−15</button><button class="btn sm" data-a="restAdj" data-d="15">+15</button><button class="btn sm pri" data-a="restSkip">Salta</button>${!S.settings.notify&&'Notification' in window&&Notification.permission!=='denied'?`<button class="ibtn" data-a="enableNotif" title="Avisa'm amb el mòbil bloquejat">🔔</button>`:''}`}
+  <button class="btn sm" data-a="restAdj" data-d="-15">−15</button><button class="btn sm" data-a="restAdj" data-d="15">+15</button><button class="btn sm pri" data-a="restSkip">Salta</button>${!S.settings.notify&&'Notification' in window&&Notification.permission!=='denied'?`<button class="ibtn" data-a="enableNotif" title="Avisa'm amb el mòbil bloquejat">🔔</button>`:''}${restQ?`<div class="restq" data-notr>${esc(restQ)}</div>`:''}`}
 function restDone(){const wasHidden=document.hidden;restEnd=0;clearTimeout(restT);renderRest();renderMini();if(!wasHidden)swRest();
   if(S.settings.vibrate&&navigator.vibrate)navigator.vibrate([300,120,300]);
   if(S.settings.sound){beep(880,.18);setTimeout(()=>beep(1175,.25),220)}
