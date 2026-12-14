@@ -129,7 +129,7 @@ async function editorAction(a,el,ctx){
       {label:'Elimina l\'exercici',icon:'trash',v:'del',bad:true}]);
     if(!v)return true;
     if(v==='rep'){const ids=await pickExercises(false);if(ids&&ids[0]){x.exId=ids[0];x.sets.forEach(s=>{s.pr=null});if(mode==='live'){x._prev=lastSets(ids[0],obj.id)}}}
-    else if(v==='ss'){if(inSS&&next.ss===x.ss){next.ss=null;fixSS(obj)}else{const g=x.ss??(Date.now()%100000);x.ss=g;next.ss=g}}
+    else if(v==='ss'){if(inSS&&next.ss===x.ss){next.ss=null;fixSS(obj)}else{const g=x.ss??(Date.now()%100000);x.ss=g;next.ss=g;fixSS(obj)}} // fixSS: si el següent era d'una altra supersèrie, la seva parella no es queda sola
     else if(v==='ssout'){x.ss=null;fixSS(obj)}
     else if(v==='warm'){addWarmups(x,mode)}
     else if(v==='tempo'){const r=await promptSheet(window.t('Tempo: baixada - pausa a baix - pujada - pausa a dalt (en segons, X = explosiu)'),x.tempo||'','3-1-1-0');if(r==null)return true;const z=String(r).trim().toUpperCase().replace(/[\s.\/]+/g,'-');
