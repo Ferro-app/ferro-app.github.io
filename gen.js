@@ -116,7 +116,8 @@ function genSheet(){
     <div class="field"><label>Cardio</label>${seg('gcar',Object.entries(GEN_CARDIO),o.cardio)}</div>
     ${soreSet().size?`<label class="row" style="gap:10px;margin:4px 0"><input type="checkbox" id="gsore" ${o.avoidSore!==false?'checked':''}> <span class="small">${t('Evita els músculs amb molèsties')}: ${[...soreSet()].map(m=>typeof soreLbl==="function"?soreLbl(m):esc(t(MUSCLES[m]||m))).join(', ')}</span></label>`:''}
     <button class="btn ghost sm" id="gsoreed" style="padding-left:0">🩹 ${soreSet().size?t('Canvia les molèsties'):t('Tens molèsties? Marca-les')}</button>`};
-  const draw=()=>{B.querySelector('#gprev').innerHTML=`<div class="card"><b>${esc(W.name)}</b>${W.exercises.map((x,i)=>{const e=exOf(x.exId);const s=x.sets[0];
+  const draw=()=>{if(!W.exercises.some(x=>x.sets.some(z=>z.type!=='w'))){B.querySelector('#gprev').innerHTML=`<div class="card small muted">${t('No hi ha prou exercicis amb aquest material i aquestes molèsties. Afegeix material o canvia què vols treballar.')}</div>`;return}
+    B.querySelector('#gprev').innerHTML=`<div class="card"><b>${esc(W.name)}</b>${W.exercises.map((x,i)=>{const e=exOf(x.exId);const s=x.sets[0];
       return `<div class="row" style="margin-top:8px">${avatar(e)}<div class="grow"><div class="small"><b>${esc(e.name)}</b></div><div class="tiny muted">${x.sets.length} × ${s.t?fDur(s.t):s.r2?s.r+'-'+s.r2:s.r||''}${s.type==='w'?' · '+t('escalfament'):''}</div></div>${s.type==='w'?'':`<button class="ibtn" data-swap="${i}" aria-label="${t('Canvia aquest exercici')}">🔀</button>`}</div>`}).join('')}</div>`};
   const prev=()=>{W=genWorkout(o,seed);draw();save()};
   // canvia només un exercici per un altre del mateix múscul i material permès
@@ -132,7 +133,8 @@ function genSheet(){
   B.addEventListener('change',e=>{if(e.target.id==='gsore'){o.avoidSore=e.target.checked;prev()}});
   B.addEventListener('click',e=>{if(e.target.closest('#gsoreed'))soreSheet(()=>{seed=Math.random();form();prev()})});
   B.querySelector('#gnew').onclick=()=>{seed=Math.random();prev()};
-  B.querySelector('#ggo').onclick=()=>{if(!W||!W.exercises.length)return;save();closeSheet(L);startWorkout({kind:'routine',gym:o.eq==='gym'?(o.gymId||S.settings.gymId||null):null,r:{id:null,name:W.name,exercises:clone(W.exercises)}})};
-  B.querySelector('#gsave').onclick=async()=>{if(!W||!W.exercises.length)return;save();const r={id:'r_'+uid(),name:W.name.replace(/^⚡ /,''),folderId:null,order:S.routines.length,notes:'',exercises:clone(W.exercises)};S.routines.push(r);await DB.put('routines',r);toast('Rutina desada ✓');render(true)};
+  const noEx=()=>{if(W&&W.exercises.some(x=>x.sets.some(z=>z.type!=='w')))return false;toast(t('No hi ha prou exercicis amb aquest material i aquestes molèsties. Afegeix material o canvia què vols treballar.'));return true};
+  B.querySelector('#ggo').onclick=()=>{if(noEx())return;save();closeSheet(L);startWorkout({kind:'routine',gym:o.eq==='gym'?(o.gymId||S.settings.gymId||null):null,r:{id:null,name:W.name,exercises:clone(W.exercises)}})};
+  B.querySelector('#gsave').onclick=async()=>{if(noEx())return;save();const r={id:'r_'+uid(),name:W.name.replace(/^⚡ /,''),folderId:null,order:S.routines.length,notes:'',exercises:clone(W.exercises)};S.routines.push(r);await DB.put('routines',r);toast('Rutina desada ✓');render(true)};
   form();prev();
 }
