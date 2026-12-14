@@ -109,7 +109,9 @@ async function _syncPull(full,keepLocalSettings){const m=FB.m;
       if(r.del){if(await DB.get(r.s,r.k)){await DB.del(r.s,r.k);ch++}continue}
       let o;try{o=JSON.parse(r.j!=null?r.j:await unzip(syncUnB64(r.z)))}catch(e){continue}
       if(!o||typeof o!=='object'||o.id!==r.k)continue;
-      if(r.s==='kv'){const cur=S.settings;o=syncCleanSettings(o);SYNC_LOCAL_KEYS.forEach(k=>{if(k in cur)o[k]=cur[k]});o.id='settings'}
+      if(r.s==='kv'){const cur=S.settings;o=syncCleanSettings(o);SYNC_LOCAL_KEYS.forEach(k=>{if(k in cur)o[k]=cur[k]});o.id='settings';
+        // activitats importades que has esborrat: s'ajunten les dels dos dispositius (que no en tornin cap)
+        if(Array.isArray(cur.gone)&&cur.gone.length){const g=[...new Set([...(Array.isArray(o.gone)?o.gone:[]),...cur.gone])].slice(-300);if(g.length!==(o.gone||[]).length){o.gone=g;setTimeout(()=>syncMark('kv','settings'),0)}}}
       const prev=await DB.get(r.s,r.k);if(prev&&JSON.stringify(r.s==='kv'?syncCleanSettings(prev):prev)===JSON.stringify(r.s==='kv'?syncCleanSettings(o):o))continue;
       await DB.put(r.s,o);ch++}finally{SYNC.ap.delete(ak)}}
   }finally{SYNC.applying=false;SYNC.ap.clear();syncSaveQ()}
