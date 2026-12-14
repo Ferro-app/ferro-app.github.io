@@ -26,7 +26,7 @@ async function hcImport(){
   toast(t('Llegint Health Connect…'));
   try{const from=new Date(Date.now()-(histOk?v:30)*DAY).toISOString(),to=new Date().toISOString();const all=[];let anchor;
     for(let i=0;i<50;i++){const r=await H.queryWorkouts({startDate:from,endDate:to,limit:100,ascending:false,...(anchor?{anchor}:{})});all.push(...(r.workouts||[]));anchor=r.anchor;if(!anchor)break}
-    const known=new Set(S.workouts.filter(w=>w.hc).map(w=>w.hc));const nw=[];let skip=0;
+    const known=new Set([...S.workouts.filter(w=>w.hc).map(w=>w.hc),...(S.settings.gone||[]).filter(x=>x.startsWith('hc:')).map(x=>x.slice(3))]);const nw=[];let skip=0; // les esborrades no tornen
     const hrOk=(st.readAuthorized||[]).includes('heartRate');
     for(const a of all){const w=hcToWorkout(a);if(!w){skip++;continue}if(typeof gearAuto==='function')gearAuto(w);
       if(known.has(w.hc)||S.workouts.some(x=>Math.abs(x.start-w.start)<3*60000)||nw.some(x=>Math.abs(x.start-w.start)<3*60000)){skip++;continue}
@@ -42,7 +42,7 @@ async function hcImport(){
 function hcToWorkout(a){
   const start=Date.parse(a.startDate),end=Date.parse(a.endDate);if(!start||!end||end<=start)return null;
   const el=Math.round((end-start)/1000),mv=Math.round(+a.duration||el);const strength=HC_STRENGTH.has(a.workoutType);
-  const sport=HC_MAP[a.workoutType]||(strength?'other':'other');const sp=typeof sportOf==='function'?sportOf(sport):{name:'Activitat'};
+  const sport=HC_MAP[a.workoutType]||'custom';const sp=typeof sportOf==='function'?sportOf(sport):{name:'Activitat'};if(strength)sp.name='Força';else if(sport==='custom')sp.name='Activitat';
   const src=String(a.sourceName||a.sourceId||'').replace(/^com\.|\.android$/g,'').slice(0,40);
   const id=String(a.platformId||(a.workoutType+'_'+start)).replace(/[^A-Za-z0-9_-]/g,'').slice(0,80);
   const w={id:'hc_'+id,hc:id,name:t(sp.name)+(src?' · '+src:''),start,end,notes:'',routineId:null,exercises:[],src:'hc',
