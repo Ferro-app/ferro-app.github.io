@@ -61,6 +61,8 @@ let gpsWake=null,gpsT=null,gpsMap=null,gpsSaveT=null;
 async function gpsWakeOn(){try{if('wakeLock' in navigator&&(!gpsWake||gpsWake.released))gpsWake=await navigator.wakeLock.request('screen')}catch(e){}}
 document.addEventListener('visibilitychange',()=>{if(G&&!document.hidden){gpsWakeOn();gpsRender()}});
 function gpsSave(){clearTimeout(gpsSaveT);gpsSaveT=setTimeout(()=>DB.put('kv',{id:'gps',g:G}),800)}
+// en amagar o tancar l'app, es desa al moment (no es perd l'últim tros del recorregut)
+const gpsFlush=()=>{if(gpsSaveT&&G){clearTimeout(gpsSaveT);gpsSaveT=null;DB.put('kv',{id:'gps',g:G})}};addEventListener('pagehide',gpsFlush);document.addEventListener('visibilitychange',()=>{if(document.hidden)gpsFlush()});
 /* Curses per sèries: escalfament, sèries (per distància o temps) amb recuperació, i tornada a la calma.
    Cada pas acabat fa una volta automàtica i t'avisa amb veu i vibració. */
 const RUN_PLANS=[
