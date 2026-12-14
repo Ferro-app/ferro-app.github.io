@@ -121,7 +121,9 @@ async function importHevyFile(file){
 async function exportCSV(){
   const q=v=>{v=v==null?'':String(v);return /[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v};
   const lines=[['entrenament','data','durada_min','exercici','exercici_en','serie','tipus','pes_kg','reps','temps_s','distancia_m','rpe','notes'].join(',')];
-  S.workouts.slice().reverse().forEach(w=>w.exercises.forEach(x=>{const e=exOf(x.exId);x.sets.forEach((s,i)=>lines.push([w.name,new Date(w.start).toISOString(),Math.round((w.end-w.start)/60000),e.name,e.en||'',i+1,s.type||'n',s.w,s.r,s.t,s.d,s.rpe,x.notes].map(q).join(',')))}));
+  S.workouts.slice().reverse().forEach(w=>{ // activitats (GPS, esports, importades): una fila amb el temps i la distància
+    if(w.gps&&!(w.exercises||[]).length){const sp=sportOf(w.gps.sport);lines.push([w.name,new Date(w.start).toISOString(),Math.round((w.end-w.start)/60000),sp.name,typeof STRAVA_TYPE!=='undefined'&&STRAVA_TYPE[w.gps.sport]||'',1,'n','','',Math.round(w.gps.moving||0),Math.round(w.gps.dist||0),'',w.notes||''].map(q).join(','));return}
+    w.exercises.forEach(x=>{const e=exOf(x.exId);x.sets.forEach((s,i)=>lines.push([w.name,new Date(w.start).toISOString(),Math.round((w.end-w.start)/60000),e.name,e.en||'',i+1,s.type||'n',s.w,s.r,s.t,s.d,s.rpe,x.notes].map(q).join(',')))})});
   await saveFile(`ferro-entrenaments-${stamp()}.csv`,'﻿'+lines.join('\n'),'text/csv');
 }
 
