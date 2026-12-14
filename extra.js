@@ -77,16 +77,16 @@ function coachFor(exId,routineSets){
   const stalled=['wr','wbw'].includes(t)&&H.length>=6&&e6[0]>0&&Math.max(...e6.slice(0,3))<=Math.max(...e6.slice(3,6))+0.01&&(H[0].w.start-H[5].w.start)>=21*DAY;
   if(['wr','wbw'].includes(t)){
     const top=Math.max(...last.map(s=>s.w||0));const atTop=last.filter(s=>(s.w||0)===top);
-    const reps=Math.min(...atTop.map(s=>s.r||0));const target=hi||Math.max(...atTop.map(s=>s.r||0));
+    const reps=Math.min(...atTop.map(s=>s.r||0));const target=hi||Math.max(...atTop.map(s=>s.r||0));if(!reps||!top)return null;
     const hard=atTop.some(s=>s.rpe>=9.5||s.type==='f');const easy=atTop.length&&atTop.every(s=>s.rpe&&s.rpe<=7);
     if(stalled){const dw=rnd(Math.round(top*0.9/inc)*inc);return {txt:`${window.t('Prova una descàrrega')}: <b>${fW(dw)} × ${reps}</b><br><span class="tiny dim">${window.t('Per què')}: ${window.t('en les 3 últimes sessions no has superat el teu 1RM estimat de les 3 anteriors, i ja fa més de 3 setmanes. Baixar un 10% una setmana ajuda a recuperar i tornar a progressar')}.</span>`,w:dw,r:reps,kind:'deload'}}
     if(easy&&reps<target){const nw=rnd(top+inc);return {txt:`${window.t('L\'últim dia et sobraven repeticions')} (${S.settings.rir?'RIR ≥ 3':'RPE ≤ 7'}). ${window.t('Avui puja a')} <b>${fW(nw)} × ${reps}</b>`,w:nw,r:reps,kind:'up'}}
     const when=relDay(H[0].w.start);
-    if(reps>=target&&!hard){const nw=rnd(top+inc);return {txt:`${window.t('Avui puja a')} <b>${fW(nw)} × ${lo||Math.max(1,reps-2)}</b><br><span class="tiny dim">${window.t('Per què')}: ${when} ${window.t('vas fer')} ${reps} reps ${window.t('a totes les sèries amb')} ${fW(top)}${hi?` (${window.t('el màxim del rang')} ${lo}-${hi})`:''} ${window.t('sense arribar al fallo')}. ${window.t('Sumes')} ${fW(inc)} ${window.t('i tornes a la part baixa del rang')}.</span>`,w:nw,r:lo||Math.max(1,reps-2),kind:'up'}}
-    return {txt:`${window.t('Manté')} <b>${fW(top)}</b> ${window.t('i intenta')} <b>${Math.min(target,reps+1)} reps</b> ${window.t('a totes les sèries')}<br><span class="tiny dim">${window.t('Per què')}: ${when} ${window.t('vas fer')} ${reps} reps${hard?' '+window.t('molt a prop del fallo'):''}${hi?`, ${window.t('i el rang arriba fins a')} ${hi}`:''}. ${window.t('Quan les facis totes, pujaràs pes')}.</span>`,w:top,r:Math.min(target,reps+1),kind:'reps'};
+    if(reps>=target&&!hard){const nw=rnd(top+inc);return {txt:`${window.t('Avui puja a')} <b>${fW(nw)} × ${lo||Math.max(1,reps-2)}</b><br><span class="tiny dim">${window.t('Per què')}: ${when} ${window.t('vas fer')} ${reps} reps ${window.t('a totes les sèries amb')} ${fW(top)}${hi&&hi>lo?` (${window.t('el màxim del rang')} ${lo}-${hi})`:''} ${window.t('sense arribar al fallo')}. ${window.t('Sumes')} ${fW(inc)}${hi&&hi>lo?' '+window.t('i tornes a la part baixa del rang'):''}.</span>`,w:nw,r:lo||Math.max(1,reps-2),kind:'up'}}
+    return {txt:`${window.t('Manté')} <b>${fW(top)}</b> ${window.t('i intenta')} <b>${Math.min(target,reps+1)} reps</b> ${window.t('a totes les sèries')}<br><span class="tiny dim">${window.t('Per què')}: ${when} ${window.t('vas fer')} ${reps} reps${hard?' '+window.t('molt a prop del fallo'):''}${hi&&hi>lo?`, ${window.t('i el rang arriba fins a')} ${hi}`:''}. ${window.t('Quan les facis totes, pujaràs pes')}.</span>`,w:top,r:Math.min(target,reps+1),kind:'reps'};
   }
-  if(['bw','abw'].includes(t)){const r=Math.max(...last.map(s=>s.r||0));return {txt:`L'últim dia vas fer ${r} reps. Avui intenta'n <b>${r+1}</b>`,r:r+1,kind:'reps'}}
-  if(t==='dur'){const s=Math.max(...last.map(s=>s.t||0));return s?{txt:`Última vegada ${fDur(s)}. Avui prova <b>${fDur(s+5)}</b>`,tt:s+5,kind:'time'}:null}
+  if(['bw','abw'].includes(t)){const r=Math.max(...last.map(s=>s.r||0));if(!r)return null;return {txt:`${window.t('L\'últim dia vas fer')} ${r} reps. ${window.t('Avui intenta\'n')} <b>${r+1}</b>`,r:r+1,kind:'reps'}}
+  if(t==='dur'){const s=Math.max(...last.map(s=>s.t||0));return s?{txt:`${window.t('Última vegada')} ${fDur(s)}. ${window.t('Avui prova')} <b>${fDur(s+5)}</b>`,tt:s+5,kind:'time'}:null}
   return null;
 }
 function applyCoach(xi){
@@ -174,12 +174,13 @@ function warmupCalc(kg){
 function painField(w){const p=w.pain||{};return `<div class="card painc"><div class="row between"><b>Molèsties o dolor</b><b id="pv" style="color:${painCol(p.lvl||0)}">${p.lvl||0}/10</b></div>
   <input type="range" min="0" max="10" step="1" value="${p.lvl||0}" id="plvl" class="range">
   <div class="row small muted between"><span>Res</span><span>Molt</span></div>
-  <input class="inp" id="pzone" style="margin-top:8px;height:40px" placeholder="On? (ex: espatlla dreta)" value="${esc(p.zone||S.settings.painZone||'')}"></div>`}
+  <input class="inp" id="pzone" style="margin-top:8px;height:40px" placeholder="On? (ex: espatlla dreta)" value="${esc(p.zone||S.settings.painZone||'')}">${sideSeg('pside',p.side||(p.zone?'':S.settings.painSide)||'')}</div>`}
 const painCol=v=>v<=2?'var(--ok)':v<=5?'var(--warm)':'var(--bad)';
 function bindPain(root,w){const r=root.querySelector('#plvl');if(!r)return;const v=root.querySelector('#pv');
-  r.oninput=()=>{v.textContent=r.value+'/10';v.style.color=painCol(+r.value)};}
-function readPain(root,w){const r=root.querySelector('#plvl');if(!r)return false;const lvl=+r.value,zone=root.querySelector('#pzone').value.trim();
-  const old=JSON.stringify(w.pain||null);w.pain=lvl||zone?{lvl,zone}:null;if(zone){S.settings.painZone=zone;saveSettings()}return JSON.stringify(w.pain)!==old}
+  r.oninput=()=>{v.textContent=r.value+'/10';v.style.color=painCol(+r.value)};
+  const sd=root.querySelector('#pside');if(sd)sd.onclick=e=>{const b=e.target.closest('[data-side]');if(!b)return;const on=!b.classList.contains('on');$$('#pside button',root).forEach(z=>z.classList.remove('on'));if(on)b.classList.add('on')}}
+function readPain(root,w){const r=root.querySelector('#plvl');if(!r)return false;const lvl=+r.value,zone=root.querySelector('#pzone').value.trim();const sb=root.querySelector('#pside .on');const side=sb?sb.dataset.side:'';
+  const old=JSON.stringify(w.pain||null);w.pain=lvl||zone?{lvl,zone,...(side?{side}:{})}:null;if(zone||side){if(zone)S.settings.painZone=zone;S.settings.painSide=side;saveSettings()}return JSON.stringify(w.pain)!==old}
 /* dolor fort: resposta clara (parar, consultar) i opció de marcar la zona perquè Ferro l'eviti */
 function painAdvice(p){const L=openSheet({title:'Has marcat dolor fort',body:`<p class="small muted" style="margin:0 0 12px">${t('Si el dolor és agut, punxant o no millora en uns dies, deixa de fer el moviment que el provoca i consulta un professional de la salut. Ferro no substitueix un diagnòstic.')}</p>
   <div class="col"><button class="btn pri block" data-sore>${t('Marca la zona com a molèstia')}</button><button class="btn block" data-close>${t('D\'acord')}</button></div>`});
@@ -188,20 +189,30 @@ function soreCard(){const s=soreSet();
   return `<div class="sec"><h2>Tens molèsties?</h2></div><div class="card"><p class="small muted" style="margin:0 0 10px">${t('Marca on et fa mal i t\'avisaré quan un exercici ho treballi. El generador també ho evitarà.')}</p>
   <div class="chips" style="flex-wrap:wrap">${Object.entries(MUSCLES).filter(([k])=>!['full','cardio','other'].includes(k)).map(([k,l])=>`<button class="chip ${s.has(k)?'on':''}" data-a="soreTog" data-k="${k}">${l}</button>`).join('')}</div></div>`}
 /* full ràpid per marcar molèsties des de qualsevol lloc (inici, generador, entrenament) */
+/* costat de la molèstia: esquerra, dreta o tots dos */
+const SIDES={l:'Esquerra',r:'Dreta',b:'Tots dos'};
+const SIDE_MUSCLES=new Set(['chest','lats','upper','shoulders','biceps','triceps','forearms','quads','hams','glutes','calves','traps','adduct','abduct']);
+const sideTxt=s=>SIDES[s]?window.t(SIDES[s]).toLowerCase():'';
+const soreSide=m=>(S.settings.soreSide||{})[m]||'';
+const soreLbl=m=>esc(window.t(MUSCLES[m]||m))+(soreSide(m)&&SIDE_MUSCLES.has(m)?` (${sideTxt(soreSide(m))})`:'');
+const sideSeg=(id,cur)=>`<div class="seg" id="${id}" style="margin-top:6px">${Object.entries(SIDES).map(([k,l])=>`<button type="button" data-side="${k}" class="${cur===k?'on':''}">${window.t(l)}</button>`).join('')}</div>`;
 function soreSheet(after){const chips=()=>{const s=soreSet();return Object.entries(MUSCLES).filter(([k])=>!['full','cardio','other'].includes(k)).map(([k,l])=>`<button class="chip ${s.has(k)?'on':''}" data-k="${k}" aria-pressed="${s.has(k)}">${l}</button>`).join('')};
   const L=openSheet({title:'Tens molèsties?',body:`<p class="small muted" style="margin:0 0 10px">${t('Marca on et fa mal i t\'avisaré quan un exercici ho treballi. El generador també ho evitarà.')}</p>
-    <div class="chips" id="sorech" style="flex-wrap:wrap">${chips()}</div><button class="btn pri block" style="margin-top:14px" data-close>${t('Fet')}</button>`,
+    <div class="chips" id="sorech" style="flex-wrap:wrap">${chips()}</div><div id="soresd"></div><button class="btn pri block" style="margin-top:14px" data-close>${t('Fet')}</button>`,
     onClose:()=>{render(true);if(after)after()}});
-  L.body.querySelector('#sorech').onclick=async e=>{const b=e.target.closest('[data-k]');if(!b)return;const s=soreSet();const k=b.dataset.k;s.has(k)?s.delete(k):s.add(k);S.settings.sore=[...s];S.settings.soreAt=Date.now();await saveSettings();
-    b.classList.toggle('on',s.has(k));b.setAttribute('aria-pressed',s.has(k))}}
+  const sides=()=>{const s=[...soreSet()].filter(m=>SIDE_MUSCLES.has(m));L.body.querySelector('#soresd').innerHTML=s.length?`<div class="small muted" style="margin:14px 0 2px">${t('De quin costat?')}</div>`+s.map(m=>`<div style="margin-top:8px"><b class="small">${esc(t(MUSCLES[m]))}</b>${sideSeg('sd_'+m,soreSide(m))}</div>`).join(''):''};sides();
+  L.body.querySelector('#soresd').onclick=async e=>{const b=e.target.closest('[data-side]');if(!b)return;const m=b.parentElement.id.slice(3);const o={...(S.settings.soreSide||{})};o[m]=o[m]===b.dataset.side?'':b.dataset.side;if(!o[m])delete o[m];S.settings.soreSide=o;await saveSettings();sides()};
+  L.body.querySelector('#sorech').onclick=async e=>{const b=e.target.closest('[data-k]');if(!b)return;const s=soreSet();const k=b.dataset.k;s.has(k)?s.delete(k):s.add(k);S.settings.sore=[...s];S.settings.soreAt=Date.now();
+    if(!s.has(k)&&S.settings.soreSide&&S.settings.soreSide[k]){const o={...S.settings.soreSide};delete o[k];S.settings.soreSide=o}await saveSettings();
+    b.classList.toggle('on',s.has(k));b.setAttribute('aria-pressed',s.has(k));sides()}}
 function soreHomeCard(){const s=[...soreSet()];
   // les molèsties no són per sempre: als 7 dies Ferro pregunta si encara hi són
-  if(s.length&&Date.now()-(+S.settings.soreAt||0)>7*DAY)return `<div class="card"><div class="row" style="gap:12px;align-items:center"><div style="font-size:26px">🩹</div><div class="grow"><b>${t('Encara et fa mal?')}</b><div class="small muted">${s.map(m=>esc(t(MUSCLES[m]||m))).join(', ')}</div></div></div>
+  if(s.length&&Date.now()-(+S.settings.soreAt||0)>7*DAY)return `<div class="card"><div class="row" style="gap:12px;align-items:center"><div style="font-size:26px">🩹</div><div class="grow"><b>${t('Encara et fa mal?')}</b><div class="small muted">${s.map(soreLbl).join(', ')}</div></div></div>
     <div class="row" style="gap:8px;margin-top:10px"><button class="btn sm grow" data-a="soreKeep">${t('Sí, encara')}</button><button class="btn sm pri grow" data-a="soreClear">${t('Ja estic bé')} 🎉</button><button class="btn sm" data-a="soreSheet">${t('Canvia')}</button></div></div>`;
   return `<button class="card row" data-a="soreSheet" style="gap:12px;width:100%;text-align:left;align-items:center"><div style="font-size:26px">🩹</div><div class="grow"><b>${s.length?t('Molèsties'):t('Tens molèsties?')}</b>
-    <div class="small muted">${s.length?s.map(m=>esc(t(MUSCLES[m]||m))).join(', '):t('Marca-les i Ferro t\'avisarà i les evitarà')}</div></div>${ic('right','dim')}</button>`}
+    <div class="small muted">${s.length?s.map(soreLbl).join(', '):t('Marca-les i Ferro t\'avisarà i les evitarà')}</div></div>${ic('right','dim')}</button>`}
 function painCard(){
-  const pts=S.workouts.filter(w=>w.pain&&w.pain.lvl!=null).map(w=>({x:w.start,y:w.pain.lvl,lbl:w.pain.zone})).reverse();
+  const pts=S.workouts.filter(w=>w.pain&&w.pain.lvl!=null).map(w=>({x:w.start,y:w.pain.lvl,lbl:[w.pain.zone,sideTxt(w.pain.side)].filter(Boolean).join(' · ')})).reverse();
   if(!pts.length)return '';const last=pts[pts.length-1];
   return `<div class="sec"><h2>Molèsties</h2><span class="small muted">${esc(last.lbl||'')}</span></div><div class="card">${lineChart(pts,{fmt:v=>fmtN(v,0)+'/10'})}</div>`;
 }

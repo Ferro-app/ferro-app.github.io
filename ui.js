@@ -251,8 +251,10 @@ VIEWS.routines=()=>{
     <div class="fbody">${rs.map(routineCard).join('')||'<div class="small dim" style="padding:0 4px 12px">Carpeta buida</div>'}</div></div>`).join('')}`;
 };
 /* durada estimada: la de l'última vegada si n'hi ha; si no, ~45 s per sèrie + descansos */
-function routineMins(r){const ws=S.workouts.filter(w=>w.routineId===r.id&&w.end>w.start).slice(0,3);
-  if(ws.length)return Math.max(5,Math.round(ws.reduce((a,w)=>a+(w.end-w.start),0)/ws.length/60000/5)*5);
+function routineMins(r){
+  // mediana dels últims cops, sense els entrenaments que es van quedar oberts hores
+  const ds=S.workouts.filter(w=>w.routineId===r.id&&w.end>w.start&&w.end-w.start<3*3600e3).slice(0,5).map(w=>w.end-w.start).sort((a,b)=>a-b);
+  if(ds.length)return Math.max(5,Math.round(ds[ds.length>>1]/60000/5)*5);
   let s=0;r.exercises.forEach(x=>{const n=(x.sets||[]).length||3;s+=n*45+Math.max(0,n-1)*restFor(x)+(x.sets||[]).reduce((a,z)=>a+(+z.t||0),0)});return Math.max(5,Math.round(s/60/5)*5)}
 function routineCard(r){
   const last=S.workouts.find(w=>w.routineId===r.id);
@@ -403,7 +405,7 @@ function histFilterBar(){const f=hfCfg();const kinds=[...new Set(S.workouts.map(
     <label class="row" style="gap:8px;margin:6px 0 4px"><input type="checkbox" id="hfpr" ${f.pr?'checked':''}> ${t('Només amb rècords')} 🏆</label>
     ${active?`<button class="btn sm ghost" data-a="hfClear" style="padding-left:0">${t('Treu els filtres')}</button>`:''}</div>`:''}`}
 function histRow(w){const st=wkStats(w);const d=new Date(w.start);
-  return `<div class="card hrow" data-a="openWorkout" data-id="${w.id}"><b class="hd">${d.getDate()}<small>${DIES?DIES[(d.getDay()+6)%7].slice(0,2):''}</small></b><div class="grow" style="min-width:0"><b class="ell" style="display:block">${esc(w.name||'Entrenament')}</b><span class="small muted">${fDur(st.dur)}${st.vol?' · '+fVol(st.vol):''}${w.gps&&w.gps.dist?' · '+fKm(w.gps.dist):''}${st.sets?' · '+st.sets+' '+t('sèries'):''}</span></div>${workoutPRs(w).length?`<span class="pill gold">${ic('trophy')}</span>`:''}</div>`}
+  return `<div class="card hrow" data-a="openWorkout" data-id="${w.id}"><b class="hd">${d.getDate()}<small>${({ca:['dg','dl','dt','dc','dj','dv','ds'],es:['do','lu','ma','mi','ju','vi','sá'],en:['Su','Mo','Tu','We','Th','Fr','Sa']}[LANG]||['dg','dl','dt','dc','dj','dv','ds'])[d.getDay()]}</small></b><div class="grow" style="min-width:0"><b class="ell" style="display:block">${esc(w.name||'Entrenament')}</b><span class="small muted">${fDur(st.dur)}${st.vol?' · '+fVol(st.vol):''}${w.gps&&w.gps.dist?' · '+fKm(w.gps.dist):''}${st.sets?' · '+st.sets+' '+t('sèries'):''}</span></div>${workoutPRs(w).length?`<span class="pill gold">${ic('trophy')}</span>`:''}</div>`}
 VIEWS.history=()=>{
   if(!S.workouts.length)return `<div class="vhead"><h1>Historial</h1></div><div class="card empty"><div class="big">🗓️</div><b>Encara no hi ha entrenaments</b><p class="small">Tot el que facis quedarà guardat per sempre, sense límit.</p></div>`;
   const f=hfCfg();const filt=f.q||f.type!=='all'||f.per!=='all'||f.pr;const ALL=filt?histFiltered():S.workouts;
@@ -432,7 +434,7 @@ VIEWS.workout=({id})=>{
   return `<div class="vhead">${backBtn()}<div class="grow" style="min-width:0"><h1 style="font-size:21px" class="ell">${esc(w.name||'Entrenament')}</h1><div class="small muted">${fDate(w.start)} · ${fTime(w.start)}</div></div><button class="btn sm" data-a="editWorkout" data-id="${w.id}">${ic('edit')} ${t('Edita')}</button><button class="ibtn" data-a="workoutMenu" data-id="${w.id}">${ic('dots')}</button></div>
   <div class="stats" style="margin-bottom:12px"><div class="stat"><b>${fDurLong(st.dur)}</b><span>Durada</span></div><div class="stat"><b>${fVol(st.vol)}</b><span>Volum</span></div><div class="stat"><b>${st.sets}</b><span>Sèries</span></div></div>${kcalLine(w)}
   ${w.notes?`<div class="card small muted">📝 ${esc(w.notes)}</div>`:''}
-  ${w.pain&&w.pain.lvl!=null?`<div class="card small">Molèsties: <b style="color:${painCol(w.pain.lvl)}">${w.pain.lvl}/10</b>${w.pain.zone?' · '+esc(w.pain.zone):''}</div>`:''}
+  ${w.pain&&w.pain.lvl!=null?`<div class="card small">Molèsties: <b style="color:${painCol(w.pain.lvl)}">${w.pain.lvl}/10</b>${w.pain.zone?' · '+esc(w.pain.zone):''}${w.pain.side?' · '+sideTxt(w.pain.side):''}</div>`:''}
   ${prs.length?`<div class="card" style="background:rgba(255,200,61,.1)"><b style="color:var(--gold)">${ic('trophy')} ${prs.length} ${prs.length===1?'rècord':'rècords'}</b>${prs.map(p=>`<div class="small" style="margin-top:4px">${esc(exOf(p.exId).name)}: ${p.txt}</div>`).join('')}</div>`:''}
   ${w.exercises.map((x,i)=>{const e=exOf(x.exId);return `<div class="card ${groups[i]?'':''}" style="${groups[i]?`border-left:4px solid ${groups[i]}`:''}"><div class="row" style="margin-bottom:8px;cursor:pointer" data-a="openEx" data-id="${e.id}">${avatar(e)}<div class="grow" style="min-width:0"><b class="ell" style="display:block;color:var(--ac)">${esc(e.name)}${prSet.has(e.id)?' 🏆':''}</b><span class="small muted">${groups[i]?'Supersèrie · ':''}${MUSCLES[e.muscle]}</span></div></div>${x.notes?`<div class="small muted" style="margin-bottom:6px">📝 ${esc(x.notes)}</div>`:''}${x.voice&&x.voice.length&&typeof vnChips==='function'?`<div class="row" style="gap:4px;flex-wrap:wrap;margin-bottom:6px">🎤 ${vnChips(x,false)}</div>`:''}${setLines(x.sets,e.type)}</div>`}).join('')}
   ${hrCard(w)}

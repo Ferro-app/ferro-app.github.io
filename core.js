@@ -1,4 +1,4 @@
-const APP_VERSION='v71';
+const APP_VERSION='v72';
 // a l'APK d'Android (Capacitor) hi ha connectors natius: GPS en segon pla, inici de sessió amb Google
 const IS_APK=!!(window.Capacitor&&window.Capacitor.isNativePlatform&&window.Capacitor.isNativePlatform());
 /* ===== errors: registre local + avís amb botó de recàrrega (mai pantalla en blanc) ===== */
@@ -171,7 +171,7 @@ const fDateS=t=>{const d=new Date(t);if(LANG!=='ca')return d.toLocaleDateString(
 const fTime=t=>new Date(t).toLocaleTimeString(LOC,{hour:'2-digit',minute:'2-digit'});
 const weekStart=t=>{const d=new Date(t);d.setHours(0,0,0,0);const w=(d.getDay()+6)%7;return d.getTime()-w*DAY};
 const dayKey=t=>{const d=new Date(t);return d.getFullYear()*10000+(d.getMonth()+1)*100+d.getDate()};
-const relDay=t=>{const a=new Date();a.setHours(0,0,0,0);const b=new Date(t);b.setHours(0,0,0,0);const n=Math.round((a-b)/DAY);return n===0?'avui':n===1?'ahir':n<7?`fa ${n} dies`:fDateS(t)};
+const relDay=t=>{const a=new Date();a.setHours(0,0,0,0);const b=new Date(t);b.setHours(0,0,0,0);const n=Math.round((a-b)/DAY);const L=typeof LANG!=='undefined'?LANG:'ca';return n===0?({ca:'avui',es:'hoy',en:'today'})[L]||'avui':n===1?({ca:'ahir',es:'ayer',en:'yesterday'})[L]||'ahir':n<7?(L==='en'?`${n} days ago`:L==='es'?`hace ${n} días`:`fa ${n} dies`):fDateS(t)};
 
 /* ===== exercicis ===== */
 const exOf=id=>S.ex.get(id)||{id,name:'Exercici eliminat',muscle:'other',equip:'other',type:'wr',sec:[]};
@@ -318,7 +318,7 @@ function cleanWorkout(w){if(!w||typeof w!=='object')return null;const o={...w,id
     g.tr=Array.isArray(g.tr)?g.tr.filter(Array.isArray).map(p=>p.map(safeNum)):[];if(g.laps)g.laps=Array.isArray(g.laps)?g.laps.slice(0,200).filter(l=>l&&typeof l==='object').map(l=>({t:safeNum(l.t)||0,d:safeNum(l.d)||0,...(['wu','work','rest','cd'].includes(l.k)?{k:l.k}:{})})):undefined}
   if(o.hr){const h=o.hr;o.hr=h&&typeof h==='object'&&!Array.isArray(h)?{avg:safeNum(h.avg),max:safeNum(h.max),min:safeNum(h.min),s:Array.isArray(h.s)?h.s.filter(Array.isArray).map(p=>p.map(safeNum)):[]}:null}
   if(o.strava)o.strava={id:safeNum(o.strava.id)};if('hc' in o)o.hc=safeStr(o.hc,80).replace(/[^\w\-]/g,'');
-  if('pain' in o)o.pain=o.pain&&typeof o.pain==='object'?{lvl:o.pain.lvl==null?null:Math.max(0,Math.min(10,safeNum(o.pain.lvl)||0)),zone:safeStr(o.pain.zone,60)}:null;
+  if('pain' in o)o.pain=o.pain&&typeof o.pain==='object'?{lvl:o.pain.lvl==null?null:Math.max(0,Math.min(10,safeNum(o.pain.lvl)||0)),zone:safeStr(o.pain.zone,60),...(['l','r','b'].includes(o.pain.side)?{side:o.pain.side}:{})}:null;
   if('kcal' in o)o.kcal=safeNum(o.kcal);if('priv' in o)o.priv=o.priv===true;if('mood' in o)o.mood=o.mood==null?null:Math.max(1,Math.min(5,Math.round(safeNum(o.mood)||3)));return o}
 function cleanFolder(f){return f&&typeof f==='object'?{id:safeId(f.id,'f'),name:safeStr(f.name,80),order:safeNum(f.order)||0}:null}
 function cleanMeasure(m){if(!m||typeof m!=='object')return null;const o={id:safeId(m.id,'m'),date:safeNum(m.date)||Date.now()};
