@@ -20,7 +20,7 @@ function ntSettingsHTML(){const c=ntCfg();
   return `<div class="sec"><h2>${t('Ratxa')}</h2></div><div class="card list" style="padding:0 12px;margin-bottom:12px">${s('streak','Ratxa en perill','Diumenge a la tarda, si encara no has arribat a l\'objectiu de la setmana')}</div>
   <div class="sec"><h2>${t('Amics')}</h2></div>
   ${signed?'':`<p class="small muted" style="margin:0 0 8px">${t('Per rebre avisos dels amics cal entrar amb Google (pestanya Social).')}</p>`}
-  <div class="card list" style="padding:0 12px;margin-bottom:12px">${s('freq','Sol·licituds d\'amistat')}${s('facc','Sol·licitud acceptada')}${s('comment','Comentaris als teus entrenaments')}${s('likes','M\'agrada','Agrupats en un sol avís al dia')}${s('chal','Un amic completa el repte de la setmana')}</div>
+  <div class="card list" style="padding:0 12px;margin-bottom:12px">${s('freq','Sol·licituds d\'amistat')}${s('facc','Sol·licitud acceptada')}${s('comment','Comentaris als teus entrenaments')}${s('likes','Cops de puny','Agrupats en un sol avís al dia')}${s('chal','Un amic completa el repte de la setmana')}</div>
   <div class="sec"><h2>${t('Hores de silenci')}</h2></div><div class="card" style="margin-bottom:12px"><div class="row" style="gap:10px"><div class="field grow" style="margin:0"><label>${t('Des de les')}</label><select class="inp" id="ntqs">${hrs(c.qs)}</select></div><div class="field grow" style="margin:0"><label>${t('Fins a les')}</label><select class="inp" id="ntqe">${hrs(c.qe)}</select></div></div>
     <div class="tiny dim" style="margin-top:8px">${t('Els avisos dels amics que arribin en aquestes hores t\'arribaran quan s\'acabin.')}</div></div>
   ${IS_APK?`<div class="card list" style="padding:0 12px;margin-bottom:12px">${s('apk','Versió nova de l\'APK')}</div>`:''}

@@ -207,8 +207,8 @@ async function loadSocial(force){
   SOC.loading=false;
 }
 async function likeWorkout(uid,wid,btn){
-  if(!okId(uid)||!okId(wid))return;const m=FB.m;const ref=D('users',uid,'workouts',wid,'likes',FB.user.uid);
-  try{await m.setDoc(ref,{at:Date.now(),name:nm(FB.profile.name)});rememberComment(uid,wid,'like');if(typeof ntSend==='function')ntSend('like',uid,{wid});btn.textContent='💪 ✓';btn.disabled=true}catch(e){toast('No s\'ha pogut enviar')}
+  if(!okId(uid)||!okId(wid))return;if(myComLocal().some(x=>x[0]===uid&&x[1]===wid&&x[2]==='like')){btn.disabled=true;return}const m=FB.m;const ref=D('users',uid,'workouts',wid,'likes',FB.user.uid);
+  try{await m.setDoc(ref,{at:Date.now(),name:nm(FB.profile.name)});rememberComment(uid,wid,'like');if(typeof ntSend==='function')ntSend('like',uid,{wid});btn.innerHTML=`👊 ${esc(t('Xocada!'))}`;btn.classList.add('bumped');btn.disabled=true}catch(e){toast('No s\'ha pogut enviar')}
 }
 const sentNames=()=>{try{return JSON.parse(localStorage.getItem('ferro-sentn')||'{}')}catch(e){return {}}};
 function rememberSent(uid,name){if(!okId(uid)||!name)return;const m=sentNames();m[uid]=nm(name);const k=Object.keys(m);if(k.length>50)delete m[k[0]];localStorage.setItem('ferro-sentn',JSON.stringify(m))}
@@ -255,7 +255,7 @@ function feedCard(f){
   return `<div class="card"><div class="row" style="margin-bottom:8px"><button class="row grow" data-a="profile" data-id="${f.uid}" style="background:none;border:0;color:inherit;padding:0;text-align:left">${uAvatar(f.u&&f.u.photo,1)}<div class="grow"><b>${esc(f.uid===FB.user.uid?'Tu':nm(f.u&&f.u.name))}</b>${f.u&&f.u.lvl?' '+lvlBadge(f.u.lvl,1):''}<div class="small muted">${relDay(f.start)} · ${fTime(f.start)}</div></div></button>${f.prs?`<span class="pill gold">${ic('trophy')} ${esc(f.prs)}</span>`:''}</div>
   <h3>${esc(f.name)}</h3><div class="row small" style="gap:14px;margin:6px 0 8px"><span>${ic('clock','dim')} ${fDurLong(d)}</span>${+f.vol?`<span>${ic('dumb','dim')} ${fVol(+f.vol)}</span>`:''}${+f.sets?`<span class="muted">${esc(f.sets)} sèries</span>`:''}${f.dist?`<span>${fKm(+f.dist||0)}</span>`:''}</div>
   ${(f.ex||[]).slice(0,3).map(x=>`<div class="row small" style="gap:8px;margin:3px 0"><span class="dim" style="width:24px">${esc(x.k)}×</span><span class="grow ell">${esc(x.n)}</span><span class="muted">${esc(x.b)}</span></div>`).join('')}${(f.ex||[]).length>3?`<div class="tiny dim" style="margin-top:2px">+${(f.ex||[]).length-3} ${t('exercicis més')}</div>`:''}
-  <div class="row" style="margin-top:8px;gap:6px">${f.uid!==FB.user.uid?`<button class="btn sm" data-a="likeW" data-u="${esc(f.uid)}" data-w="${esc(f.id)}" aria-label="${t('Ànims')}">💪</button>`:''}<button class="btn sm grow" data-a="comments" data-u="${esc(f.uid)}" data-w="${esc(f.id)}">💬 ${t('Ànims i comentaris')}</button></div></div>`;
+  <div class="row" style="margin-top:8px;gap:6px">${f.uid!==FB.user.uid?`${myComLocal().some(x=>x[0]===f.uid&&x[1]===f.id&&x[2]==='like')?`<button class="btn sm fistb" disabled style="color:var(--ac)">👊 ${t('Xocada!')}</button>`:`<button class="btn sm fistb" data-a="likeW" data-u="${esc(f.uid)}" data-w="${esc(f.id)}" aria-label="${t('Xoca-la')}">👊 ${t('Xoca-la')}</button>`}`:''}<button class="btn sm grow" data-a="comments" data-u="${esc(f.uid)}" data-w="${esc(f.id)}">💬 ${t('Ànims i comentaris')}</button></div></div>`;
 }
 /* --- comentaris --- */
 function commentsSheet(uid,wid){
@@ -266,7 +266,7 @@ function commentsSheet(uid,wid){
     try{const [ls,cs]=await Promise.all([m.getDocs(col('likes')),m.getDocs(m.query(col('comments'),m.orderBy('at','asc'),m.limit(100)))]);
       likes=ls.docs.map(d=>d.data());coms=cs.docs.map(d=>({...d.data(),id:d.id}))}
     catch(e){L.body.innerHTML='<div class="empty small">No s\'han pogut carregar</div>';return}
-    L.body.innerHTML=`${likes.length?`<p class="small muted" style="margin-top:0">💪 ${likes.map(l=>esc(nm(l.name))).join(', ')}</p>`:''}
+    L.body.innerHTML=`${likes.length?`<p class="small muted" style="margin-top:0">👊 ${likes.map(l=>esc(nm(l.name))).join(', ')}</p>`:''}
       <div class="list">${coms.length?coms.map(c=>{const who=c.by===me?FB.profile:SOC.friends.find(f=>f.uid===c.by)||{name:c.name,photo:''};return `<div class="li" style="align-items:flex-start">${uAvatar(who.photo,1)}<div class="grow"><b class="small">${esc(nm(who.name))}</b> <span class="small dim">${relDay(+c.at||0)}</span><div style="white-space:pre-wrap;word-break:break-word">${esc(String(c.text||'').slice(0,300))}</div></div>${(mine||c.by===me)&&okId(c.id)?`<button class="ibtn" data-del="${c.id}" aria-label="Esborra">${ic('x')}</button>`:''}${c.by!==me&&okId(c.by)&&okId(c.id)?`<button class="ibtn" data-rep="${c.by}" data-cid="${c.id}" aria-label="${t('Denuncia')}">⚑</button>`:''}</div>`}).join(''):'<div class="empty small">Encara no hi ha comentaris</div>'}</div>
       <div class="row" style="margin-top:12px"><input class="inp grow" id="cmt" maxlength="300" placeholder="Escriu un comentari…" autocomplete="off"><button class="btn pri" data-send>Envia</button></div><p class="tiny dim" style="margin:6px 0 0">${t('Sigues amable: ànims i consells, res d\'insults ni comentaris sobre el cos de ningú.')}</p>`;
     const i=L.body.querySelector('#cmt');

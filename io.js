@@ -31,8 +31,10 @@ async function importJSON(file){
   if(!v)return;
   if(v==='replace'){if(!await confirmSheet('Substituir-ho tot?','S\'esborraran les dades actuals i es posaran les de la còpia.','Substitueix',true))return;
     for(const s of ['ex','routines','folders','workouts','measures'])await DB.clear(s)}
-  await DB.putMany('ex',d.exercises||[]);await DB.putMany('routines',d.routines||[]);await DB.putMany('folders',d.folders||[]);
-  await DB.putMany('workouts',d.workouts||[]);await DB.putMany('measures',d.measures||[]);
+  // combinar: només s'afegeix el que no tens; el que ja tens (potser editat després de la còpia) no es trepitja
+  const keep=(arr,cur)=>{if(v!=='merge')return arr||[];const ids=new Set(cur.map(o=>o.id));return (arr||[]).filter(o=>!ids.has(o.id))};
+  await DB.putMany('ex',keep(d.exercises,[...S.ex.values()].filter(e=>e.custom||e.notes||e.edited)));await DB.putMany('routines',keep(d.routines,S.routines));await DB.putMany('folders',keep(d.folders,S.folders));
+  await DB.putMany('workouts',keep(d.workouts,S.workouts));await DB.putMany('measures',keep(d.measures,S.measures));
   if(v==='replace'&&d.active&&!S.active){const aw=cleanWorkout(d.active);if(aw){aw.started=d.active.started!==false;await DB.put('kv',{id:'active',w:aw})}}
   if(v==='replace'&&d.gpsLive&&d.gpsLive.g&&!(await DB.get('kv','gps')))await DB.put('kv',{id:'gps',g:d.gpsLive.g});
   if(v==='replace'&&settingsIn&&typeof settingsIn==='object'){S.settings={...DEF_SETTINGS,...pickObj(settingsIn,Object.keys(settingsIn)),plates:Array.isArray(settingsIn.plates)?settingsIn.plates.map(Number).filter(Number.isFinite):DEF_SETTINGS.plates,id:'settings'};await saveSettings()}

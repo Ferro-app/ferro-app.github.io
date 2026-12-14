@@ -54,7 +54,7 @@ function hcToWorkout(a){
 async function hcAuto(){const H=HC();if(!IS_APK||!H||!S.settings.hcLast)return;
   try{const st=await H.checkAuthorization({read:['workouts']});if(!(st.readAuthorized||[]).includes('workouts'))return;
     const r=await H.queryWorkouts({startDate:new Date(Math.max(S.settings.hcLast-2*DAY,Date.now()-14*DAY)).toISOString(),endDate:new Date().toISOString(),limit:100});
-    const known=new Set(S.workouts.filter(w=>w.hc).map(w=>w.hc));const nw=[];
+    const known=new Set([...S.workouts.filter(w=>w.hc).map(w=>w.hc),...(S.settings.gone||[]).filter(x=>x.startsWith('hc:')).map(x=>x.slice(3))]);const nw=[];
     for(const a of r.workouts||[]){const w=hcToWorkout(a);if(w&&typeof gearAuto==='function')gearAuto(w);if(!w||known.has(w.hc)||S.workouts.some(x=>Math.abs(x.start-w.start)<3*60000)||nw.some(x=>Math.abs(x.start-w.start)<3*60000))continue;nw.push(w)}
     S.settings.hcLast=Date.now();await saveSettings();
     if(nw.length){await DB.putMany('workouts',nw);S.workouts.push(...nw);S.workouts.sort((a,b)=>b.start-a.start);invalidate();render(true);if(typeof gearCheck==='function')gearCheck();

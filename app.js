@@ -16,10 +16,13 @@ const ACT={
   strava:el=>{const w=S.workouts.find(x=>x.id===el.dataset.id);if(w)stravaUpload(w)},
   gpsMenu:async el=>{const w=S.workouts.find(x=>x.id===el.dataset.id);if(!w)return;
     const v=await menuSheet(esc(w.name),[{label:'Canvia el nom',icon:'edit',v:'name'},{label:'Notes',icon:'edit',v:'notes'},...(w.gps.tr&&w.gps.tr.length>1?[{label:'Exporta GPX',icon:'share',v:'gpx'}]:[]),{label:'Elimina',icon:'trash',v:'del',bad:true}]);
-    if(v==='name'){const n=await promptSheet('Nom de l\'activitat',w.name);if(n){w.name=n;await DB.put('workouts',w);render()}}
+    if(v==='name'){const n=await promptSheet('Nom de l\'activitat',w.name);if(n){w.name=n;await DB.put('workouts',w);render();if(typeof socialAfterSave==='function')socialAfterSave(w)}}
     else if(v==='notes'){const n=await promptSheet('Notes',w.notes||'','Com ha anat?');if(n!=null){w.notes=n;await DB.put('workouts',w);render()}}
     else if(v==='gpx')await saveFile(`ferro-${w.gps.sport}-${new Date(w.start).toISOString().slice(0,10)}.gpx`,toGPX(w),'application/gpx+xml');
-    else if(v==='del'){if(await confirmSheet('Eliminar l\'activitat?','No es pot desfer.','Elimina',true)){S.workouts=S.workouts.filter(x=>x!==w);invalidate();await DB.del('workouts',w.id);history.back();toast('Activitat eliminada')}}},
+    else if(v==='del'){if(await confirmSheet('Eliminar l\'activitat?','No es pot desfer.','Elimina',true)){S.workouts=S.workouts.filter(x=>x!==w);invalidate();await DB.del('workouts',w.id);
+      // les importades (rellotge, Strava) no han de tornar a entrar soles
+      const ext=w.hc?'hc:'+w.hc:w.strava&&w.strava.imported?'s:'+w.strava.id:null;if(ext){S.settings.gone=[...(S.settings.gone||[]).filter(x=>x!==ext),ext].slice(-300);saveSettings()}
+      history.back();toast('Activitat eliminada');if(typeof FB!=='undefined'&&FB.user&&FB.m)FB.m.deleteDoc(D('users',FB.user.uid,'workouts',w.id)).catch(()=>{})}}},
   startRoutine:el=>{const r=S.routines.find(x=>x.id===el.dataset.id);if(r)startWorkout({kind:'routine',r})},
   repeatWorkout:el=>{const w=S.workouts.find(x=>x.id===el.dataset.id);if(w)startWorkout({kind:'workout',w})},
   openWorkout:el=>pushView({v:'workout',id:el.dataset.id}),

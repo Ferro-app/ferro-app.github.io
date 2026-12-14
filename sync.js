@@ -6,8 +6,8 @@ const SYNC_STORES=['ex','routines','folders','workouts','measures'];
 // opcions que són de cada dispositiu i no viatgen
 const SYNC_MEDIA=['ph','vn'];
 const syncMediaOn=()=>S.settings.syncMedia!==false;
-const SYNC_LOCAL_KEYS=['sync','syncMedia','lang','notify','wake','lastBackup','lastCloud','cloudBk','lvlSeen'];
-const SYNC={applying:false,busy:false,t:null,pulledAt:0,
+const SYNC_LOCAL_KEYS=['sync','syncMedia','lang','notify','wake','lastBackup','lastCloud','cloudBk','lvlSeen','hrId','hrName','hcLast'];
+const SYNC={applying:false,ap:new Set(),busy:false,t:null,pulledAt:0,
   q:new Set((()=>{try{return JSON.parse(localStorage.getItem('ferro-syncq')||'[]')}catch(e){return []}})())};
 // hora de cada canvi local pendent: si al núvol n'hi ha un de més nou (p. ex. esborrat des d'un altre mòbil), guanya el del núvol
 SYNC.qt=(()=>{try{return JSON.parse(localStorage.getItem('ferro-syncqt')||'{}')}catch(e){return {}}})();
@@ -20,7 +20,7 @@ const syncOn=()=>typeof FB!=='undefined'&&FB.ready&&!!FB.user&&S.settings.sync!=
 const syncOk=(s,id)=>(SYNC_STORES.includes(s)||(s==='kv'&&id==='settings')||(SYNC_MEDIA.includes(s)&&syncMediaOn()))&&(typeof id==='string'||typeof id==='number')&&String(id).length<300;
 const syncCol=()=>FB.m.collection(FB.db,'users',FB.user.uid,'private','sync','items');
 const syncRef=(s,id)=>FB.m.doc(FB.db,'users',FB.user.uid,'private','sync','items',encodeURIComponent(s+'~'+id).replace(/\./g,'%2E'));
-function syncMark(s,id){if(SYNC.applying||!syncOk(s,id))return;const k=JSON.stringify([s,id]);SYNC.q.add(k);SYNC.qt[k]=Date.now();clearTimeout(SYNC.sv);SYNC.sv=setTimeout(syncSaveQ,250);if(syncWanted())syncSoon()}
+function syncMark(s,id){if(!syncOk(s,id))return;const k=JSON.stringify([s,id]);if(SYNC.ap.has(k))return;SYNC.q.add(k);SYNC.qt[k]=Date.now();clearTimeout(SYNC.sv);SYNC.sv=setTimeout(syncSaveQ,250);if(syncWanted())syncSoon()}
 addEventListener('pagehide',()=>{clearTimeout(SYNC.sv);syncSaveQ()});
 // cada escriptura a la base de dades local es marca per pujar-la
 (()=>{const P=DB.put.bind(DB),PM=DB.putMany.bind(DB),DL=DB.del.bind(DB),CL=DB.clear.bind(DB);
@@ -81,9 +81,11 @@ async function syncPush(){
     for(let i=0;i<keys.length;){const b=m.writeBatch(FB.db);const done=[];let size=0;
       while(i<keys.length&&done.length<100&&size<3000000){const key=keys[i++];let s,id;try{[s,id]=JSON.parse(key)}catch(e){SYNC.q.delete(key);continue}
         if(!syncOk(s,id)){SYNC.q.delete(key);continue}
-        const d=await syncDoc(s,id);if(!d){console.warn('sync: massa gran',s,id);SYNC.q.delete(key);continue}
-        size+=(d.j||d.z||'').length+(d.b||'').length+(d.t||'').length+200;b.set(syncRef(s,id),d);done.push(key)}
-      if(done.length){syncPaint();await b.commit();done.forEach(k=>{if(SYNC.qt[k])SYNC.lt[k]=SYNC.qt[k];SYNC.q.delete(k)});syncSaveQ()}}
+        const qt0=SYNC.qt[key];const d=await syncDoc(s,id);if(!d){console.warn('sync: massa gran',s,id);SYNC.q.delete(key);continue}
+        size+=(d.j||d.z||'').length+(d.b||'').length+(d.t||'').length+200;b.set(syncRef(s,id),d);done.push([key,qt0])}
+      if(done.length){syncPaint();await b.commit();
+        // si el registre ha canviat mentre s'enviava, es queda pendent per pujar la versió nova
+        done.forEach(([k,q0])=>{if(SYNC.qt[k]!==q0){if(q0)SYNC.lt[k]=q0;return}if(q0)SYNC.lt[k]=q0;SYNC.q.delete(k)});syncSaveQ()}}
   }finally{SYNC.busy=false}
 }
 async function syncPull(full,keepLocalSettings){
@@ -102,14 +104,15 @@ async function _syncPull(full,keepLocalSettings){const m=FB.m;
         else if(SYNC.lt[k]&&SYNC.lt[k]>rc){SYNC.q.add(k);SYNC.qt[k]=SYNC.lt[k];syncSaveQ();continue} // al núvol hi ha una versió més vella que la nostra: la tornem a pujar
         SYNC.lt[k]=rc}
       if(r.s==='kv'&&keepLocalSettings)continue;
+      const ak=JSON.stringify([r.s,r.k]);SYNC.ap.add(ak);try{
       if(SYNC_MEDIA.includes(r.s)){try{if(await syncApplyMedia(r))ch++}catch(e){console.warn(e)}continue}
       if(r.del){if(await DB.get(r.s,r.k)){await DB.del(r.s,r.k);ch++}continue}
       let o;try{o=JSON.parse(r.j!=null?r.j:await unzip(syncUnB64(r.z)))}catch(e){continue}
       if(!o||typeof o!=='object'||o.id!==r.k)continue;
       if(r.s==='kv'){const cur=S.settings;o=syncCleanSettings(o);SYNC_LOCAL_KEYS.forEach(k=>{if(k in cur)o[k]=cur[k]});o.id='settings'}
       const prev=await DB.get(r.s,r.k);if(prev&&JSON.stringify(r.s==='kv'?syncCleanSettings(prev):prev)===JSON.stringify(r.s==='kv'?syncCleanSettings(o):o))continue;
-      await DB.put(r.s,o);ch++}
-  }finally{SYNC.applying=false;syncSaveQ()}
+      await DB.put(r.s,o);ch++}finally{SYNC.ap.delete(ak)}}
+  }finally{SYNC.applying=false;SYNC.ap.clear();syncSaveQ()}
   localStorage.setItem('ferro-sync-at',String(max));SYNC.pulledAt=Date.now();SYNC.err=null;setTimeout(syncPaint,0);
   if(ch){await loadAll();render(true)}
   return {ch,seen};

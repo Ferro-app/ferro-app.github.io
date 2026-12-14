@@ -96,13 +96,13 @@ async function fsWhere(env, coll, field, value) {
 /* ---------- textos ---------- */
 const TX = {
   ca: { freq: n => [`${n} et vol afegir com a amic`, 'Obre Ferro per acceptar-ho'], facc: n => [`${n} ha acceptat la teva sol·licitud`, 'Ara sou amics a Ferro 🤝'],
-    comment: (n, x) => [`${n} ha comentat el teu entrenament`, x], likes: k => [`💪 ${k === 1 ? '1 m\'agrada nou' : k + ' m\'agrada nous'}`, 'Els teus amics t\'animen a Ferro'],
+    comment: (n, x) => [`${n} ha comentat el teu entrenament`, x], likes: k => [`👊 ${k === 1 ? '1 amic t\'ha xocat el puny' : k + ' amics t\'han xocat el puny'}`, 'Els teus amics t\'animen a Ferro'],
     chal: n => [`${n} ha completat el repte de la setmana 🏆`, 'I tu, com vas?'] },
   es: { freq: n => [`${n} quiere añadirte como amigo`, 'Abre Ferro para aceptarlo'], facc: n => [`${n} ha aceptado tu solicitud`, 'Ya sois amigos en Ferro 🤝'],
-    comment: (n, x) => [`${n} ha comentado tu entrenamiento`, x], likes: k => [`💪 ${k === 1 ? '1 me gusta nuevo' : k + ' me gusta nuevos'}`, 'Tus amigos te animan en Ferro'],
+    comment: (n, x) => [`${n} ha comentado tu entrenamiento`, x], likes: k => [`👊 ${k === 1 ? '1 amigo te ha chocado el puño' : k + ' amigos te han chocado el puño'}`, 'Tus amigos te animan en Ferro'],
     chal: n => [`${n} ha completado el reto de la semana 🏆`, '¿Y tú, cómo vas?'] },
   en: { freq: n => [`${n} wants to add you as a friend`, 'Open Ferro to accept'], facc: n => [`${n} accepted your friend request`, 'You are now friends on Ferro 🤝'],
-    comment: (n, x) => [`${n} commented on your workout`, x], likes: k => [`💪 ${k === 1 ? '1 new like' : k + ' new likes'}`, 'Your friends are cheering you on in Ferro'],
+    comment: (n, x) => [`${n} commented on your workout`, x], likes: k => [`👊 ${k === 1 ? '1 friend gave you a fist bump' : k + ' friends gave you a fist bump'}`, 'Your friends are cheering you on in Ferro'],
     chal: n => [`${n} completed this week's challenge 🏆`, 'How about you?'] },
 };
 const tx = l => TX[l] || TX.ca;

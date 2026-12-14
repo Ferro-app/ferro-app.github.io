@@ -70,9 +70,21 @@ let fails = 0; const ok = (c, m) => { console.log((c ? '✓ ' : '✗ ') + m); if
   ok(!await B.evaluate(() => S.workouts.some(w => w.id === 'w_1')), 'entrenament esborrat a A també a B');
   ok(await B.evaluate(() => S.settings.weekGoal) === 5, 'configuració (objectiu setmanal) sincronitzada');
 
+  // 8. Edició feta mentre s'envia (o es rep) un lot: no es perd
+  await A.evaluate(async () => { const r = S.routines.find(x => x.id === 'r_1'); r.name = 'Envia 1'; await DB.put('routines', r);
+    const C0 = window.fsCommit; window.fsCommit = async ops => { const res = await C0(ops); const r2 = S.routines.find(x => x.id === 'r_1'); r2.name = 'Envia 2'; await DB.put('routines', r2); window.fsCommit = C0; return res };
+    SYNC.pulledAt = Date.now(); await syncPush(); window.fsCommit = C0; await syncPush() });
+  await B.sync();
+  ok(await routine(B, 'r_1') === 'Envia 2', 'canvi fet durant la pujada també arriba');
+  await B.evaluate(async () => { const r = S.routines.find(x => x.id === 'r_1'); r.name = 'De B'; await DB.put('routines', r) }); await B.sync();
+  await A.evaluate(async () => { const G = DB.get; let once = 0; DB.get = async (st, id) => { if (!once++) { const m = { id: 'm_2', date: Date.now(), weight: 71 }; S.measures.unshift(m); await DB.put('measures', m) } return G.call(DB, st, id) };
+    SYNC.pulledAt = 0; await syncPull(false); DB.get = G; await syncPush() });
+  await B.sync();
+  ok(await B.evaluate(() => S.measures.some(m => m.id === 'm_2')), 'canvi fet mentre es rebien dades també es puja');
+
   // 7. Dispositiu nou entra quan ja hi ha dades
   const C = await dev('C', -60 * 1000); await C.sync();
-  ok(await folders(C) === 'F1,F3' && await routine(C, 'r_1') === 'Offline B', 'un tercer dispositiu ho rep tot igual');
+  ok(await folders(C) === 'F1,F3' && await routine(C, 'r_1') === 'De B', 'un tercer dispositiu ho rep tot igual');
   for (const p of [A, B, C]) ok(!p._errs.length, 'sense errors JS: ' + (p._errs[0] || ''));
   await b.close(); if (fails) { console.log(fails + ' errors'); process.exit(1) }
 })();

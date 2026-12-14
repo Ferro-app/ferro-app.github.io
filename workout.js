@@ -560,9 +560,9 @@ function openWorkoutEditor(w0){
   L.sheet.querySelector('[data-x]').onclick=()=>{if(guard())closeSheet(L)};
   L.sheet.querySelector('[data-save]').onclick=async()=>{
     W.name=B.querySelector('#wn').value.trim()||'Entrenament';const st=new Date(B.querySelector('#wd').value).getTime();if(st)W.start=st;
-    W.end=W.start+(num(B.querySelector('#wm').value)||0)*60000;W.notes=B.querySelector('#wno').value.trim();
+    W.end=W.start+Math.max(1,num(B.querySelector('#wm').value)||Math.round((w0.end-w0.start)/60000)||1)*60000;W.notes=B.querySelector('#wno').value.trim();
     W.exercises.forEach(x=>{x.sets=x.sets.filter(s=>['w','r','t','d'].some(f=>s[f]!=null));x.sets.forEach(s=>{delete s.done;delete s.r2})});W.exercises=W.exercises.filter(x=>x.sets.length);
-    const i=S.workouts.findIndex(x=>x.id===W.id);S.workouts[i]=W;S.workouts.sort((a,b)=>b.start-a.start);invalidate();_prCache.clear();
+    const i=S.workouts.findIndex(x=>x.id===W.id);if(i>=0)S.workouts[i]=W;else S.workouts.push(W);S.workouts.sort((a,b)=>b.start-a.start);invalidate();_prCache.clear();
     await DB.put('workouts',W);dirty=false;closeSheet(L);render(true);toast('Entrenament desat');socialAfterSave(W)};
 }
 

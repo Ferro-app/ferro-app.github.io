@@ -1,4 +1,4 @@
-const APP_VERSION='v73';
+const APP_VERSION='v74';
 // a l'APK d'Android (Capacitor) hi ha connectors natius: GPS en segon pla, inici de sessió amb Google
 const IS_APK=!!(window.Capacitor&&window.Capacitor.isNativePlatform&&window.Capacitor.isNativePlatform());
 /* ===== errors: registre local + avís amb botó de recàrrega (mai pantalla en blanc) ===== */
@@ -155,8 +155,8 @@ const toDisp=kg=>kg==null?null:(U()==='lb'?round(kg*LB,1):round(kg,2));
 const fromDisp=v=>v==null?null:(U()==='lb'?v/LB:v);
 const fW=(kg,d=1)=>kg==null?'–':fmtN(toDisp(kg),d)+' '+U();
 const fVol=kg=>{const v=toDisp(kg)||0;return v>=10000?fmtN(v/1000,1)+' t':fmtN(v,0)+' '+U()};
-const fDur=s=>{if(s==null)return'';s=Math.round(s);const h=Math.floor(s/3600),m=Math.floor(s%3600/60),x=s%60;return h?`${h}:${String(m).padStart(2,'0')}:${String(x).padStart(2,'0')}`:`${m}:${String(x).padStart(2,'0')}`};
-const fDurLong=s=>{s=Math.round(s/60);const h=Math.floor(s/60),m=s%60;return h?`${h} h ${m} min`:`${m} min`};
+const fDur=s=>{if(s==null)return'';s=Math.max(0,Math.round(+s||0));const h=Math.floor(s/3600),m=Math.floor(s%3600/60),x=s%60;return h?`${h}:${String(m).padStart(2,'0')}:${String(x).padStart(2,'0')}`:`${m}:${String(x).padStart(2,'0')}`};
+const fDurLong=s=>{s=Math.max(0,Math.round((+s||0)/60));const h=Math.floor(s/60),m=s%60;return h?`${h} h ${m} min`:`${m} min`};
 const parseDur=v=>{if(v==null||v==='')return null;v=String(v).trim();if(v.includes(':')){const p=v.split(':').map(x=>parseInt(x)||0);return p.length===3?p[0]*3600+p[1]*60+p[2]:p[0]*60+p[1]}const n=num(v);return n==null?null:Math.round(n)};
 const fDist=m=>m==null?'–':(m>=1000?fmtN(m/1000,2)+' km':fmtN(m,0)+' m');
 
@@ -190,7 +190,7 @@ function wkStats(w){
   let vol=0,sets=0,reps=0;
   // exercicis d'un sol costat: les reps són per costat, i el volum compta els dos costats
   w.exercises.forEach(x=>{const t=exOf(x.exId).type,k=x.uni?2:1;x.sets.forEach(s=>{if(s.done===false)return;sets++;reps+=(s.r||0)*k;if(s.type!=='w')vol+=setVol(s,t)*k})});
-  return {vol,sets,reps,dur:w.end&&w.start?(w.end-w.start)/1000:0};
+  return {vol,sets,reps,dur:w.end&&w.start?Math.max(0,(w.end-w.start)/1000):0};
 }
 /* molèsties: músculs que l'usuari ha marcat; avisa quan un exercici els treballa */
 const soreSet=()=>new Set(Array.isArray(S.settings.sore)?S.settings.sore:[]);
