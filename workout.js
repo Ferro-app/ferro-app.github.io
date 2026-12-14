@@ -344,19 +344,25 @@ function runTimer({title='Temporitzador',phases=[],up=false,sub=''}){
     const total=()=>phases[pi]?phases[pi].secs:0;
     const elapsed=()=>((paused?pauseAt:Date.now())-phStart)/1000;
     const C=2*Math.PI*96;
-    const L=openSheet({cls:'tsheet',head:`<div class="sh-head"><h2>${esc(title)}</h2><button class="ibtn" data-close>${ic('x')}</button></div>`,
+    const L=openSheet({cls:'tsheet',head:`<div class="sh-head"><h2>${esc(title)}</h2><button class="ibtn" id="tmin" aria-label="${t('Amaga')}">${ic('min')}</button><button class="ibtn" data-close>${ic('x')}</button></div>`,
       body:`<div class="center"><div class="small muted" id="tsub">${esc(sub)}</div>
       <div class="tring"><svg width="220" height="220" viewBox="0 0 220 220"><circle cx="110" cy="110" r="96" stroke="var(--card2)" stroke-width="12" fill="none"/><circle id="tarc" cx="110" cy="110" r="96" stroke="var(--ac)" stroke-width="12" fill="none" stroke-linecap="round" stroke-dasharray="${C}" stroke-dashoffset="0" transform="rotate(-90 110 110)"/></svg>
       <div class="tin"><b id="tnum">0:00</b><span id="tph"></span></div></div>
       <div class="row" style="justify-content:center;gap:8px;margin:6px 0 16px">${up?'':'<button class="btn sm" data-d="-10">−10 s</button><button class="btn sm" data-d="10">+10 s</button>'}</div>
       <div class="row"><button class="btn grow" id="tpause">Pausa</button><button class="btn ${up?'pri':'ok'} grow" id="tstop">${up?'Atura i desa':'Fet'}</button></div></div>`,
-      onClose:()=>{clearInterval(iv);clearTimeout(to);if(!finished){finished=true;res(up?Math.round(elapsed()):null)}}});
+      onClose:()=>{pill&&pill.remove();clearInterval(iv);clearTimeout(to);if(!finished){finished=true;res(up?Math.round(elapsed()):null)}}});
     const B=L.body,num=B.querySelector('#tnum'),ph=B.querySelector('#tph'),arc=B.querySelector('#tarc');
+    // amaga el full en una píndola que continua comptant (per mirar l'entrenament mentre corre el temps)
+    let pill=null;
+    const restore=()=>{if(!pill)return;pill.remove();pill=null;L.el.classList.remove('tmini');pushLayer(L)};
+    L.sheet.querySelector('#tmin').onclick=()=>{const i=layers.indexOf(L);if(i>=0)layers.splice(i,1);L.el.classList.add('tmini');
+      pill=document.createElement('button');pill.className='tpill';pill.setAttribute('aria-label',t('Mostra el temporitzador'));pill.onclick=restore;document.body.appendChild(pill);draw()};
     const schedule=()=>{clearTimeout(to);if(up||paused||!phases[pi])return;to=setTimeout(draw,Math.max(0,(total()-elapsed())*1000)+30)};
     const alertEnd=(last)=>{if(S.settings.vibrate&&navigator.vibrate)navigator.vibrate(last?[400,150,400,150,400]:[250]);
       if(S.settings.sound){beep(last?880:740,.2);setTimeout(()=>beep(last?1175:988,.3),230)}
       if(document.hidden&&S.settings.notify)notify(last?'⏱ Temps!':`⏱ ${phases[pi+1]?phases[pi+1].label:''}`,last?`${title}: ${t('acabat')}`:`${title}`)};
     function draw(){
+      if(pill)setTimeout(()=>{if(pill)pill.innerHTML=`${ic('timer')}<b>${esc(num.textContent)}</b><span>${esc(title)}</span>`},0);
       if(up){const e=elapsed();num.textContent=fDur(Math.floor(e));arc.style.strokeDashoffset=C*(1-(e%60)/60);ph.textContent=paused?'En pausa':'Cronòmetre';return}
       let e=elapsed();
       while(phases[pi]&&e>=total()){const last=pi===phases.length-1;if(phases[pi].kind!=='lead'||last)alertEnd(last);else{beep(1046,.25);navigator.vibrate&&S.settings.vibrate&&navigator.vibrate(150)}
