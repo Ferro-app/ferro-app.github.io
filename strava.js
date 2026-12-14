@@ -121,7 +121,8 @@ function stravaToWorkout(a){
 async function stravaImport(){
   if(!stravaReady()){toast('Primer connecta Strava a Configuració → Strava');return}
   const v=await menuSheet('Importar de Strava',[{label:'Últims 30 dies',v:30},{label:'Últims 3 mesos',v:90},{label:'Últim any',v:365},{label:'Tot',v:99999}]);if(!v)return;
-  const after=v>=99999?0:Math.floor((Date.now()-v*DAY)/1000); // «Tot»: sense data d'inici (abans sortia una data negativa i Strava la rebutjava)toast('Llegint Strava…');
+  // «Tot»: sense data d'inici (abans sortia una data negativa i Strava la rebutjava)
+  const after=v>=99999?0:Math.floor((Date.now()-v*DAY)/1000);toast('Llegint Strava…');
   try{const tok=await stravaAccess();const acts=[];
     for(let page=1;page<=60;page++){const r=await fetch(`https://www.strava.com/api/v3/athlete/activities?${after?'after='+after+'&':''}per_page=200&page=${page}`,{headers:{Authorization:'Bearer '+tok}});
       const j=await r.json().catch(()=>null);if(r.status===401||r.status===403)throw new Error(window.t('cal tornar a connectar Strava (permís de lectura)'));if(r.status===429)throw new Error(window.t('Strava limita les consultes: torna-ho a provar d\'aquí a 15 minuts'));if(!r.ok||!Array.isArray(j)){logErr('Strava import '+r.status+': '+((j&&j.message)||''));throw new Error(window.t('Strava no ha acceptat la consulta')+' ('+r.status+')')}

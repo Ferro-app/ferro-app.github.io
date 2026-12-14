@@ -256,7 +256,7 @@ async function checkIncomingRoutine(){
 /* ===== programes de diverses setmanes amb descàrrega ===== */
 function progState(){
   const P=S.settings.program;if(!P)return null;
-  const wk=Math.floor((weekStart(Date.now())-weekStart(P.start))/(7*DAY))+1;
+  const wk=Math.round((weekStart(Date.now())-weekStart(P.start))/(7*DAY))+1; // round: amb el canvi d'hora la diferència no és exacta
   if(wk>P.weeks)return {...P,wk,done:true};
   const deload=P.deloadEvery&&wk%P.deloadEvery===0;return {...P,wk,deload};
 }
