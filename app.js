@@ -114,7 +114,7 @@ const ACT={
   check:el=>checkSet(+el.dataset.xi,+el.dataset.si),
   usePrev:el=>{const x=S.active.exercises[+el.dataset.xi],si=+el.dataset.si,p=(x._prev||[])[si];if(!p)return;const s=x.sets[si];['w','r','t','d'].forEach(f=>{if(p[f]!=null)s[f]=p[f]});renderWorkoutBody();saveActiveSoon()},
   restAdj:el=>{restEnd+=(+el.dataset.d)*1000;restTotal=Math.max(1,restTotal+ +el.dataset.d);if(restEnd<=Date.now())restDone();else{scheduleRestNotif();tick()}},
-  restSkip:()=>{restEnd=0;swRest();renderRest();renderMini()},
+  restSkip:()=>{restEnd=0;restKeep();swRest();renderRest();renderMini()},
   mini:()=>openWorkout(),
   programMenu:async()=>{const p=S.settings.program;const v=await menuSheet(esc(p.name),[{label:'Edita el programa',icon:'edit',v:'e'},{label:'Reinicia (setmana 1)',icon:'replay',v:'r'},{label:'Acaba el programa',icon:'x',v:'x',bad:true}]);
     if(v==='e')programForm(p.folderId);else if(v==='r'){p.start=Date.now();await saveSettings();render(true)}else if(v==='x'){S.settings.program=null;await saveSettings();render(true)}},
@@ -154,7 +154,10 @@ document.addEventListener('click',async e=>{
   try{stravaCheckReturn();}catch(e){logErr(e.message,e.stack)}
   if(typeof socialBoot==='function')socialBoot();
   const qa=new URLSearchParams(location.search).get('a');if(qa){history.replaceState(null,'',location.pathname);if(qa==='empty')setTimeout(()=>startWorkout(null),300);else if(qa==='timer')setTimeout(timerTool,300);else if(qa==='routines')goTab('routines')}
-  if(S.active){S.active.exercises.forEach(x=>{if(!x._prev)x._prev=lastSets(x.exId,S.active.id)});renderMini();startTick()}
+  if(S.active){S.active.exercises.forEach(x=>{if(!x._prev)x._prev=lastSets(x.exId,S.active.id)});
+    // el descans que corria abans de tancar o recarregar l'app continua
+    const rq=S.active.rest_;if(rq&&rq.e>Date.now()){restEnd=rq.e;restTotal=rq.t||60;restName=rq.n||'';renderRest()}else delete S.active.rest_;
+    renderMini();startTick()}
   try{if(navigator.storage&&navigator.storage.persist&&S.workouts.length)navigator.storage.persist()}catch(e){}
   if(typeof apkCheck==='function')setTimeout(apkCheck,4000);
   if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost'))navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>{r.update().catch(()=>{});

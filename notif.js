@@ -108,7 +108,7 @@ async function ntLocal(){
       out.push({id:1000+i,channelId:'ferro-remind',title:t('Avui toca entrenar 💪'),body:sug?t('Et toca')+' '+sug.name:t('Obre Ferro i comença quan vulguis.'),schedule:{at:d,allowWhileIdle:true}})}
     const st=ntStreakAt();if(c.streak&&st)out.push({id:1050,channelId:'ferro-remind',title:t('La ratxa està en perill 🔥'),body:st.body,schedule:{at:new Date(st.at),allowWhileIdle:true}});
     if(out.length)await L.schedule({notifications:out})}catch(e){console.warn('local',e)}}
-function ntStreakAt(){const goal=S.settings.weekGoal||2;const ws=weekStart(Date.now());const n=S.workouts.filter(w=>w.start>=ws).length;if(n>=goal)return null;
+function ntStreakAt(){const goal=S.settings.weekGoal||3;const ws=weekStart(Date.now());const n=S.workouts.filter(w=>w.start>=ws).length;if(n>=goal)return null;
   const sun=new Date(ws+6*864e5);sun.setHours(18,0,0,0);if(sun.getTime()<=Date.now())return null;const left=goal-n;
   return {at:sun.getTime(),body:left===1?t('Et falta 1 entrenament per arribar a l\'objectiu de la setmana.'):t('Et falten')+' '+left+' '+t('entrenaments per arribar a l\'objectiu de la setmana.')}}
 

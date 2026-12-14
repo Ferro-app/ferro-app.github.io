@@ -140,7 +140,9 @@ async function editorAction(a,el,ctx){
     else if(v==='up'){obj.exercises.splice(xi-1,0,obj.exercises.splice(xi,1)[0])}
     else if(v==='down'){obj.exercises.splice(xi+1,0,obj.exercises.splice(xi,1)[0])}
     else if(v==='info'){exQuick(x.exId);return true}
-    else if(v==='del'){obj.exercises.splice(xi,1);fixSS(obj)}
+    else if(v==='del'){const nd=mode==='routine'?0:x.sets.filter(z=>mode==='live'?z.done:(z.w!=null||z.r!=null||z.t!=null||z.d!=null)).length;
+      if(nd&&!await confirmSheet(window.t('Eliminar l\'exercici?'),`${nd} ${window.t(nd===1?'sèrie feta es perdrà.':'sèries fetes es perdran.')}`,window.t('Elimina'),true))return true;
+      obj.exercises.splice(xi,1);fixSS(obj)}
     ctx.rerender();ctx.changed();return true}
   return false;
 }
@@ -237,7 +239,7 @@ function startWorkout(src){
   };
   // amb més d'un gimnàs, es tria on s'entrena (el generador ja ho porta)
   const go2=()=>{if(!(src&&src.gym)&&typeof gymList==='function'&&gymList().length>1){gymPick().then(id=>{if(!id)return;src=Object.assign({},src||{},{gym:id});go()});return}go()};
-  if(S.active){menuSheet('Ja tens un entrenament en curs',[{label:'Continua l\'actual',icon:'play',v:'c'},{label:'Descarta\'l i comença el nou',icon:'trash',v:'n',bad:true}]).then(v=>{if(v==='c')openWorkout();else if(v==='n'){S.active=null;go2()}});return}
+  if(S.active){menuSheet('Ja tens un entrenament en curs',[{label:'Continua l\'actual',icon:'play',v:'c'},{label:'Descarta\'l i comença el nou',icon:'trash',v:'n',bad:true}]).then(v=>{if(v==='c')openWorkout();else if(v==='n'){const nd=S.active.exercises.reduce((a,x)=>a+x.sets.filter(z=>z.done).length,0);(nd?confirmSheet(window.t('Descartar l\'entrenament?'),`${nd} ${window.t(nd===1?'sèrie feta es perdrà.':'sèries fetes es perdran.')}`,window.t('Descarta'),true):Promise.resolve(true)).then(ok=>{if(ok){S.active=null;DB.del('kv','active');restEnd=0;swRest();go2()}})}});return}
   go2();
 }
 function openWorkout(){
@@ -344,12 +346,13 @@ function startRest(sec,name){restQ=typeof restQuote==='function'?restQuote():'';
 function renderRest(){const r=$('#rest');if(!r)return;if(!restEnd){r.classList.add('hide');return}
   r.classList.remove('hide');r.innerHTML=`<div class="prog" style="width:0"></div><div class="tm"><b>${fDur(Math.max(0,Math.ceil((restEnd-Date.now())/1000)))}</b><small>Descans${restName?' · '+esc(restName):''}</small></div>
   <button class="btn sm" data-a="restAdj" data-d="-15">−15</button><button class="btn sm" data-a="restAdj" data-d="15">+15</button><button class="btn sm pri" data-a="restSkip">Salta</button>${!S.settings.notify&&'Notification' in window&&Notification.permission!=='denied'?`<button class="ibtn" data-a="enableNotif" title="Avisa'm amb el mòbil bloquejat">🔔</button>`:''}${restQ?`<div class="restq" data-notr>${esc(restQ)}</div>`:''}`}
-function restDone(){const wasHidden=document.hidden;restEnd=0;clearTimeout(restT);renderRest();renderMini();if(!wasHidden)swRest();
+function restDone(){const wasHidden=document.hidden;restEnd=0;restKeep();clearTimeout(restT);renderRest();renderMini();if(!wasHidden)swRest();
   if(S.settings.vibrate&&navigator.vibrate)navigator.vibrate([300,120,300]);
   if(S.settings.sound){beep(880,.18);setTimeout(()=>beep(1175,.25),220)}
-  if(document.hidden&&S.settings.notify)notify('Descans acabat ⏱',t('Torna-hi! Següent sèrie de')+' '+(restName||t('l\'exercici')));
+  if(document.hidden&&S.settings.notify&&!IS_APK&&!(navigator.serviceWorker&&navigator.serviceWorker.controller))notify('Descans acabat ⏱',t('Torna-hi! Següent sèrie de')+' '+(restName||t('l\'exercici')));
   toast('⏱ Descans acabat · som-hi!')}
-function scheduleRestNotif(){clearTimeout(restT);restT=setTimeout(()=>{if(restEnd&&Date.now()>=restEnd-300)tick()},restEnd-Date.now()+50);swRest()}
+function restKeep(){if(!S.active)return;if(restEnd)S.active.rest_={e:restEnd,t:restTotal,n:restName};else delete S.active.rest_;saveActiveSoon()}
+function scheduleRestNotif(){restKeep();clearTimeout(restT);restT=setTimeout(()=>{if(restEnd&&Date.now()>=restEnd-300)tick()},restEnd-Date.now()+50);swRest()}
 // Amb la pantalla apagada Chrome congela la pàgina: el service worker s'encarrega de l'avís (descansos de fins a 5 min)
 function swRest(){if(IS_APK){if(typeof ntApkRest==='function')ntApkRest(restEnd&&S.settings.notify?restEnd:0,t('Descans acabat ⏱'),t('Torna-hi! Següent sèrie de')+' '+(restName||t('l\'exercici')));return}try{const sw=navigator.serviceWorker&&navigator.serviceWorker.controller;if(!sw)return;
   if(restEnd&&S.settings.notify&&'Notification' in window&&Notification.permission==='granted')sw.postMessage({t:'rest',at:restEnd,title:t('Descans acabat ⏱'),body:t('Torna-hi! Següent sèrie de')+' '+(restName||t('l\'exercici')),vib:!!S.settings.vibrate});
