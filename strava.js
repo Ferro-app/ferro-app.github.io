@@ -53,15 +53,15 @@ async function stravaToken(body){const c=ST.cfg;
   ST.cfg={...ST.cfg,access:j.access_token,refresh:j.refresh_token,exp:j.expires_at,athlete:j.athlete?`${j.athlete.firstname||''} ${j.athlete.lastname||''}`.trim():ST.cfg.athlete};return j}
 async function stravaAccess(){const c=ST.cfg;if(!c.refresh)throw new Error('Strava no connectat');if(c.access&&c.exp*1000>Date.now()+60000)return c.access;
   await stravaToken({grant_type:'refresh_token',refresh_token:c.refresh});return ST.cfg.access}
+const _stSeen=new Set(); // codis ja tractats en aquesta pàgina (a l'APK la tornada pot arribar per dos camins alhora)
 async function stravaCheckReturn(url){const u=new URL(url||location.href);const code=u.searchParams.get('code');const err=u.searchParams.get('error');
-  if(!code&&!err)return;if(!url)history.replaceState(null,'',location.pathname+location.hash);
+  if(!code&&!err)return;const key=code||err;if(_stSeen.has(key)){if(!url)history.replaceState(null,'',location.pathname+location.hash);return}_stSeen.add(key);if(!url)history.replaceState(null,'',location.pathname+location.hash);
   if(err){toast('Strava: no s\'ha donat permís');return}
   const st=localStorage.getItem('ferro-strava-state');const back=u.searchParams.get('state');
   if(!st||!back||st!==back){toast('Strava: la connexió ha caducat, torna-ho a provar');return}
-  localStorage.removeItem('ferro-strava-state');
   if(!ST.cfg.id||!(ST.cfg.secret||ST.cfg.shared)){toast('Falta el Client ID o el Secret a Configuració → Strava');return}
   if(!/activity:write/.test(u.searchParams.get('scope')||'')){toast('Cal donar permís per pujar activitats');return}
-  try{await stravaToken({code,grant_type:'authorization_code'});ST.cfg={...ST.cfg,auto:ST.cfg.auto!==false};
+  try{await stravaToken({code,grant_type:'authorization_code'});localStorage.removeItem('ferro-strava-state');ST.cfg={...ST.cfg,auto:ST.cfg.auto!==false};
     confirmSheet('✓ Strava connectat',`${ST.cfg.athlete?esc(ST.cfg.athlete)+': ':''}a partir d'ara els entrenaments es pengen sols en acabar-los (ho pots canviar a Configuració → Strava).<br><br><span class="small muted">Si aquesta pàgina s'ha obert al navegador i no a l'app, ja la pots tancar i tornar a Ferro.</span>`,'Entesos')}
   catch(e){logErr('Strava token: '+e.message);toast(t('No s\'ha pogut connectar Strava')+'. '+errMsg(e))}}
 async function stravaUpload(w,quiet){
@@ -146,6 +146,7 @@ function stravaAddImage(w){
 
 /* APK: quan Strava torna a l'app (ferro://strava?code=… o l'enllaç verificat de la web) */
 if(IS_APK&&window.Capacitor.Plugins&&window.Capacitor.Plugins.App){const A=window.Capacitor.Plugins.App;
-  A.addListener('appUrlOpen',e=>{if(e&&e.url&&/strava/.test(e.url))stravaCheckReturn(e.url)});
+  // l'enllaç verificat (https) pot fer que la WebView carregui la pàgina de tornada: si en 1,5 s no ha canviat de pàgina, ho fem aquí
+  A.addListener('appUrlOpen',e=>{if(!e||!e.url||!/strava/.test(e.url))return;if(/^https:/.test(e.url))setTimeout(()=>stravaCheckReturn(e.url),1500);else stravaCheckReturn(e.url)});
   // si l'app s'ha obert en fred amb l'enllaç de tornada, l'esdeveniment pot arribar abans d'escoltar-lo
   A.getLaunchUrl&&A.getLaunchUrl().then(r=>{if(r&&r.url&&/strava/.test(r.url)&&/[?&]code=/.test(r.url))stravaCheckReturn(r.url)}).catch(()=>{})}
