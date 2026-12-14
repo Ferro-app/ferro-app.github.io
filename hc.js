@@ -1,6 +1,6 @@
 'use strict';
 /* ===== Health Connect (només a l'APK d'Android) =====
-   Les apps dels rellotges (Suunto, Garmin, Coros, Polar, Samsung, Fitbit…) hi envien les activitats, i Ferro les importa
+   Les apps dels rellotges (Garmin, Coros, Polar, Samsung, Fitbit…) hi envien les activitats, i Ferro les importa
    d'allà, sense cap compte ni servidor. Només lectura. No es dupliquen: per id de Health Connect i per hora d'inici. */
 const HC_MAP={running:'run',walking:'walk',hiking:'hike',cycling:'bike',bikingStationary:'spin',swimming:'swim',swimmingPool:'swimpool',swimmingOpenWater:'swim',
   rowing:'row',paddleSports:'row',elliptical:'elliptical',yoga:'yoga',pilates:'pilates',flexibility:'stretch',stretching:'stretch',tennis:'tennis',

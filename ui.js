@@ -477,7 +477,7 @@ VIEWS.profile=()=>{
   <div class="card menu" style="padding:2px 12px">
     <button data-a="friends">${ic('users')}<span class="grow">Social i sincronització</span>${ic('right','dim')}</button>
     <button data-a="stravaImport">${ic('download')}<span class="grow">Importa activitats de Strava</span>${ic('right','dim')}</button>
-    ${IS_APK?`<button data-a="hcImport">${ic('download')}<span class="grow">${t('Importa del rellotge (Health Connect)')}<span class="small muted" style="display:block">Suunto, Garmin, Coros, Polar, Samsung…</span></span>${ic('right','dim')}</button>`:''}
+    ${IS_APK?`<button data-a="hcImport">${ic('download')}<span class="grow">${t('Importa del rellotge (Health Connect)')}<span class="small muted" style="display:block">Garmin, Coros, Polar, Samsung, Fitbit…</span></span>${ic('right','dim')}</button>`:''}
     <button data-a="importHevy">${ic('upload')}<span class="grow">Importa l'historial de Hevy (CSV)</span>${ic('right','dim')}</button>
     <button data-a="importGPX">${ic('upload')}<span class="grow">Importa una activitat GPX (rellotge)</span>${ic('right','dim')}</button>
     <button data-a="hrConnect">❤<span class="grow">Connecta la banda de pulsacions</span>${ic('right','dim')}</button>
