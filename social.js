@@ -11,7 +11,7 @@ async function fbInit(){
   const app=m.initializeApp(FB_CONFIG);FB.app=app;FB.auth=m.getAuth(app);FB.db=m.getFirestore(app);
   await new Promise(res=>{let first=true;m.onAuthStateChanged(FB.auth,u=>{FB.user=u;if(u)localStorage.setItem('ferro-fb','1');if(first){first=false;res()}else render(true)})});
   const redir=+localStorage.getItem('ferro-auth-redir')||0;localStorage.removeItem('ferro-auth-redir');
-  try{const r=await m.getRedirectResult(FB.auth);if(r&&r.user)FB.user=r.user}catch(e){if(redir)toast(t('No s\'ha pogut entrar')+': '+esc(e.code||e.message))}
+  try{const r=await m.getRedirectResult(FB.auth);if(r&&r.user)FB.user=r.user}catch(e){if(redir)toast(t('No s\'ha pogut entrar')+'. '+errMsg(e))}
   if(redir&&Date.now()-redir<15*60e3&&!FB.user)toast(t('No s\'ha pogut entrar amb Google. Torna-ho a provar des de Social.'));
   FB.ready=true;if(FB.user){await ensureProfile();if(typeof syncStart==='function')syncStart();if(typeof ntBoot==='function')ntBoot()}return true;
 }
@@ -44,14 +44,14 @@ async function fbSignIn(){
   if((S.settings.consentV||0)<CONSENT_V){if(!await consentSheet())return;S.settings.consentV=CONSENT_V;S.settings.consentAt=Date.now();await saveSettings()}
   if(!await fbInit()){toast('Els amics encara no estan configurats');return}
   const m=FB.m,p=new m.GoogleAuthProvider();
-  if(IS_APK){try{await m.signInWithCredential(FB.auth,await apkGoogleCred())}catch(e){toast('No s\'ha pogut entrar: '+esc(e.code||e.message||''));return}}
+  if(IS_APK){try{await m.signInWithCredential(FB.auth,await apkGoogleCred())}catch(e){toast(t('No s\'ha pogut entrar')+'. '+errMsg(e));return}}
   else if(IS_IOS&&FB_SELFAUTH){// a l'iPhone la finestra emergent no torna bé a l'app instal·lada: anem i tornem
     localStorage.setItem('ferro-auth-redir',String(Date.now()));await m.signInWithRedirect(FB.auth,p);return}
   else try{await m.signInWithPopup(FB.auth,p)}catch(e){const c=e.code||'';
     if(/popup-closed|cancelled-popup/.test(c))return;
     if(/popup-blocked/.test(c)){toast(t('El navegador ha bloquejat la finestra de Google. Torna a tocar «Entra amb Google».'));return}
     if(FB_SELFAUTH&&/operation-not-supported|web-storage/.test(c)){localStorage.setItem('ferro-auth-redir',String(Date.now()));await m.signInWithRedirect(FB.auth,p);return}
-    toast(t('No s\'ha pogut entrar')+': '+esc(c||e.message));return}
+    toast(t('No s\'ha pogut entrar')+'. '+errMsg(c||e));return}
   FB.user=FB.auth.currentUser;await ensureProfile();await backfillFeed();render(true);if(typeof syncStart==='function')syncStart();toast('Hola, '+esc(FB.user.displayName||'')+' 👋');
 }
 async function fbSignOut(){if(!FB.ready)return;await FB.m.signOut(FB.auth);FB.user=null;FB.profile=null;localStorage.removeItem('ferro-fb');render(true)}
@@ -208,7 +208,7 @@ async function loadSocial(force){
 }
 async function likeWorkout(uid,wid,btn){
   if(!okId(uid)||!okId(wid))return;const m=FB.m;const ref=D('users',uid,'workouts',wid,'likes',FB.user.uid);
-  try{await m.setDoc(ref,{at:Date.now(),name:nm(FB.profile.name)});rememberComment(uid,wid,'like');if(typeof ntSend==='function')ntSend('like',uid,{wid});btn.textContent='💪 Fet!';btn.disabled=true}catch(e){toast('No s\'ha pogut enviar')}
+  try{await m.setDoc(ref,{at:Date.now(),name:nm(FB.profile.name)});rememberComment(uid,wid,'like');if(typeof ntSend==='function')ntSend('like',uid,{wid});btn.textContent='💪 ✓';btn.disabled=true}catch(e){toast('No s\'ha pogut enviar')}
 }
 const sentNames=()=>{try{return JSON.parse(localStorage.getItem('ferro-sentn')||'{}')}catch(e){return {}}};
 function rememberSent(uid,name){if(!okId(uid)||!name)return;const m=sentNames();m[uid]=nm(name);const k=Object.keys(m);if(k.length>50)delete m[k[0]];localStorage.setItem('ferro-sentn',JSON.stringify(m))}
@@ -251,9 +251,9 @@ AFTER.friends=async()=>{if(!FB.user)return;const was=SOC.at;await loadSocial();i
 function feedCard(f){
   const d=(f.end-f.start)/1000;
   return `<div class="card"><div class="row" style="margin-bottom:8px"><button class="row grow" data-a="profile" data-id="${f.uid}" style="background:none;border:0;color:inherit;padding:0;text-align:left">${uAvatar(f.u&&f.u.photo,1)}<div class="grow"><b>${esc(f.uid===FB.user.uid?'Tu':nm(f.u&&f.u.name))}</b>${f.u&&f.u.lvl?' '+lvlBadge(f.u.lvl,1):''}<div class="small muted">${relDay(f.start)} · ${fTime(f.start)}</div></div></button>${f.prs?`<span class="pill gold">${ic('trophy')} ${esc(f.prs)}</span>`:''}</div>
-  <h3>${esc(f.name)}</h3><div class="row small" style="gap:14px;margin:6px 0 8px"><span>${ic('clock','dim')} ${fDurLong(d)}</span><span>${ic('dumb','dim')} ${fVol(+f.vol||0)}</span><span class="muted">${esc(f.sets)} sèries</span>${f.dist?`<span>${fKm(+f.dist||0)}</span>`:''}</div>
-  ${(f.ex||[]).slice(0,5).map(x=>`<div class="row small" style="gap:8px;margin:3px 0"><span class="dim" style="width:24px">${esc(x.k)}×</span><span class="grow ell">${esc(x.n)}</span><span class="muted">${esc(x.b)}</span></div>`).join('')}
-  <div class="row" style="margin-top:8px">${f.uid!==FB.user.uid?`<button class="btn sm" data-a="likeW" data-u="${esc(f.uid)}" data-w="${esc(f.id)}">💪 Ànims</button>`:''}<button class="btn sm" data-a="comments" data-u="${esc(f.uid)}" data-w="${esc(f.id)}">💬 Comentaris</button></div></div>`;
+  <h3>${esc(f.name)}</h3><div class="row small" style="gap:14px;margin:6px 0 8px"><span>${ic('clock','dim')} ${fDurLong(d)}</span>${+f.vol?`<span>${ic('dumb','dim')} ${fVol(+f.vol)}</span>`:''}${+f.sets?`<span class="muted">${esc(f.sets)} sèries</span>`:''}${f.dist?`<span>${fKm(+f.dist||0)}</span>`:''}</div>
+  ${(f.ex||[]).slice(0,3).map(x=>`<div class="row small" style="gap:8px;margin:3px 0"><span class="dim" style="width:24px">${esc(x.k)}×</span><span class="grow ell">${esc(x.n)}</span><span class="muted">${esc(x.b)}</span></div>`).join('')}${(f.ex||[]).length>3?`<div class="tiny dim" style="margin-top:2px">+${(f.ex||[]).length-3} ${t('exercicis més')}</div>`:''}
+  <div class="row" style="margin-top:8px;gap:6px">${f.uid!==FB.user.uid?`<button class="btn sm" data-a="likeW" data-u="${esc(f.uid)}" data-w="${esc(f.id)}" aria-label="${t('Ànims')}">💪</button>`:''}<button class="btn sm grow" data-a="comments" data-u="${esc(f.uid)}" data-w="${esc(f.id)}">💬 ${t('Ànims i comentaris')}</button></div></div>`;
 }
 /* --- comentaris --- */
 function commentsSheet(uid,wid){
@@ -332,7 +332,7 @@ async function deleteAccount(){
     await m.deleteDoc(D('notif',me)).catch(()=>{});localStorage.removeItem('ferro-nt-tok');localStorage.removeItem('ferro-nt-at');
     await m.deleteDoc(D('directory',me)).catch(()=>{});if(FB.profile&&FB.profile.code)await m.deleteDoc(D('codes',FB.profile.code)).catch(()=>{});if(FB.profile&&FB.profile.alias)await m.deleteDoc(D('aliases',FB.profile.alias)).catch(()=>{});
     await m.deleteDoc(D('users',me));await m.deleteUser(FB.user);
-  }catch(e){toast('No s\'ha pogut acabar: '+esc(e.code||e.message));return}
+  }catch(e){toast(t('No s\'ha pogut acabar')+'. '+errMsg(e));return}
   FB.user=null;FB.profile=null;localStorage.removeItem('ferro-fb');S.settings.cloudBk=false;S.settings.lastCloud=0;await saveSettings();
   SOC.friends=[];SOC.feed=[];SOC.requests=[];SOC.sent=[];render(true);toast('Compte esborrat ✓');
 }

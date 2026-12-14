@@ -99,7 +99,12 @@ const ACT={
   installApp:async()=>{if(!_installEvt){installHelp();return}_installEvt.prompt();try{await _installEvt.userChoice}catch(e){}_installEvt=null;render(true)},
   wkDiscard:()=>discardWorkout(),
   wkAddEx:()=>addExercisesLive(),
-  wkTimer:()=>timerTool(),
+  wkTimer:()=>menuSheet('Eines',[{label:'Temporitzadors',icon:'timer',v:'t'},{label:'Calculadora de discos',icon:'dumb',v:'p'},{label:'Calculadora d\'escalfament',icon:'fire',v:'w'},{label:'Calculadora de 1RM',icon:'calc',v:'r'}]).then(v=>{if(v==='t')timerTool();else if(v==='p')plateCalc(0);else if(v==='w')warmupCalc(0);else if(v==='r')calc1rm()}),
+  favEx:async el=>{const id=el.dataset.id,f=S.settings.favEx=(S.settings.favEx||[]).filter(x=>S.ex.has(x));const i=f.indexOf(id);i<0?f.push(id):f.splice(i,1);await saveSettings();toast(i<0?t('Afegit als preferits ★'):t('Tret dels preferits'));render(true)},
+  profNag:()=>{S.ui.openPanel='me';settingsSheet()},
+  noProfNag:async()=>{S.settings.noProfNag=true;await saveSettings();render(true)},
+  histCompact:()=>{S.ui.histCompact=!S.ui.histCompact;render(true)},
+  connectHub:()=>{S.ui.openPanel='devices';settingsSheet()},
   timerTool:()=>timerTool(),
   setTimer:el=>setTimer(+el.dataset.xi,+el.dataset.si),
   wkRename:async()=>{const n=await promptSheet('Nom de l\'entrenament',S.active.name);if(n){S.active.name=n;saveActive();renderWorkout()}},
@@ -157,7 +162,7 @@ document.addEventListener('click',async e=>{
 /* ===== accessibilitat: nom per als botons d'icona (lectors de pantalla) ===== */
 const A11Y={addMeasure:'Afegeix una mesura',calNav:'Canvia de mes',exMenu:'Opcions de l\'exercici',folderMenu:'Opcions de la carpeta',friendMenu:'Opcions de l\'amic',friends:'Amics',
   friendsMenu:'Opcions d\'amics',gpsMenu:'Opcions de l\'activitat',hideCoach:'Amaga el suggeriment',newExercise:'Nou exercici',newFolder:'Nova carpeta',programMenu:'Opcions del programa',
-  routineMenu:'Opcions de la rutina',settings:'Configuració',wkMin:'Minimitza l\'entrenament',workoutMenu:'Opcions de l\'entrenament',hrConnect:'Pulsòmetre',wkTimer:'Temporitzador',back:'Enrere'};
+  routineMenu:'Opcions de la rutina',settings:'Configuració',wkMin:'Minimitza l\'entrenament',workoutMenu:'Opcions de l\'entrenament',hrConnect:'Pulsòmetre',wkTimer:'Eines',back:'Enrere'};
 function a11yFix(root){root.querySelectorAll('button:not([aria-label])').forEach(b=>{const t=b.title||A11Y[b.dataset.a]||(b.hasAttribute('data-close')?'Tanca':b.classList.contains('back')?'Enrere':'');
   if(t&&(!b.textContent.trim()||b.classList.contains('ibtn')))b.setAttribute('aria-label',t)});
   root.querySelectorAll('img:not([alt])').forEach(i=>i.setAttribute('alt',''))}

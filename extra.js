@@ -79,10 +79,11 @@ function coachFor(exId,routineSets){
     const top=Math.max(...last.map(s=>s.w||0));const atTop=last.filter(s=>(s.w||0)===top);
     const reps=Math.min(...atTop.map(s=>s.r||0));const target=hi||Math.max(...atTop.map(s=>s.r||0));
     const hard=atTop.some(s=>s.rpe>=9.5||s.type==='f');const easy=atTop.length&&atTop.every(s=>s.rpe&&s.rpe<=7);
-    if(stalled){const dw=rnd(Math.round(top*0.9/inc)*inc);return {txt:`Fa unes setmanes que no superes el teu 1RM. Prova una descàrrega: ${fW(dw)} × ${reps}`,w:dw,r:reps,kind:'deload'}}
+    if(stalled){const dw=rnd(Math.round(top*0.9/inc)*inc);return {txt:`${window.t('Prova una descàrrega')}: <b>${fW(dw)} × ${reps}</b><br><span class="tiny dim">${window.t('Per què')}: ${window.t('en les 3 últimes sessions no has superat el teu 1RM estimat de les 3 anteriors, i ja fa més de 3 setmanes. Baixar un 10% una setmana ajuda a recuperar i tornar a progressar')}.</span>`,w:dw,r:reps,kind:'deload'}}
     if(easy&&reps<target){const nw=rnd(top+inc);return {txt:`${window.t('L\'últim dia et sobraven repeticions')} (${S.settings.rir?'RIR ≥ 3':'RPE ≤ 7'}). ${window.t('Avui puja a')} <b>${fW(nw)} × ${reps}</b>`,w:nw,r:reps,kind:'up'}}
-    if(reps>=target&&!hard){const nw=rnd(top+inc);return {txt:`Has fet ${reps} reps a ${fW(top)}. Avui puja a <b>${fW(nw)} × ${lo||Math.max(1,reps-2)}</b>`,w:nw,r:lo||Math.max(1,reps-2),kind:'up'}}
-    return {txt:`Manté <b>${fW(top)}</b> i intenta <b>${Math.min(target,reps+1)} reps</b> a totes les sèries`,w:top,r:Math.min(target,reps+1),kind:'reps'};
+    const when=relDay(H[0].w.start);
+    if(reps>=target&&!hard){const nw=rnd(top+inc);return {txt:`${window.t('Avui puja a')} <b>${fW(nw)} × ${lo||Math.max(1,reps-2)}</b><br><span class="tiny dim">${window.t('Per què')}: ${when} ${window.t('vas fer')} ${reps} reps ${window.t('a totes les sèries amb')} ${fW(top)}${hi?` (${window.t('el màxim del rang')} ${lo}-${hi})`:''} ${window.t('sense arribar al fallo')}. ${window.t('Sumes')} ${fW(inc)} ${window.t('i tornes a la part baixa del rang')}.</span>`,w:nw,r:lo||Math.max(1,reps-2),kind:'up'}}
+    return {txt:`${window.t('Manté')} <b>${fW(top)}</b> ${window.t('i intenta')} <b>${Math.min(target,reps+1)} reps</b> ${window.t('a totes les sèries')}<br><span class="tiny dim">${window.t('Per què')}: ${when} ${window.t('vas fer')} ${reps} reps${hard?' '+window.t('molt a prop del fallo'):''}${hi?`, ${window.t('i el rang arriba fins a')} ${hi}`:''}. ${window.t('Quan les facis totes, pujaràs pes')}.</span>`,w:top,r:Math.min(target,reps+1),kind:'reps'};
   }
   if(['bw','abw'].includes(t)){const r=Math.max(...last.map(s=>s.r||0));return {txt:`L'últim dia vas fer ${r} reps. Avui intenta'n <b>${r+1}</b>`,r:r+1,kind:'reps'}}
   if(t==='dur'){const s=Math.max(...last.map(s=>s.t||0));return s?{txt:`Última vegada ${fDur(s)}. Avui prova <b>${fDur(s+5)}</b>`,tt:s+5,kind:'time'}:null}

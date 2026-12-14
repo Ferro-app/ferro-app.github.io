@@ -144,14 +144,16 @@ function measureForm(m){
 function settingsSheet(){
   const s=S.settings;
   const sw=(k,l,sub='')=>`<div class="li"><div class="grow"><b>${l}</b>${sub?`<div class="small muted">${sub}</div>`:''}</div><label class="switch"><input type="checkbox" data-sw="${k}" ${s[k]?'checked':''}><span></span></label></div>`;
-  const panel=(k,body)=>`<div class="spanel" data-p="${k}" hidden><button class="btn ghost sm" data-sback style="margin:-4px 0 12px;padding-left:0">${ic('back')} Configuració</button>${body}</div>`;
-  const SEC=[['app','🌐','Idioma i aparença','Idioma, unitats, tema'],['profile','👤','Perfil','Nom, edat, sexe, alçada, pulsacions'],['train','🏋️','Entrenament','Objectiu, descans, barra, RPE'],
-    ['alerts','🔔','Notificacions','Descans, recordatoris, amics, correu'],['devices','❤️','Pulsòmetre i Strava','Banda de pulsacions, connexió amb Strava'],
-    ['offline','📶','Sense connexió','Imatges dels exercicis'],['adv','🛠️','Avançat','Privadesa, benvinguda, errors, esborrar dades']];
+  const panel=(k,body)=>`<div class="spanel" data-p="${k}" hidden><div class="sec spt"><h2>${t(PT[k]||'')}</h2></div>${body}</div>`;
+  const SEC=[['me','👤','Perfil i aparença','Nom, edat, pulsacions, idioma, tema'],['train','🏋️','Entrenament i avisos','Objectiu, descans, barra, notificacions'],
+    ['devices','🔗','Connectivitat','Strava, Health Connect, pulsòmetre, importar i còpies'],['adv','🛠️','Avançat','Sense connexió, privadesa, errors']];
+  const GRP={me:['profile','app'],train:['train','alerts'],devices:['devices'],adv:['offline','adv']};
+  const PT={app:'Idioma i aparença',profile:'Perfil',train:'Entrenament',alerts:'Notificacions',offline:'Sense connexió',adv:'Avançat',devices:'Connexions'};
   const L=openSheet({title:'Configuració',full:true,body:`
     <div id="smenu" class="card menu" style="padding:2px 12px">${SEC.map(([k,e,l,d])=>`<button data-sp="${k}"><span style="font-size:22px;width:30px;text-align:center">${e}</span><span class="grow" style="text-align:left"><b style="display:block">${l}</b><span class="small muted">${d}</span></span>${ic('right','dim')}</button>`).join('')}</div>
     <p class="tiny dim center" style="margin-top:16px" id="sver">Ferro ${APP_VERSION}</p>
-    ${panel('app',`<div class="field"><label data-notr>Idioma · Language</label><div class="seg" id="slang" data-notr>${Object.entries(LANGS).map(([k,v])=>`<button data-l="${k}" class="${LANG===k?'on':''}">${v}</button>`).join('')}</div></div>
+    <button class="btn ghost sm" data-sback id="sbackb" hidden style="margin:-4px 0 4px;padding-left:0">${ic('back')} Configuració</button>
+    ${panel('app',`<div class="card list" style="padding:0 12px;margin-bottom:12px"><div class="li"><div class="grow"><b>${t('Lletra gran i botons grossos')}</b><div class="small muted">${t('Més fàcil de llegir i tocar mentre entrenes')}</div></div><label class="switch"><input type="checkbox" id="sbig" ${s.bigUi?'checked':''}><span></span></label></div></div><div class="field"><label data-notr>Idioma · Language</label><div class="seg" id="slang" data-notr>${Object.entries(LANGS).map(([k,v])=>`<button data-l="${k}" class="${LANG===k?'on':''}">${v}</button>`).join('')}</div></div>
     <div class="field"><label>Unitats de pes</label><div class="seg" id="su"><button data-u="kg" class="${s.unit==='kg'?'on':''}">Quilos (kg)</button><button data-u="lb" class="${s.unit==='lb'?'on':''}">Lliures (lb)</button></div></div>
     <div class="field"><label>Tema</label><div class="seg" id="sth"><button data-t="dark" class="${s.theme==='dark'?'on':''}">Fosc</button><button data-t="light" class="${s.theme==='light'?'on':''}">Clar</button><button data-t="auto" class="${s.theme==='auto'?'on':''}">Automàtic</button></div></div>
     <div class="field"><label>Icones</label><div class="seg" id="sico">${[['line','Línia'],['duo','Farcides'],['tile','Rajola'],['emoji','Emojis']].map(([k,l])=>`<button data-ico="${k}" class="${(s.icons||'line')===k?'on':''}">${l}</button>`).join('')}</div></div>
@@ -172,7 +174,17 @@ function settingsSheet(){
     ${panel('alerts',`<div class="card list" style="padding:0 12px">${sw('sound','So en acabar el descans')}${sw('vibrate','Vibració')}${sw('notify','Notificació de descans','Avisa encara que el mòbil estigui bloquejat')}</div>
     ${typeof remindSettingsHTML==='function'?remindSettingsHTML():''}${typeof ntSettingsHTML==='function'?ntSettingsHTML():''}`)}
     ${panel('devices',`<div class="card list" style="padding:0 12px;margin-bottom:12px">${sw('hrAuto','Connecta la banda de pulsacions en començar','Entrenaments i activitats')}<div class="li"><div class="grow"><b>Banda predefinida</b><div class="small muted">${s.hrName?esc(s.hrName):'Cap. Connecta-la un cop i quedarà desada.'}</div></div><button class="btn sm" id="shrb">${s.hrName?'Canvia':'Connecta'}</button></div></div>
-    ${stravaSettingsHTML()}`)}
+    ${stravaSettingsHTML()}
+    <div class="sec"><h2>${t('Importa')}</h2></div>
+    <div class="card menu" style="padding:2px 12px">
+      ${IS_APK?`<button data-a="hcImport">${ic('download')}<span class="grow">${t('Importa del rellotge (Health Connect)')}<span class="small muted" style="display:block">Garmin, Coros, Polar, Samsung, Fitbit…</span></span>${ic('right','dim')}</button>`:''}
+      <button data-a="importHevy">${ic('upload')}<span class="grow">Importa l'historial de Hevy (CSV)</span>${ic('right','dim')}</button>
+      <button data-a="importGPX">${ic('upload')}<span class="grow">Importa una activitat GPX (rellotge)</span>${ic('right','dim')}</button>
+      <button data-a="importJSON">${ic('upload')}<span class="grow">Restaura una còpia</span>${ic('right','dim')}</button></div>
+    <div class="sec"><h2>${t('Exporta')}</h2></div>
+    <div class="card menu" style="padding:2px 12px">
+      <button data-a="exportJSON">${ic('download')}<span class="grow">Desa una còpia de seguretat</span>${ic('right','dim')}</button>
+      <button data-a="exportCSV">${ic('share')}<span class="grow">Exporta a CSV (Excel)</span>${ic('right','dim')}</button></div>`)}
     ${panel('offline',`<div class="card" style="margin-bottom:12px"><div class="small muted" style="margin-bottom:8px">L'app ja funciona sense cobertura. Les imatges dels exercicis es guarden quan les veus; si vols, descarrega-les totes ara (uns 15 MB).</div>
       <button class="btn block" id="soff">📥 Descarrega totes les imatges</button><div class="tiny dim" id="soffst" style="margin-top:6px"></div></div>`)}
     ${panel('adv',`<button class="btn block" data-a="privacy">${ic('lock')} Privadesa i dades</button>
@@ -181,7 +193,9 @@ function settingsSheet(){
     <div class="sec"><h2>Perill</h2></div>
     <button class="btn bad block" id="swipe">${ic('trash')} Esborra totes les dades</button>`)}`,onClose:()=>render(true)});
   const B=L.body;const save=()=>saveSettings();if(typeof bindRemind==='function')bindRemind(B);if(typeof bindNotif==='function')bindNotif(B);
-  const show=k=>{B.querySelector('#smenu').hidden=!!k;B.querySelector('#sver').hidden=!!k;$$('.spanel',B).forEach(p=>p.hidden=p.dataset.p!==k);
+  const show=k=>{if(k&&!GRP[k])k=Object.keys(GRP).find(g=>GRP[g].includes(k))||null;const ps=k?GRP[k]:[];
+    B.querySelector('#smenu').hidden=!!k;B.querySelector('#sver').hidden=!!k;B.querySelector('#sbackb').hidden=!k;
+    $$('.spanel',B).forEach(p=>{p.hidden=!ps.includes(p.dataset.p);p.querySelector('.spt').hidden=ps.length<2});
     const h=L.el.querySelector('.sh-head h2');if(h){const sec=SEC.find(x=>x[0]===k);h.textContent=sec?t(sec[2]):t('Configuració')}L.sheet.scrollTop=0;B.scrollTop=0;S.ui.setPanel=k||null};
   B.addEventListener('click',e=>{const m=e.target.closest('[data-sp]');if(m){show(m.dataset.sp);return}if(e.target.closest('[data-sback]'))show(null)});
   if(S.ui.openPanel){show(S.ui.openPanel);S.ui.openPanel=null}
@@ -191,6 +205,7 @@ function settingsSheet(){
   B.querySelector('#sico').onclick=async e=>{const b=e.target.closest('[data-ico]');if(!b)return;const was=s.icons||'line';s.icons=b.dataset.ico;await save();if(was==='emoji'||s.icons==='emoji'){location.reload();return}$$('#sico [data-ico]',B).forEach(z=>z.classList.toggle('on',z===b));applyAccent()};
   B.querySelector('#sacc').onclick=e=>{const b=e.target.closest('[data-acc]');if(!b)return;s.accent=b.dataset.acc;$$('#sacc [data-acc]',B).forEach(z=>z.classList.toggle('on',z===b));applyAccent();save()};
   B.querySelector('#sth').onclick=e=>{const b=e.target.closest('[data-t]');if(!b)return;s.theme=b.dataset.t;$$('#sth button',B).forEach(z=>z.classList.toggle('on',z===b));applyTheme();save()};
+  B.querySelector('#sbig').onchange=e=>{s.bigUi=e.target.checked;applyTheme();save()};
   B.querySelector('#sg').onchange=e=>{s.weekGoal=+e.target.value;save()};
   B.querySelector('#sr').onchange=e=>{s.rest=+e.target.value;save()};
   B.querySelector('#sb').onchange=e=>{const v=num(e.target.value);if(v!=null){s.bar=fromDisp(v);save()}};
@@ -223,7 +238,7 @@ function accentKey(){const a=S.settings.accent||'daily';if(a!=='daily'&&ACCENTS[
 function applyAccent(){const ic=S.settings.icons||'line';const D=document.documentElement;['line','duo','tile','emoji'].forEach(k=>D.classList.toggle('ico-'+k,k===ic));const [a,b,c]=ACCENTS[accentKey()];const r=document.documentElement.style;const rgb=[1,3,5].map(i=>parseInt(a.slice(i,i+2),16)).join(',');
   r.setProperty('--ac',a);r.setProperty('--ac2',b);r.setProperty('--acrgb',rgb);r.setProperty('--hero1',a);r.setProperty('--hero2',b);r.setProperty('--hero3',c)}
 const acc=()=>ACCENTS[accentKey()][0];const accRGB=()=>getComputedStyle(document.documentElement).getPropertyValue('--acrgb').trim()||'255,107,44';
-function applyTheme(){applyAccent();const t=S.settings.theme;const light=t==='light'||(t==='auto'&&matchMedia('(prefers-color-scheme: light)').matches);
+function applyTheme(){applyAccent();document.documentElement.classList.toggle('bigui',!!S.settings.bigUi);const t=S.settings.theme;const light=t==='light'||(t==='auto'&&matchMedia('(prefers-color-scheme: light)').matches);
   document.documentElement.classList.toggle('light',light);const m=$('meta[name=theme-color]');if(m)m.content=light?'#f3f4f7':'#0e0f12'}
 
 /* ===== imatges sense connexió ===== */

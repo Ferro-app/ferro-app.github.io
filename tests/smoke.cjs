@@ -24,7 +24,7 @@ await p.click('[data-a=guided]'); await p.waitForTimeout(400);
 ok(await p.evaluate(() => !!GD && GD.phase === 'prep'), 'mode guiat');
 await p.evaluate(() => closeSheet());
 // targetes
-const n = await p.evaluate(async () => { const w = { id: 'w_t', name: 'T', start: Date.now() - 3600e3, end: Date.now(), exercises: S.active.exercises.slice(0, 2).map(x => ({ ...x, sets: [{ type: 'n', w: 20, r: 10, t: 30, done: true }] })) };
+const n = await p.evaluate(async () => { await loadJS('share.js'); const w = { id: 'w_t', name: 'T', start: Date.now() - 3600e3, end: Date.now(), exercises: S.active.exercises.slice(0, 2).map(x => ({ ...x, sets: [{ type: 'n', w: 20, r: 10, t: 30, done: true }] })) };
   let k = 0; for (const f of [cardSummary, cardCompare, cardEnergy, cardWeek, cardMilestone]) { if (await f(w)) k++ } return k });
 ok(n >= 4, 'targetes per compartir');
 // seguretat: un enllaç amb un camp d'imatge maliciós no executa res

@@ -19,7 +19,7 @@ async function hcImport(){
   try{const a=await H.isAvailable();if(!a||a.available===false){
       if(await confirmSheet(t('Cal Health Connect'),t('Instal·la «Health Connect» de Google Play (als Android 14 o més nous ja hi és) i torna-ho a provar.'),t('Obre Google Play')))location.href='https://play.google.com/store/apps/details?id=com.google.android.apps.healthdata';return}}catch(e){}
   const v=await menuSheet(t('Importa de Health Connect'),[{label:t('Últims 30 dies'),v:30},{label:t('Últims 3 mesos'),v:90},{label:t('Últim any'),v:365},{label:t('Tot'),v:3650}]);if(!v)return;
-  let st;try{st=await H.requestAuthorization({read:['workouts','heartRate','calories'],requestHistoryAccess:v>30})}catch(e){toast(t('No s\'ha pogut demanar permís')+': '+esc(e.message||e));return}
+  let st;try{st=await H.requestAuthorization({read:['workouts','heartRate','calories'],requestHistoryAccess:v>30})}catch(e){toast(t('No s\'ha pogut demanar permís')+'. '+errMsg(e));return}
   if(!st||!(st.readAuthorized||[]).includes('workouts')){
     if(await confirmSheet(t('Falta el permís'),t('Cal que permetis a Ferro llegir els exercicis a Health Connect.'),t('Obre Health Connect')))try{await H.openHealthConnectSettings()}catch(e){}return}
   const histOk=v<=30||st.historyAuthorized!==false&&st.historyAccessAuthorized!==false;
@@ -37,7 +37,7 @@ async function hcImport(){
     await DB.putMany('workouts',nw);S.workouts.push(...nw);S.workouts.sort((a,b)=>b.start-a.start);invalidate();render();
     S.settings.hcLast=Date.now();await saveSettings();
     toast(`✓ ${nw.length} ${nw.length===1?t('activitat importada'):t('activitats importades')}${skip?' · '+skip+' '+t('ja hi eren'):''}${histOk?'':' · '+t('només els últims 30 dies')}`);
-  }catch(e){logErr('Health Connect: '+(e.message||e));toast('Health Connect: '+esc(e.message||String(e)))}}
+  }catch(e){logErr('Health Connect: '+(e.message||e));toast('Health Connect: '+errMsg(e))}}
 
 function hcToWorkout(a){
   const start=Date.parse(a.startDate),end=Date.parse(a.endDate);if(!start||!end||end<=start)return null;

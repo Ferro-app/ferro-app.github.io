@@ -128,7 +128,7 @@ function fDurSpeak(s){s=Math.round(s);const h=Math.floor(s/3600),m=Math.floor(s%
 function gpsCurPace(){if(!G||G.tr.length<2)return null;let d=0,t=0;for(let i=G.tr.length-1;i>0&&t<30;i--){const a=G.tr[i-1],b=G.tr[i];if(b[4])break;d+=hav({lat:a[0],lon:a[1]},{lat:b[0],lon:b[1]});t+=b[3]}return t?{d,t}:null}
 function gpsOpen(){
   if(!G)return;const sp=sportOf(G.sport);
-  const L0=openSheet({title:`${sp.emo} ${esc(G.name||sp.name)}`,full:true,cls:'gpssheet',body:`${G.nogps?'':'<div id="gmap" class="gmap"></div>'}
+  const L0=openSheet({title:`${sp.emo} ${esc(G.name||sp.name)}`,full:true,cls:'gpssheet'+(S.settings.gpsBig?' gbigmode':''),body:`<div class="row" style="gap:8px;margin-bottom:8px"><button class="btn sm grow" id="gBigB">🔍 ${t('Números grans')}</button><button class="btn sm grow" id="gLockB">🔒 ${t('Bloqueja')}</button></div>${G.nogps?'':'<div id="gmap" class="gmap"></div>'}
     <div class="gstats">${G.nogps?`<div class="gbig" style="grid-column:1/3"><b id="gT" style="font-size:56px">0:00</b><span>Temps</span></div>`:`<div class="gbig"><b id="gT">0:00</b><span>Temps</span></div><div class="gbig"><b id="gD">0,00 km</b><span>Distància</span></div>
     <div class="gsm"><b id="gP">–</b><span id="gPl">${paceLbl(sp.mode)} actual</span></div><div class="gsm"><b id="gA">–</b><span>${paceLbl(sp.mode)} mitjà</span></div>`}
     <div class="gsm" style="grid-column:1/3"><b id="gH">–</b><span>Pulsacions <button class="lnk" data-a="hrConnect">${typeof HR!=='undefined'&&HR.on?'':'Connecta la banda'}</button></span></div></div>
@@ -138,6 +138,11 @@ function gpsOpen(){
     <p class="small dim" style="text-align:center;margin-top:10px">${G.nogps?'El temps compta encara que tanquis l\'app.':'Deixa la pantalla encesa i l\'app oberta: el navegador atura el GPS si bloqueges el mòbil.'}</p>`});
   gpsMap=null;if(!G.nogps)makeMap(L0.body.querySelector('#gmap'),G.tr.map(p=>[p[0],p[1]])).then(o=>{gpsMap=o;gpsMap.me=L.circleMarker([0,0],{radius:7,color:'#fff',weight:3,fillColor:acc(),fillOpacity:1});gpsRender(true)}).catch(()=>{L0.body.querySelector('#gmap').innerHTML='<div class="small muted" style="padding:30px;text-align:center">Mapa no disponible sense connexió. El recorregut es grava igualment.</div>'});
   L0.body.querySelector('#gPause').onclick=gpsTogglePause;L0.body.querySelector('#gEnd').onclick=gpsFinish;
+  // números grans i alt contrast (per veure-ho al sol) i bloqueig contra tocs sense voler (mantén premut per desbloquejar)
+  L0.body.querySelector('#gBigB').onclick=async()=>{S.settings.gpsBig=!S.settings.gpsBig;await saveSettings();L0.sheet.classList.toggle('gbigmode',!!S.settings.gpsBig);if(gpsMap&&gpsMap.m)setTimeout(()=>gpsMap.m.invalidateSize(),100)};
+  L0.body.querySelector('#gLockB').onclick=()=>{const ov=document.createElement('div');ov.className='glock';ov.innerHTML=`<div>🔒<br><span class="small">${t('Mantén premut per desbloquejar')}</span><i></i></div>`;L0.sheet.appendChild(ov);
+    let T=null;const bar=ov.querySelector('i');const st=e=>{e.preventDefault();bar.style.transition='width 1s linear';bar.style.width='100%';T=setTimeout(()=>ov.remove(),1000)};const en=()=>{clearTimeout(T);bar.style.transition='none';bar.style.width='0'};
+    ov.addEventListener('pointerdown',st);ov.addEventListener('pointerup',en);ov.addEventListener('pointerleave',en);ov.addEventListener('pointercancel',en)};
   const lb=L0.body.querySelector('#gLap');if(lb)lb.onclick=()=>{if(!G)return;G.laps=G.laps||[];const t0=gpsElapsed(),d0=G.dist;const pt=G.laps.reduce((a,l)=>({t:a.t+l.t,d:a.d+l.d}),{t:0,d:0});
     G.laps.push({t:Math.round(t0-pt.t),d:Math.round(d0-pt.d)});gpsSave();if(navigator.vibrate)navigator.vibrate(80);const l=G.laps[G.laps.length-1];toast(`${t('Volta')} ${G.laps.length}: ${fDur(l.t)} · ${fKm(l.d)}`);lb.innerHTML=`⏱ ${t('Volta')} ${G.laps.length+1}`};
   gpsRender(true);

@@ -64,7 +64,7 @@ async function wrCards(st){const cards=[];const Y=String(st.year);
     await shFooter(c,SH_W,SH_H);cards.push({n:t('Mes a mes'),cv})}
   return cards}
 function monthName(i){return new Date(2000,i,15).toLocaleDateString(LOC,{month:'long'})}
-async function wrappedSheet(year){
+async function wrappedSheet(year){try{await loadJS('share.js')}catch(e){toast(errMsg(e));return}
   const Ys=wrapYears();if(!Ys.length){toast(t('Encara no tens entrenaments'));return}
   year=year||Ys[0];const st=wrapStats(year);
   const L=openSheet({title:`🎁 ${t('El teu')} ${year}`,full:true,body:`${Ys.length>1?`<div class="seg" style="margin-bottom:10px">${Ys.slice(0,4).map(y=>`<button data-y="${y}" class="${y===year?'on':''}">${y}</button>`).join('')}</div>`:''}

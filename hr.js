@@ -19,7 +19,7 @@ const HR={dev:null,ch:null,bpm:0,on:false,lastT:0,
         const d=await B.requestDevice({services:[HR_SV]});if(!d||!d.deviceId)return false;
         S.settings.hrName=d.name||S.settings.hrName||'Banda';S.settings.hrId=d.deviceId;saveSettings();this._nl=0;
         await this._nLink(d.deviceId);toast(`❤ Connectat a ${esc(d.name||'la banda')}`);return true}
-      catch(e){const m=String(e&&e.message||e);if(!/cancel/i.test(m))toast('No s\'ha pogut connectar: '+esc(m));return false}}
+      catch(e){const m=String(e&&e.message||e);if(!/cancel/i.test(m))toast(errMsg('bluetooth '+m));return false}}
     if(!this.supported()){toast('Aquest navegador no permet Bluetooth. Fes servir Chrome a Android.');return false}
     try{
       if(await this.auto())return true;
@@ -29,7 +29,7 @@ const HR={dev:null,ch:null,bpm:0,on:false,lastT:0,
       if(dev.name&&dev.name!==S.settings.hrName){S.settings.hrName=dev.name;S.settings.hrId=dev.id;saveSettings()}
       this.dev=dev;dev.addEventListener('gattserverdisconnected',()=>this._lost());
       await this._link();toast(`❤ Connectat a ${esc(dev.name||'la banda')}`);return true
-    }catch(e){if(e&&e.name!=='NotFoundError')toast('No s\'ha pogut connectar: '+(e.message||e));return false}},
+    }catch(e){if(e&&e.name!=='NotFoundError')toast(errMsg('bluetooth '+(e&&e.message||e)));return false}},
   // connexió sense tocar res: només si el navegador recorda el dispositiu (getDevices)
   async auto(){if(BLE()){if(!S.settings.hrId)return false;try{await this._nLink(S.settings.hrId);toast(`❤ Connectat a ${esc(S.settings.hrName||'la banda')}`);return true}catch(e){return false}}
     try{if(!navigator.bluetooth||!navigator.bluetooth.getDevices||!S.settings.hrName)return false;
@@ -53,11 +53,19 @@ function hrSummary(arr){if(!arr||!arr.length)return null;const v=arr.map(x=>x[1]
 /* Zones: si saps les pulsacions en repòs, es calculen amb la reserva (Karvonen), que s'ajusta més a cada persona */
 function hrZones(h){const mx=S.settings.hrMax||190,rs=+S.settings.hrRest||0;const z=[0,0,0,0,0];if(!h||!h.s)return z;h.s.forEach(([,b])=>{const p=rs>30&&rs<mx-40?(b-rs)/(mx-rs):b/mx;z[p<.6?0:p<.7?1:p<.8?2:p<.9?3:4]++});return z}
 function hrCard(w){const h=w.hr;if(!h||!h.s||!h.s.length)return'';
-  const W=320,H=90,t1=h.s[h.s.length-1][0]||1,lo=Math.max(40,h.min-5),hi=h.max+5;
-  const P=h.s.map(([t,b])=>`${(t/t1*W).toFixed(1)},${(H-(b-lo)/(hi-lo)*H).toFixed(1)}`).join(' ');
+  // ordenades per temps (els entrenaments antics podien tenir mostres desordenades)
+  let cut=0;for(let i=1;i<h.s.length;i++)if(h.s[i][0]<h.s[i-1][0]-5)cut=i; // tall: mostres d'abans de tocar Comença (temps d'un altre inici)
+  const sm=h.s.slice(cut).filter(x=>x&&x[0]>=0&&x[1]>30).sort((a,b)=>a[0]-b[0]);if(sm.length<2)return'';
+  const t0=sm[0][0],t1=Math.max(1,sm[sm.length-1][0]-t0),bs=sm.map(x=>x[1]),mn=Math.min(...bs),mx=Math.max(...bs),lo=Math.max(30,mn-5),hi=mx+5;
+  const W=320,H=110,L0=30,B0=16,PW=W-L0-4,PH=H-B0-4;const X=t=>L0+(t-t0)/t1*PW,Y=b=>4+PH-(b-lo)/(hi-lo)*PH;
+  const P=sm.map(([t,b])=>`${X(t).toFixed(1)},${Y(b).toFixed(1)}`).join(' ');
+  const yt=[lo+5,Math.round((lo+hi)/2),hi-5].map(Math.round),mins=t1/60,xt=[0,.5,1].map(f=>({x:L0+f*PW,l:Math.round(mins*f)+' min'}));
+  const grid=yt.map(v=>`<line x1="${L0}" x2="${W-4}" y1="${Y(v).toFixed(1)}" y2="${Y(v).toFixed(1)}" stroke="var(--line)" stroke-width="1" vector-effect="non-scaling-stroke"/><text x="${L0-4}" y="${(Y(v)+3).toFixed(1)}" text-anchor="end" font-size="9" fill="var(--tx3)">${v}</text>`).join('')
+    +xt.map((o,i)=>`<text x="${o.x.toFixed(1)}" y="${H-3}" text-anchor="${i?i===2?'end':'middle':'start'}" font-size="9" fill="var(--tx3)">${o.l}</text>`).join('');
+  const data=sm.length>400?sm.filter((_,i)=>i%Math.ceil(sm.length/400)===0):sm;
   const z=hrZones(h),tot=z.reduce((a,b)=>a+b,0)||1,zc=['#64748b','#3b82f6','#22c55e','#eab308','#ef4444'],zn=['Z1 Suau','Z2 Base','Z3 Aeròbic','Z4 Llindar','Z5 Màxim'];
   return `<div class="card"><div class="row between"><h3>❤ Pulsacions</h3><span class="small muted">mitjana <b>${h.avg}</b> · màx <b>${h.max}</b></span></div>
-  <svg viewBox="0 0 ${W} ${H}" style="width:100%;height:90px;margin:8px 0" preserveAspectRatio="none"><polyline points="${P}" fill="none" stroke="#ef4444" stroke-width="2" vector-effect="non-scaling-stroke"/></svg>
+  <div class="hrch" data-hrch='${esc(JSON.stringify({t0,t1,lo,hi,W,H,L0,PW,PH,d:data.map(x=>[x[0],x[1]])}))}'><svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto;margin:8px 0;touch-action:pan-y">${grid}<polyline points="${P}" fill="none" stroke="#ef4444" stroke-width="2" vector-effect="non-scaling-stroke"/><g class="hrcur" style="display:none"><line y1="4" y2="${4+PH}" stroke="var(--tx2)" stroke-width="1" vector-effect="non-scaling-stroke"/><circle r="3.5" fill="#ef4444" stroke="#fff" stroke-width="1.5"/></g></svg><div class="hrtip small" hidden></div></div>
   ${z.map((n,i)=>`<div class="row small" style="gap:8px;margin:3px 0"><span style="width:84px" class="muted">${zn[i]}</span><div class="grow"><div style="height:8px;border-radius:4px;background:${zc[i]};width:${Math.round(n/tot*100)}%"></div></div><span style="width:36px;text-align:right">${Math.round(n/tot*100)}%</span></div>`).join('')}
   <div class="small dim" style="margin-top:6px">${+S.settings.hrRest>30?t('Zones amb la reserva cardíaca')+` (${S.settings.hrRest}–${S.settings.hrMax||190})`:`Zones calculades amb una freqüència màxima de ${S.settings.hrMax||190} (la pots canviar a Configuració).`}</div></div>`}
 // en començar un entrenament o activitat: connecta sol si es pot; si no, deixa un botó d'un sol toc
@@ -69,3 +77,12 @@ function hrPill(){let p=document.getElementById('hrPill');
   if(p&&p.classList.contains('off')){p.remove();p=null}
   if(!p){p=document.createElement('button');p.id='hrPill';p.className='hrpill';p.onclick=async()=>{const v=await menuSheet('Banda de pulsacions',[{label:'Desconnecta',icon:'trash',v:'off',bad:true}]);if(v==='off')HR.disconnect()};document.body.appendChild(p)}
   p.innerHTML=`❤ <b data-hrlive>${HR.bpm||'…'}</b>`}
+
+/* tocar o arrossegar el gràfic de pulsacions: mostra el valor i el minut de cada punt */
+document.addEventListener('pointerdown',e=>{const box=e.target.closest('.hrch');if(!box)return;let D;try{D=JSON.parse(box.dataset.hrch)}catch(x){return}
+  const svg=box.querySelector('svg'),g=box.querySelector('.hrcur'),tip=box.querySelector('.hrtip');
+  const show=ev=>{const r=svg.getBoundingClientRect();const vx=(ev.clientX-r.left)/r.width*D.W;const tt=D.t0+Math.max(0,Math.min(1,(vx-D.L0)/D.PW))*D.t1;
+    let best=D.d[0];for(const p of D.d)if(Math.abs(p[0]-tt)<Math.abs(best[0]-tt))best=p;
+    const x=D.L0+(best[0]-D.t0)/D.t1*D.PW,y=4+D.PH-(best[1]-D.lo)/(D.hi-D.lo)*D.PH;g.style.display='';g.querySelector('line').setAttribute('x1',x);g.querySelector('line').setAttribute('x2',x);
+    const c=g.querySelector('circle');c.setAttribute('cx',x);c.setAttribute('cy',y);tip.hidden=false;tip.innerHTML=`❤ <b>${best[1]}</b> bpm · ${fDur(Math.round(best[0]-D.t0))}`};
+  show(e);const mv=ev=>show(ev);const up=()=>{removeEventListener('pointermove',mv);removeEventListener('pointerup',up)};addEventListener('pointermove',mv);addEventListener('pointerup',up)});

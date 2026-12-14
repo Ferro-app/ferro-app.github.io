@@ -59,7 +59,7 @@ async function stravaCheckReturn(url){const u=new URL(url||location.href);const 
   if(!/activity:write/.test(u.searchParams.get('scope')||'')){toast('Cal donar permís per pujar activitats');return}
   try{await stravaToken({code,grant_type:'authorization_code'});ST.cfg={...ST.cfg,auto:ST.cfg.auto!==false};
     confirmSheet('✓ Strava connectat',`${ST.cfg.athlete?esc(ST.cfg.athlete)+': ':''}a partir d'ara els entrenaments es pengen sols en acabar-los (ho pots canviar a Configuració → Strava).<br><br><span class="small muted">Si aquesta pàgina s'ha obert al navegador i no a l'app, ja la pots tancar i tornar a Ferro.</span>`,'Entesos')}
-  catch(e){logErr('Strava token: '+e.message);toast('No s\'ha pogut connectar Strava: '+esc(e.message))}}
+  catch(e){logErr('Strava token: '+e.message);toast(t('No s\'ha pogut connectar Strava')+'. '+errMsg(e))}}
 async function stravaUpload(w,quiet){
   if(w.strava&&w.strava.id){if(!quiet)window.open('https://www.strava.com/activities/'+w.strava.id,'_blank');return}
   if(!stravaReady()){if(!quiet)stravaManual(w);return}
@@ -74,7 +74,7 @@ async function stravaUpload(w,quiet){
         body:JSON.stringify({name:w.name||'Entrenament',sport_type:stravaType(w),start_date_local:new Date(w.start-new Date(w.start).getTimezoneOffset()*60000).toISOString().slice(0,19),elapsed_time:Math.max(60,Math.round((w.end-w.start)/1000)),description:stravaDesc(w),distance:w.gps?w.gps.dist||0:0})});
       const j=await r.json();if(!r.ok)throw new Error(j.message||r.status);id=j.id}
     if(id){w.strava={id:String(id),at:Date.now()};await DB.put('workouts',w);toast('✓ Penjat a Strava');render();if(!quiet)stravaAddImage(w)}
-  }catch(e){toast('Strava: '+esc(e.message||String(e)));if(!quiet)console.warn(e)}}
+  }catch(e){toast('Strava: '+errMsg(e));if(!quiet)console.warn(e)}}
 function stravaSettingsHTML(){const c=ST.cfg;
   return `<div class="card" style="margin-bottom:12px"><div class="row between"><h3>🟧 Strava</h3><span class="small ${stravaReady()?'':'muted'}">${stravaReady()?'Connectat'+(c.athlete?': '+esc(c.athlete):''):'No connectat'}</span></div>
   ${STRAVA_SHARED?`<p class="small muted" style="margin:6px 0 10px">Connecta el teu compte i Ferro pujarà els entrenaments sol.</p>`:''}
@@ -131,7 +131,7 @@ async function stravaImport(){
     if(!nw.length){toast(`No hi ha activitats noves${skip?' ('+skip+' ja hi eren)':''}`);return}
     await DB.putMany('workouts',nw);S.workouts.push(...nw);S.workouts.sort((a,b)=>b.start-a.start);invalidate();render();
     toast(`✓ ${nw.length} ${nw.length===1?'activitat importada':'activitats importades'}${skip?' · '+skip+' ja hi eren':''}`);
-  }catch(e){logErr('Strava import: '+e.message);toast('Strava: '+esc(e.message||String(e)))}}
+  }catch(e){logErr('Strava import: '+e.message);toast('Strava: '+errMsg(e))}}
 
 /* Strava no deixa que les apps hi pugin fotos: oferim la imatge per afegir-la a mà */
 function stravaAddImage(w){

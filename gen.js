@@ -115,8 +115,15 @@ function genSheet(){
     <div class="field"><label>Cardio</label>${seg('gcar',Object.entries(GEN_CARDIO),o.cardio)}</div>
     ${soreSet().size?`<label class="row" style="gap:10px;margin:4px 0"><input type="checkbox" id="gsore" ${o.avoidSore!==false?'checked':''}> <span class="small">${t('Evita els músculs amb molèsties')}: ${[...soreSet()].map(m=>esc(t(MUSCLES[m]||m))).join(', ')}</span></label>`:''}
     <button class="btn ghost sm" id="gsoreed" style="padding-left:0">🩹 ${soreSet().size?t('Canvia les molèsties'):t('Tens molèsties? Marca-les')}</button>`};
-  const prev=()=>{W=genWorkout(o,seed);B.querySelector('#gprev').innerHTML=`<div class="card"><b>${esc(W.name)}</b>${W.exercises.map(x=>{const e=exOf(x.exId);const s=x.sets[0];
-      return `<div class="row" style="margin-top:8px">${avatar(e)}<div class="grow"><div class="small"><b>${esc(e.name)}</b></div><div class="tiny muted">${x.sets.length} × ${s.t?fDur(s.t):s.r2?s.r+'-'+s.r2:s.r||''}${s.type==='w'?' · '+t('escalfament'):''}</div></div></div>`}).join('')}</div>`};
+  const draw=()=>{B.querySelector('#gprev').innerHTML=`<div class="card"><b>${esc(W.name)}</b>${W.exercises.map((x,i)=>{const e=exOf(x.exId);const s=x.sets[0];
+      return `<div class="row" style="margin-top:8px">${avatar(e)}<div class="grow"><div class="small"><b>${esc(e.name)}</b></div><div class="tiny muted">${x.sets.length} × ${s.t?fDur(s.t):s.r2?s.r+'-'+s.r2:s.r||''}${s.type==='w'?' · '+t('escalfament'):''}</div></div>${s.type==='w'?'':`<button class="ibtn" data-swap="${i}" aria-label="${t('Canvia aquest exercici')}">🔀</button>`}</div>`}).join('')}</div>`};
+  const prev=()=>{W=genWorkout(o,seed);draw();save()};
+  // canvia només un exercici per un altre del mateix múscul i material permès
+  B.addEventListener('click',e=>{const b=e.target.closest('[data-swap]');if(!b||!W)return;const i=+b.dataset.swap,x=W.exercises[i],cur=exOf(x.exId);const used=new Set(W.exercises.map(y=>y.exId));
+    const sore=o.avoidSore!==false?soreSet():new Set();
+    const c=[...S.ex.values()].filter(e2=>!e2.hidden&&e2.muscle===cur.muscle&&e2.type===cur.type&&!used.has(e2.id)&&genAllowed(e2,o)&&!(sore.size&&soreHit(e2).length));
+    if(!c.length){toast(t('No hi ha cap alternativa amb aquest material'));return}const cnt=usageCount();c.sort((a,b2)=>((cnt[b2.id]?1:0)+Math.random())-((cnt[a.id]?1:0)+Math.random()));
+    x.exId=c[0].id;draw()});
   const save=()=>{S.settings.gen={...o};saveSettings()};
   B.addEventListener('click',e=>{const b=e.target.closest('[data-v]');if(!b)return;const p=b.parentElement.id;const v=b.dataset.v;
     if(p==='gmin')o.min=+v;else if(p==='gfoc')o.focus=v;else if(p==='gsp')o.sport=v;else if(p==='geq')o.eq=v;else if(p==='glvl')o.lvl=v;else if(p==='gint')o.int=v;else if(p==='gcar')o.cardio=v;

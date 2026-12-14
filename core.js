@@ -1,4 +1,4 @@
-const APP_VERSION='v68';
+const APP_VERSION='v69';
 // a l'APK d'Android (Capacitor) hi ha connectors natius: GPS en segon pla, inici de sessió amb Google
 const IS_APK=!!(window.Capacitor&&window.Capacitor.isNativePlatform&&window.Capacitor.isNativePlatform());
 /* ===== errors: registre local + avís amb botó de recàrrega (mai pantalla en blanc) ===== */
@@ -283,7 +283,22 @@ function pickObj(o,keys){const r={};keys.forEach(k=>{if(o[k]!=null&&typeof o[k]!
 function cleanSet(z){const t=['n','w','f','d','x','dr'].includes(z&&z.type)?z.type:(z&&typeof z.type==='string'&&/^[a-z]{1,3}$/.test(z.type)?z.type:'n');
   const o={type:t,w:safeNum(z&&z.w),r:safeNum(z&&z.r),t:safeNum(z&&z.t),d:safeNum(z&&z.d)};
   ['r2','rpe','pain','pct'].forEach(k=>{if(z&&z[k]!=null)o[k]=safeNum(z[k])});if(z&&typeof z.note==='string'&&z.note.trim())o.note=safeStr(z.note,140);if(z&&'done' in z)o.done=!!z.done;if(z&&z.pr)o.pr=!!z.pr;return o}
-const restFor=x=>x.rest??((S.settings.exRest||{})[x.exId]??S.settings.rest);
+const isCardio=id=>{const e=exOf(id);return !!e&&e.cat==='cardio'};
+/* càrrega a demanda: mòduls que només calen en tocar un botó (fan l'arrencada més lleugera) */
+const _lj={};function loadJS(src){return _lj[src]||(_lj[src]=new Promise((res,rej)=>{const s=document.createElement('script');s.src=src;s.onload=res;s.onerror=()=>{delete _lj[src];rej(new Error('network: '+src))};document.head.appendChild(s)}))}
+function lazyFn(name,src){const stub=async(...a)=>{try{await loadJS(src)}catch(e){toast(errMsg(e));return}if(window[name]===stub){toast(errMsg(''));return}return window[name](...a)};window[name]=stub}
+lazyFn('shareCards','share.js');lazyFn('replayWorkout','replay.js');
+/* errors en llenguatge planer: què ha passat i què pots fer (el detall tècnic va al registre d'errors) */
+function errMsg(e){const m=String(e&&(e.code||e.message)||e||'');try{logErr('[toast] '+m)}catch(x){}
+  if(/network|failed to fetch|offline|unavailable|timeout|timed out|ERR_INTERNET|load failed/i.test(m))return t('Sense connexió o el servidor no respon. Torna-ho a provar d\'aquí a una estona.');
+  if(/quota|resource-exhausted|429|rate/i.test(m))return t('S\'ha arribat al límit d\'ús gratuït. Torna-ho a provar demà.');
+  if(/401|unauthori[sz]ed|invalid.grant|token|expired|requires-recent-login/i.test(m))return t('La sessió ha caducat. Torna a connectar el compte.');
+  if(/403|permission|denied|not.allowed/i.test(m))return t('Falta un permís. Revisa\'l a la configuració del mòbil i torna-ho a provar.');
+  if(/popup-closed|cancel+ed|user.cancel|abort/i.test(m))return t('Cancel·lat.');
+  if(/popup-blocked/i.test(m))return t('El navegador ha bloquejat la finestra. Torna-ho a provar.');
+  if(/bluetooth|gatt|ble/i.test(m))return t('No s\'ha pogut parlar amb la banda. Comprova que estigui posada i el Bluetooth activat.');
+  return t('Alguna cosa ha fallat. Torna-ho a provar; si continua, mira Configuració → Avançat → Registre d\'errors.')}
+const restFor=x=>x.rest??((S.settings.exRest||{})[x.exId]??(isCardio(x.exId)?0:S.settings.rest));
 function cleanTimer(t){if(!t||typeof t!=='object')return undefined;return {mode:t.mode==='int'?'int':'cd',rounds:Math.min(99,safeNum(t.rounds)||0),work:safeNum(t.work)||0,rest:safeNum(t.rest)||0,secs:safeNum(t.secs)||0}}
 function cleanBlock(x){const o={...x,exId:safeId(x&&x.exId,'c'),notes:safeStr(x&&x.notes),rest:safeNum(x&&x.rest),ss:x&&x.ss!=null?safeStr(x.ss,40).replace(/[^\w\-]/g,''):null,
   sets:Array.isArray(x&&x.sets)?x.sets.map(cleanSet):[]};

@@ -38,11 +38,11 @@ function editorHTML(obj,mode){
     const prev=mode==='live'?(x._prev||[]):[];
     const rest=restFor(x);
     return `<div class="exb ${cols[xi]?'ss':''}" style="${cols[xi]?`--sscol:${cols[xi]}`:''}" data-xi="${xi}">
-      <div class="exh">${avatar(e)}<div class="nm" data-a="exInfo" data-xi="${xi}">${esc(e.name)}<small>${cols[xi]?'Supersèrie · ':''}${MUSCLES[e.muscle]}</small></div><button class="ibtn" data-a="exMenu" data-xi="${xi}">${ic('dots')}</button></div>
+      <div class="exh">${avatar(e)}<div class="nm" data-a="exInfo" data-xi="${xi}">${esc(e.name)}<small>${cols[xi]?'Supersèrie · ':''}${MUSCLES[e.muscle]}</small></div>${obj.exercises.length>1?`<button class="ibtn exdrag" data-drag="${xi}" aria-label="${window.t('Arrossega per canviar l\'ordre')}">⠿</button>`:''}<button class="ibtn" data-a="exMenu" data-xi="${xi}">${ic('dots')}</button></div>
       ${(()=>{const h=soreHit(e);return h.length?`<div class="sorew">⚠️ ${window.t('Treballa')} <b>${h.map(m=>esc(t(MUSCLES[m]||m))).join(', ')}</b>: ${window.t('hi tens molèsties, vés amb compte')}</div>`:''})()}
       ${mode==='live'&&!x.sets.some(s=>s.done)&&!x._noCoach?(()=>{const c=coachFor(x.exId,x.sets);return c?`<div class="coach"><span class="grow">💡 ${c.txt}</span><button class="btn sm" data-a="applyCoach" data-xi="${xi}">Aplica</button><button class="ibtn" data-a="hideCoach" data-xi="${xi}" style="width:30px;height:30px">${ic('x')}</button></div>`:''})():''}
       <textarea class="exnote" rows="1" data-note="${xi}" placeholder="${mode==='routine'?'Nota per a aquest exercici (es veurà durant l\'entrenament)…':'Afegeix una nota…'}">${esc(x.notes||'')}</textarea>
-      ${mode!=='edit'?`<div class="row" style="gap:4px;flex-wrap:wrap"><button class="exrest" data-a="restPick" data-xi="${xi}">${ic('timer')} Descans: ${rest?fDur(rest):'desactivat'}</button>${x.tempo?`<button class="exrest" data-a="tempoInfo" data-xi="${xi}">🐢 ${window.t('Tempo')} ${esc(x.tempo)}</button>`:''}${x.uni?`<span class="exrest" style="cursor:default">↔ ${window.t('cada costat')}</span>`:''}${x.timer?`<button class="exrest tchip" data-a="${mode==='live'?'runExTimer':'exTimer'}" data-xi="${xi}">${ic('play')} ${timerLabel(x.timer)}</button>`:''}${mode==='live'&&typeof vnOk==='function'&&vnOk()?`<button class="exrest" data-a="voiceNote" data-xi="${xi}" aria-label="Nota de veu">🎤</button>${vnChips(x,true)}`:''}</div>`:''}
+      ${mode!=='edit'?`<div class="row" style="gap:4px;flex-wrap:wrap">${!rest&&isCardio(x.exId)?'':`<button class="exrest" data-a="restPick" data-xi="${xi}">${ic('timer')} Descans: ${rest?fDur(rest):'desactivat'}</button>`}${x.tempo?`<button class="exrest" data-a="tempoInfo" data-xi="${xi}">🐢 ${window.t('Tempo')} ${esc(x.tempo)}</button>`:''}${x.uni?`<span class="exrest" style="cursor:default">↔ ${window.t('cada costat')}</span>`:''}${x.timer?`<button class="exrest tchip" data-a="${mode==='live'?'runExTimer':'exTimer'}" data-xi="${xi}">${ic('play')} ${timerLabel(x.timer)}</button>`:''}${mode==='live'&&typeof vnOk==='function'&&vnOk()?`<button class="exrest" data-a="voiceNote" data-xi="${xi}" aria-label="Nota de veu">🎤</button>${vnChips(x,true)}`:''}</div>`:''}
       <table class="sets"><tr><th style="width:42px">SÈRIE</th>${mode==='live'?'<th>ANTERIOR</th>':''}${C.map(c=>`<th>${c[1]}</th>`).join('')}${mode==='live'?'<th style="width:44px">✓</th>':''}</tr>
       ${x.sets.map((s,si)=>`<tr class="${mode==='live'&&s.done?'done':''}" data-si="${si}">
         <td><button class="sn ${s.type||''}" data-a="setMenu" data-xi="${xi}" data-si="${si}">${setLabel(x.sets,si)}${s.pr&&s.pr.length?'<span class="prb">🏆</span>':''}</button></td>
@@ -53,6 +53,18 @@ function editorHTML(obj,mode){
       <button class="addset" data-a="addSet" data-xi="${xi}">+ Afegeix sèrie</button></div>`}).join('');
 }
 function bindEditor(root,obj,mode,onChange){
+  // arrossega la nansa ⠿ per reordenar exercicis
+  root.onpointerdown=e=>{const h=e.target.closest('[data-drag]');if(!h)return;e.preventDefault();const from=+h.dataset.drag;
+    const blocks=[...root.querySelectorAll('.exb')];const el=blocks[from];if(!el)return;el.classList.add('dragging');let to=from;const y0=e.clientY;
+    const scroller=root.closest('#wkbody')||root.closest('.sh-body')||document.scrollingElement;
+    const mv=ev=>{const dy=ev.clientY-y0;el.style.transform=`translateY(${dy}px)`;const mid=el.getBoundingClientRect().top+el.offsetHeight/2;
+      to=blocks.filter((b,i)=>i!==from&&b.getBoundingClientRect().top+b.offsetHeight/2<mid).length;
+      blocks.forEach((b,i)=>b.classList.toggle('dropafter',i!==from&&i===(to>=from?to:to-1)&&to!==from));
+      const r=scroller.getBoundingClientRect?scroller.getBoundingClientRect():{top:0,bottom:innerHeight};if(ev.clientY<r.top+60)scroller.scrollTop-=12;else if(ev.clientY>r.bottom-60)scroller.scrollTop+=12};
+    const up=()=>{removeEventListener('pointermove',mv);removeEventListener('pointerup',up);removeEventListener('pointercancel',up);
+      blocks.forEach(b=>{b.classList.remove('dropafter','dragging');b.style.transform=''});
+      if(to!==from){obj.exercises.splice(to,0,obj.exercises.splice(from,1)[0]);fixSS(obj);root.innerHTML=editorHTML(obj,mode);onChange()}};
+    addEventListener('pointermove',mv);addEventListener('pointerup',up);addEventListener('pointercancel',up)};
   root.oninput=e=>{
     const n=e.target.closest('[data-note]');if(n){obj.exercises[+n.dataset.note].notes=n.value;autoGrow(n);onChange();return}
     const i=e.target.closest('input[data-f]');if(!i)return;
@@ -150,27 +162,31 @@ function exQuick(id){
 
 /* ====== selector d'exercicis ====== */
 function pickExercises(multi=true){
-  return new Promise(res=>{let done=false;const sel=[];let q='',m='',o='';
+  return new Promise(res=>{let done=false;const sel=[];let q='',m='',o='',eq='';
     const L=openSheet({full:true,head:`<div class="sh-head"><button class="ibtn" data-close>${ic('x')}</button><h2>${multi?'Afegeix exercicis':'Tria un exercici'}</h2><button class="ibtn" data-new style="color:var(--ac)" aria-label="${t('Nou exercici')}">${ic('plus')}</button></div>
       <div style="padding:0 16px"><div class="search">${ic('search')}<input class="inp" id="pq" placeholder="Cerca…" autocomplete="off"></div>
       <div class="chips" style="margin-top:8px" id="po">${EX_ORIG.slice(0,4).map(([k,l])=>`<button class="chip ${k===''?'on':''}" data-o="${k}">${l}</button>`).join('')}</div>
-      <div class="chips" style="margin-top:4px" id="pm">${['',...Object.keys(MUSCLES)].map(k=>`<button class="chip ${k===''?'on':''}" data-m="${k}">${k?MUSCLES[k]:'Tots'}</button>`).join('')}</div></div>`,
+      <div class="chips" style="margin-top:4px" id="pm">${['',...Object.keys(MUSCLES)].map(k=>`<button class="chip ${k===''?'on':''}" data-m="${k}">${k?MUSCLES[k]:'Tots'}</button>`).join('')}</div>
+      <div class="chips" style="margin-top:4px" id="pe">${['',...Object.keys(EQUIP).filter(k=>k!=='none')].map(k=>`<button class="chip ${k===''?'on':''}" data-e="${k}">${k?EQUIP[k]:window.t('Tot el material')}</button>`).join('')}</div></div>`,
       body:`<div class="list" id="pl"></div><div style="height:70px"></div>`,onClose:()=>{if(!done)res(null)}});
     const foot=document.createElement('div');foot.style.cssText='position:absolute;left:16px;right:16px;bottom:calc(14px + var(--safe-b))';
     foot.innerHTML=`<button class="btn pri block hide" id="padd"></button>`;L.sheet.appendChild(foot);
     const badge=id=>sel.includes(id)?`<span class="chk" style="background:var(--ac);color:#fff;margin:0">${multi?sel.indexOf(id)+1:ic('check')}</span>`:'';
     const updSel=()=>{L.body.querySelectorAll('#pl .li[data-id]').forEach(r=>{const c=r.querySelector('.chk');if(c)c.remove();const b=badge(r.dataset.id);if(b)r.insertAdjacentHTML('beforeend',b)});
       const bt=foot.querySelector('#padd');bt.classList.toggle('hide',!sel.length);bt.textContent=`Afegeix ${sel.length} ${sel.length===1?'exercici':'exercicis'}`};
-    const fill=()=>{const cnt=usageCount();let list=filterEx(q,m,'').filter(x=>exOrigin(x,o,cnt));
-      if(!q&&!m&&!o){const rec=[];const seen=new Set();for(const w of S.workouts.slice(0,30))for(const x of w.exercises)if(!seen.has(x.exId)&&S.ex.has(x.exId)){seen.add(x.exId);rec.push(exOf(x.exId))}
-        const recIds=new Set(rec.slice(0,12).map(r=>r.id));
-        list=[...rec.slice(0,12),...list.filter(x=>!recIds.has(x.id))];}
-      const pl=L.body.querySelector('#pl');const rec0=!q&&!m&&!o&&S.workouts.length;
-      if(list.length)renderChunked(pl,list,x=>`${rec0&&x===list[0]?'<div class="small dim" style="padding:8px 2px 0;font-weight:700">RECENTS</div>':''}<div class="li" data-id="${esc(x.id)}" style="cursor:pointer">${exRow(x,badge(x.id))}</div>`);
+    const fill=()=>{const cnt=usageCount();let list=filterEx(q,m,eq).filter(x=>exOrigin(x,o,cnt));let hd={};
+      if(!q&&!o){const fav=(S.settings.favEx||[]).filter(id=>S.ex.has(id)).map(exOf).filter(x=>(!m||x.muscle===m)&&(!eq||x.equip===eq));
+        const rec=[];const seen=new Set(fav.map(x=>x.id));for(const w of S.workouts.slice(0,30))for(const x of w.exercises)if(!seen.has(x.exId)&&S.ex.has(x.exId)){const e=exOf(x.exId);if((!m||e.muscle===m)&&(!eq||e.equip===eq)){seen.add(x.exId);rec.push(e)}}
+        const top=[...fav,...rec.slice(0,12)];const ids=new Set(top.map(r=>r.id));
+        if(fav.length)hd[fav[0].id]=window.t('PREFERITS');if(rec.length)hd[rec[0].id]=window.t('RECENTS');if(top.length&&list.some(x=>!ids.has(x.id)))hd[(list.find(x=>!ids.has(x.id))||{}).id]=window.t('TOTS');
+        list=[...top,...list.filter(x=>!ids.has(x.id))];}
+      const pl=L.body.querySelector('#pl');
+      if(list.length)renderChunked(pl,list,x=>`${hd[x.id]?`<div class="small dim" style="padding:8px 2px 0;font-weight:700">${hd[x.id]}</div>`:''}<div class="li" data-id="${esc(x.id)}" style="cursor:pointer">${exRow(x,badge(x.id))}</div>`);
       else pl.innerHTML=`<div class="empty">Cap resultat. Toca + per crear-lo.</div>`;
       const b=foot.querySelector('#padd');b.classList.toggle('hide',!sel.length);b.textContent=`Afegeix ${sel.length} ${sel.length===1?'exercici':'exercicis'}`};
     const qi=L.sheet.querySelector('#pq');let qt=null;qi.oninput=()=>{q=qi.value;clearTimeout(qt);qt=setTimeout(fill,140)};
     L.sheet.querySelector('#po').onclick=e=>{const c=e.target.closest('[data-o]');if(!c)return;o=c.dataset.o;L.sheet.querySelectorAll('#po .chip').forEach(z=>z.classList.toggle('on',z===c));fill()};
+    L.sheet.querySelector('#pe').onclick=e=>{const c=e.target.closest('[data-e]');if(!c)return;eq=c.dataset.e;$$('#pe .chip',L.sheet).forEach(z=>z.classList.toggle('on',z===c));fill()};
     L.sheet.querySelector('#pm').onclick=e=>{const c=e.target.closest('[data-m]');if(!c)return;m=c.dataset.m;$$('#pm .chip',L.sheet).forEach(z=>z.classList.toggle('on',z===c));fill()};
     L.body.onclick=e=>{const r=e.target.closest('[data-id]');if(!r)return;const id=r.dataset.id;
       if(!multi){done=true;closeSheet(L);res([id]);return}
@@ -242,14 +258,14 @@ function renderWorkout(){
   const w=S.active;if(!w)return;
   $('#wk').innerHTML=`<div class="wk-top"><button class="ibtn" data-a="wkMin">${ic('min')}</button>
     <div class="t" data-a="wkRename"><b class="ell">${esc(w.name||'Entrenament')}</b><span data-elapsed>0:00</span></div>
-    <button class="ibtn hrb" data-a="hrConnect" title="Pulsòmetre" aria-label="${t('Pulsòmetre')}">❤<small>${t('Pulsòmetre')}</small></button><button class="ibtn" data-a="wkTimer" title="Temporitzador">${ic('timer')}</button>${w.started===false?`<button class="btn pri sm" data-a="wkBegin">${ic('play')} Comença</button>`:`<button class="btn ok sm" data-a="wkFinish">Acaba</button>`}</div>
+    <button class="ibtn hrb" data-a="hrConnect" title="Pulsòmetre" aria-label="${t('Pulsòmetre')}">${HR.on&&HR.bpm?`❤<small>${HR.bpm}</small>`:'❤'}</button><button class="ibtn" data-a="wkTimer" title="Temporitzador">${ic('timer')}</button>${w.started===false?`<button class="btn pri sm" data-a="wkBegin">${ic('play')} Comença</button>`:`<button class="btn ok sm" data-a="wkFinish">Acaba</button>`}</div>
     <div id="wkbody"></div><div id="rest" class="hide"></div>`;
   renderWorkoutBody();renderRest();tick();
 }
 function renderWorkoutBody(){
   const w=S.active,b=$('#wkbody');if(!w||!b)return;const st=b.scrollTop;
-  b.innerHTML=`${w.started===false?`<div class="card row" style="gap:10px;align-items:center;background:rgba(255,200,61,.1);margin-bottom:12px"><span style="font-size:22px">⏸</span><div class="grow"><b>${t('Encara no has començat')}</b><div class="small muted">${t('El temps comença quan toques Comença o marques la primera sèrie.')}</div></div><button class="btn pri sm" data-a="wkBegin">${ic('play')} ${t('Comença')}</button></div>`:''}<div class="wsum" id="wsum"></div>
-    ${w.exercises.length&&w.exercises.some(x=>x.sets.some(z=>!z.done))?`<button class="btn block" data-a="guided" style="margin:0 0 12px">▶ Mode guiat <span class="small muted">· encadena sèries i descansos</span></button>`:''}
+  b.innerHTML=`${w.started===false?`<div class="card row" style="gap:10px;align-items:center;background:rgba(255,200,61,.1);margin-bottom:12px"><span style="font-size:22px">⏸</span><div class="grow"><b>${t('Encara no has començat')}</b><div class="small muted">${t('El temps comença quan toques Comença o marques la primera sèrie.')}</div></div></div>`:''}<div class="wsum" id="wsum"></div>
+    ${w.exercises.some(x=>!isCardio(x.exId)&&x.sets.some(z=>!z.done))?`<button class="btn block" data-a="guided" style="margin:0 0 12px">▶ Mode guiat <span class="small muted">· encadena sèries i descansos</span></button>`:''}
     ${w.routineNotes?`<div class="card small muted" style="margin:0 0 12px">📝 ${esc(w.routineNotes)}</div>`:''}
     <div id="wked">${editorHTML(w,'live')}</div>
     ${!w.exercises.length?`<div class="empty"><div class="big">🏋️</div>Afegeix el primer exercici per començar</div>`:''}
@@ -258,15 +274,20 @@ function renderWorkoutBody(){
   b.scrollTop=st;
   const ctx=liveCtx();bindEditor($('#wked'),w,'live',(soft)=>{saveActiveSoon();updateWkSum()});updateWkSum();
 }
-function updateWkSum(){const w=S.active,el=$('#wsum');if(!w||!el)return;let vol=0,n=0;
-  w.exercises.forEach(x=>{const t=exOf(x.exId).type;x.sets.forEach(s=>{if(s.done){n++;if(s.type!=='w')vol+=setVol(s,t)}})});
+function updateWkSum(){const w=S.active,el=$('#wsum');if(!w||!el)return;let vol=0,n=0,dist=0;
+  w.exercises.forEach(x=>{const t=exOf(x.exId).type;x.sets.forEach(s=>{if(s.done){n++;if(s.type!=='w')vol+=setVol(s,t);if(s.d)dist+=+s.d||0}})});
   const tot=w.exercises.reduce((a,x)=>a+x.sets.length,0);
-  el.innerHTML=`<div><b data-elapsed></b>Durada</div><div><b>${fVol(vol)}</b>Volum</div><div><b>${n}/${tot}</b>Sèries</div>`;tick()}
+  // només cardio: durada, distància i pulsacions en comptes de kg i sèries
+  const cardio=w.exercises.length&&w.exercises.every(x=>isCardio(x.exId));
+  el.innerHTML=cardio?`<div><b data-elapsed></b>Durada</div><div><b>${dist?fDist(dist):'–'}</b>${t('Distància')}</div><div><b data-hrlive>${HR.on&&HR.bpm?HR.bpm:'–'}</b>${t('Pulsacions')}</div>`
+    :`<div><b data-elapsed></b>Durada</div><div><b>${fVol(vol)}</b>Volum</div><div><b>${n}/${tot}</b>Sèries</div>`;tick()}
 async function addExercisesLive(){const ids=await pickExercises(true);if(!ids||!ids.length)return;
   ids.forEach(id=>{S.active.exercises.push({exId:id,notes:'',rest:null,ss:null,sets:defaultSets(id,'live'),_prev:lastSets(id)})});
   renderWorkoutBody();saveActive();setTimeout(()=>{const b=$('#wkbody');b.scrollTo({top:b.scrollHeight,behavior:'smooth'})},80)}
 
-function wkBegin(){const w=S.active;if(!w||w.started!==false)return;w.start=Date.now();w.started=true;saveActive();renderWorkout();toast('▶ Comença el temps')}
+function wkBegin(){const w=S.active;if(!w||w.started!==false)return;const old=w.start;w.start=Date.now();
+  // les pulsacions d'abans de començar passen a comptar des del nou inici (abans quedaven desordenades)
+  if(w.hr&&w.hr.length){const d=Math.round((w.start-old)/1000);w.hr=w.hr.map(([t,b])=>[t-d,b]).filter(x=>x[0]>=0)}w.started=true;saveActive();renderWorkout();toast('▶ Comença el temps')}
 function checkSet(xi,si){
   if(S.active&&S.active.started===false)wkBegin();
   const w=S.active,x=w.exercises[xi],s=x.sets[si],t=xType(x);
@@ -441,6 +462,11 @@ function selfCompare(w){let best=null;
     const old=S.workouts.filter(o=>o.id!==w.id&&o.start<w.start-24*DAY&&o.start>w.start-50*DAY).flatMap(o=>o.exercises.filter(y=>y.exId===x.exId).map(y=>top(y.sets))).filter(Boolean).sort((a,b)=>b.v-a.v)[0];
     if(old&&now.v>old.v*1.01&&(!best||now.v/old.v>best.r))best={r:now.v/old.v,e,o:old.s,n:now.s,t}}
   return best?`<div class="card" style="background:rgba(74,222,128,.08)"><b>📈 ${t('Tu contra tu')}</b><div class="small" style="margin-top:4px">${esc(best.e.name)}: ${t('fa un mes')} ${fmtSet({...best.o,rpe:null},best.t)} → ${t('avui')} <b>${fmtSet({...best.n,rpe:null},best.t)}</b> (+${Math.round((best.r-1)*100)} %)</div></div>`:''}
+/* comparació amb l'última vegada que vas fer la mateixa rutina (o un entrenament amb el mateix nom) */
+function lastSameCompare(w){const prev=S.workouts.find(o=>o.id!==w.id&&o.start<w.start&&(w.routineId?o.routineId===w.routineId:o.name===w.name));if(!prev)return'';
+  const a=wkStats(w),b=wkStats(prev);const d=(x,y,f)=>{if(!y)return'';const p=Math.round((x-y)/y*100);return `<span style="color:${p>0?'var(--ok)':p<0?'var(--tx3)':'var(--tx2)'}">${p>0?'▲':p<0?'▼':'='}${p?Math.abs(p)+'%':''}</span>`};
+  return `<div class="card small"><b>${t('Respecte de l\'última vegada')}</b> <span class="muted">(${relDay(prev.start)})</span>
+    <div class="row" style="gap:14px;margin-top:6px;flex-wrap:wrap"><span>${t('Durada')} ${fDurLong(a.dur)} ${d(a.dur,b.dur)}</span>${a.vol||b.vol?`<span>${t('Volum')} ${fVol(a.vol)} ${d(a.vol,b.vol)}</span>`:''}<span>${t('Sèries')} ${a.sets} ${d(a.sets,b.sets)}</span></div></div>`}
 function summarySheet(w){
   const st=wkStats(w);const prs=workoutPRs(w);const n=S.workouts.length;
   const r=w.routineId&&S.routines.find(x=>x.id===w.routineId);
@@ -449,9 +475,11 @@ function summarySheet(w){
     <div class="field"><input class="inp" id="sname" value="${esc(w.name)}"></div>
     <div class="stats" style="margin-bottom:12px"><div class="stat"><b>${fDurLong(st.dur)}</b><span>Durada</span></div><div class="stat"><b>${fVol(st.vol)}</b><span>Volum</span></div><div class="stat"><b>${st.sets}</b><span>Sèries</span></div></div>${XS.html}${S.settings.why&&typeof WHY!=='undefined'&&WHY.find(x=>x[0]===S.settings.why)?`<p class="small muted center" style="margin:0 0 10px">${t('Un pas més')}: ${t(WHY.find(x=>x[0]===S.settings.why)[1]).toLowerCase()} ✓</p>`:''}${selfCompare(w)}${kcalLine(w)}
     ${prs.length?`<div class="card" style="background:rgba(255,200,61,.1)"><b style="color:var(--gold)">${prs.length} ${prs.length===1?'rècord nou':'rècords nous'}</b>${prs.map(p=>`<div class="small" style="margin-top:4px">${esc(exOf(p.exId).name)}: ${p.txt}</div>`).join('')}</div>`:''}
-    <div class="field"><textarea class="inp" id="snotes" placeholder="Com t'has sentit? (opcional)">${esc(w.notes)}</textarea></div>
-    ${painField(w)}
+    ${lastSameCompare(w)}
     <div class="field"><label>${t('Com ha anat?')}</label><div class="seg" id="smood">${['😫','😕','😐','🙂','🤩'].map((e,i)=>`<button data-m="${i+1}" class="${w.mood===i+1?'on':''}" aria-label="${i+1}/5">${e}</button>`).join('')}</div></div>
+    <details class="card" style="margin-bottom:12px"><summary class="small" style="cursor:pointer"><b>${t('Notes i molèsties')}</b> <span class="muted">(${t('opcional')})</span></summary>
+    <div class="field" style="margin-top:10px"><textarea class="inp" id="snotes" placeholder="Com t'has sentit? (opcional)">${esc(w.notes)}</textarea></div>
+    ${painField(w)}</details>
     ${typeof FB!=='undefined'&&FB.profile&&FB.profile.share?`<label class="row" style="gap:10px;margin:0 0 12px"><input type="checkbox" id="spriv" ${w.priv?'checked':''}><span class="small">${t('No el comparteixis amb els amics')}</span></label>`:''}
     <div class="col">${r?`<button class="btn block" id="supd">${ic('replay')} Actualitza la rutina amb aquests valors</button>`:`<button class="btn block" id="ssave">${ic('list')} Desa com a rutina</button>`}
     <button class="btn block" id="sshare">${ic('share')} Comparteix (imatges per a xarxes)</button>
