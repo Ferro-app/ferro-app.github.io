@@ -420,7 +420,11 @@ async function setTimer(xi,si){
   const target=['dist','wd','wt'].includes(e.type)?null:(s.t||(p&&p.t)||null);
   const v=target?await runTimer({title:e.name,sub:`Sèrie ${setLabel(x.sets,si)} · ${fDur(target)}`,phases:[{label:'Prepara\'t',secs:3,kind:'lead'},{label:'Aguanta!',secs:target,kind:'work'}]})
                 :await runTimer({title:e.name,sub:`Sèrie ${setLabel(x.sets,si)}`,up:true});
-  if(v){s.t=v;if(!s.done)checkSet(xi,si);else{renderWorkoutBody();saveActive()}}
+  if(v){s.t=v;
+    // caminar, cinta, bici…: el cronòmetre només sap el temps, així que es pregunta la distància (es pot ometre)
+    if(xType(x)==='dist'&&s.d==null){const pd=p&&p.d?String(p.d/1000).replace('.',DEC):'';
+      const km=await promptSheet(window.t('Quina distància has fet? (km)'),'',pd||'2,5',window.t('Desa'));const n=km!=null&&km!==''?num(String(km).replace(',','.')):null;if(n>0&&n<1000)s.d=Math.round(n*1000)}
+    if(!s.done)checkSet(xi,si);else{renderWorkoutBody();saveActive()}}
 }
 /* eina de temporitzador: compte enrere, cronòmetre i intervals (Tabata/EMOM) */
 function timerTool(){

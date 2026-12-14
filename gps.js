@@ -19,9 +19,14 @@ const FerroGeo={
   _id:null,_nid:null,
   start(onPos,onErr){
     const BG=IS_APK&&window.Capacitor.Plugins&&window.Capacitor.Plugins.BackgroundGeolocation;
-    if(BG){BG.addWatcher({backgroundTitle:'Ferro',backgroundMessage:window.t('Gravant l\'activitat amb GPS'),requestPermissions:true,stale:false,distanceFilter:0},(l,e)=>{
-        if(e){if(e.code==='NOT_AUTHORIZED'){onErr&&onErr({code:1});confirmSheet(window.t('Cal permís d\'ubicació'),window.t('Obre la configuració i dona permís d\'ubicació a Ferro.'),window.t('Obre la configuració')).then(ok=>{if(ok)BG.openSettings()})}else onErr&&onErr({code:2});return}
-        if(l)onPos({lat:l.latitude,lon:l.longitude,alt:l.altitude,acc:l.accuracy,spd:l.speed,t:l.time||Date.now()})}).then(id=>{this._nid=id});return}
+    if(BG){Promise.resolve(BG.addWatcher({backgroundTitle:'Ferro',backgroundMessage:window.t('Gravant l\'activitat amb GPS'),requestPermissions:true,stale:false,distanceFilter:0},(l,e)=>{
+        if(e){if(e.code==='NOT_AUTHORIZED'){onErr&&onErr({code:1,quiet:1});
+            // dos casos diferents: la ubicació del mòbil apagada, o el permís de Ferro sense «ubicació precisa»
+            const off=/disabled/i.test(e.message||'');const BL=window.Capacitor.Plugins.BluetoothLe;
+            if(off)confirmSheet(window.t('La ubicació del mòbil està apagada'),window.t('Activa la ubicació (al menú de dalt de tot del mòbil) i torna a començar l\'activitat.'),window.t('Activa la ubicació')).then(ok=>{if(ok){if(BL&&BL.openLocationSettings)BL.openLocationSettings().catch(()=>BG.openSettings());else BG.openSettings()}});
+            else confirmSheet(window.t('Cal permís d\'ubicació precisa'),window.t('A la configuració de Ferro: Permisos → Ubicació → «Permet només mentre s\'utilitza l\'app» i activa «Utilitza la ubicació precisa».'),window.t('Obre la configuració')).then(ok=>{if(ok)BG.openSettings()})}
+          else onErr&&onErr({code:2});return}
+        if(l)onPos({lat:l.latitude,lon:l.longitude,alt:l.altitude,acc:l.accuracy,spd:l.speed,t:l.time||Date.now()})})).then(id=>{this._nid=id}).catch(()=>{});return}
     if(!('geolocation' in navigator)){onErr&&onErr({message:'Aquest dispositiu no té GPS'});return}
     this._id=navigator.geolocation.watchPosition(p=>onPos({lat:p.coords.latitude,lon:p.coords.longitude,alt:p.coords.altitude,acc:p.coords.accuracy,spd:p.coords.speed,t:p.timestamp||Date.now()}),onErr,{enableHighAccuracy:true,maximumAge:0,timeout:30000})},
   stop(){if(this._id!=null)navigator.geolocation.clearWatch(this._id);this._id=null;if(this._nid!=null){try{window.Capacitor.Plugins.BackgroundGeolocation.removeWatcher({id:this._nid})}catch(e){}this._nid=null}}
@@ -59,7 +64,9 @@ function routeSVG(tr,w=120,h=70){if(!tr||tr.length<2)return'';let a=1e9,b=-1e9,c
 let G=null;// {sport,start,tr:[],paused,pauseAt,pausedMs,last,lastFix,acc,dist,...}
 let gpsWake=null,gpsT=null,gpsMap=null,gpsSaveT=null;
 async function gpsWakeOn(){try{if('wakeLock' in navigator&&(!gpsWake||gpsWake.released))gpsWake=await navigator.wakeLock.request('screen')}catch(e){}}
-document.addEventListener('visibilitychange',()=>{if(G&&!document.hidden){gpsWakeOn();gpsRender()}});
+document.addEventListener('visibilitychange',()=>{if(G&&!document.hidden){gpsWakeOn();gpsRender();
+  // tornes de la configuració (ubicació activada o permís donat) i encara no hi ha senyal: torna a engegar el GPS
+  if(!G.nogps&&(!G.lastFix||Date.now()-G.lastFix>60000))gpsStartWatch()}});
 function gpsSave(){clearTimeout(gpsSaveT);gpsSaveT=setTimeout(()=>DB.put('kv',{id:'gps',g:G}),800)}
 // en amagar o tancar l'app, es desa al moment (no es perd l'últim tros del recorregut)
 const gpsFlush=()=>{if(gpsSaveT&&G){clearTimeout(gpsSaveT);gpsSaveT=null;DB.put('kv',{id:'gps',g:G})}};addEventListener('pagehide',gpsFlush);document.addEventListener('visibilitychange',()=>{if(document.hidden)gpsFlush()});
@@ -119,7 +126,7 @@ function gpsStartWatch(){
     if(last){const d=hav({lat:last[0],lon:last[1]},p);if(d<Math.max(4,p.acc*0.75))return;if(p.spd!=null&&p.spd<0.4&&d<p.acc*1.5)return;if(dt>0&&d/dt>sportOf(G.sport).max)return;G.dist+=d}
     G.tr.push([+p.lat.toFixed(6),+p.lon.toFixed(6),p.alt!=null?Math.round(p.alt):null,last?dt:0,G._resumed?1:0]);G._resumed=0;G._lt=p.t;
     gpsAnnounce();gpsSave();gpsRender(true)},
-  e=>{if(e.code===1)toast('Cal permís d\'ubicació per fer servir el GPS');else if(e.code===2&&!G._warned){G._warned=1;toast('GPS sense senyal. Surt a l\'exterior.')}gpsRender()});
+  e=>{if(e.code===1&&!e.quiet)toast('Cal permís d\'ubicació per fer servir el GPS');else if(e.code===2&&!G._warned){G._warned=1;toast('GPS sense senyal. Surt a l\'exterior.')}gpsRender()});
 }
 function gpsElapsed(){if(!G)return 0;const now=G.paused?G.pauseAt:Date.now();return Math.max(0,(now-G.start-G.pausedMs)/1000)}
 function gpsAnnounce(){const sp=sportOf(G.sport);const unit=sp.mode==='swim'?500:1000;
@@ -137,7 +144,7 @@ function gpsOpen(){
     ${G.plan?`<div class="card" id="gPlan" style="margin:8px 0;padding:10px 12px">${planBox()}</div>`:''}
     <div id="gGps" class="small muted" style="text-align:center;margin:6px 0"></div>
     <div class="row" style="gap:10px"><button class="btn block" id="gPause"></button>${G.nogps?'':`<button class="btn block" id="gLap">⏱ ${t('Volta')}${G.laps&&G.laps.length?' '+(G.laps.length+1):''}</button>`}<button class="btn pri block" id="gEnd">${ic('check')} Finalitza</button></div>
-    <p class="small dim" style="text-align:center;margin-top:10px">${G.nogps?'El temps compta encara que tanquis l\'app.':'Deixa la pantalla encesa i l\'app oberta: el navegador atura el GPS si bloqueges el mòbil.'}</p>`});
+    <p class="small dim" style="text-align:center;margin-top:10px">${G.nogps?'El temps compta encara que tanquis l\'app.':(IS_APK?'Pots bloquejar el mòbil: el GPS continua gravant.':'Deixa la pantalla encesa i l\'app oberta: el navegador atura el GPS si bloqueges el mòbil.')}</p>`});
   gpsMap=null;if(!G.nogps)makeMap(L0.body.querySelector('#gmap'),G.tr.map(p=>[p[0],p[1]])).then(o=>{gpsMap=o;gpsMap.me=L.circleMarker([0,0],{radius:7,color:'#fff',weight:3,fillColor:acc(),fillOpacity:1});gpsRender(true)}).catch(()=>{L0.body.querySelector('#gmap').innerHTML='<div class="small muted" style="padding:30px;text-align:center">Mapa no disponible sense connexió. El recorregut es grava igualment.</div>'});
   L0.body.querySelector('#gPause').onclick=gpsTogglePause;L0.body.querySelector('#gEnd').onclick=gpsFinish;
   // números grans i alt contrast (per veure-ho al sol) i bloqueig contra tocs sense voler (mantén premut per desbloquejar)
