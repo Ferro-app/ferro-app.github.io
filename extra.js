@@ -223,7 +223,7 @@ async function zip(str){const cs=new CompressionStream('deflate-raw');const w=cs
 async function unzip(u8){const ds=new DecompressionStream('deflate-raw');const w=ds.writable.getWriter();w.write(u8);w.close();return new TextDecoder().decode(await new Response(ds.readable).arrayBuffer())}
 async function routineLink(r,withNotes){
   const custom=[...new Set(r.exercises.map(x=>x.exId))].map(exOf).filter(e=>e.custom).map(e=>({id:e.id,name:e.name,en:e.en,muscle:e.muscle,equip:e.equip,type:e.type,sec:e.sec}));
-  const o={n:r.name,no:withNotes?r.notes:'',x:r.exercises.map(x=>({e:x.exId,no:withNotes?x.notes:'',r:x.rest,s:x.ss,tm:x.timer||null,z:x.sets.map(s=>[s.type||'n',s.w??null,s.r??null,s.r2??null,s.t??null,s.d??null])})),c:custom};
+  const o={n:r.name,no:withNotes?r.notes:'',x:r.exercises.map(x=>({e:x.exId,no:withNotes?x.notes:'',r:x.rest,s:x.ss,tm:x.timer||null,...(x.tmode?{md:x.tmode}:{}),...(x.tempo?{tp:x.tempo}:{}),...(x.uni?{u:1}:{}),z:x.sets.map(s=>[s.type||'n',s.w??null,s.r??null,s.r2??null,s.t??null,s.d??null,...(s.pct?[s.pct]:[])])})),c:custom};
   const base=location.origin+location.pathname;
   return base+'#r='+b64u.enc(await zip(JSON.stringify(o)));
 }
@@ -244,11 +244,12 @@ async function shareRoutine(r){
 async function checkIncomingRoutine(){
   const m=location.hash.match(/#r=([A-Za-z0-9_-]+)/);if(!m)return;history.replaceState(null,'',location.pathname+location.search);
   let o;try{o=JSON.parse(await unzip(b64u.dec(m[1])))}catch(e){toast('L\'enllaç de la rutina no és vàlid');return}
-  if(!o||!Array.isArray(o.x)){toast('L\'enllaç de la rutina no és vàlid');return}
+  if(o&&Array.isArray(o.x))o.x=o.x.filter(x=>x&&typeof x.e==='string'&&Array.isArray(x.z));
+  if(!o||!Array.isArray(o.x)||!o.x.length){toast('L\'enllaç de la rutina no és vàlid');return}
   const ok=await confirmSheet('Afegir rutina compartida?',`<b>${esc(o.n)}</b> · ${o.x.length} exercicis<br><span class="small">${o.x.map(x=>esc((S.ex.get(x.e)||(o.c||[]).find(c=>c.id===x.e)||{name:'?'}).name)).join(' · ')}</span>`,'Afegeix-la');
   if(!ok)return;
   for(const c0 of o.c||[]){const c=cleanEx(c0);if(c&&!S.ex.has(c.id)){const e={...c,custom:true};S.ex.set(e.id,e);await DB.put('ex',e)}}
-  const r0={id:'r_'+uid(),name:o.n,folderId:null,order:S.routines.length,notes:o.no||'',exercises:o.x.map(x=>({exId:x.e,notes:x.no||'',rest:x.r??null,ss:x.s??null,timer:x.tm||null,sets:x.z.map(z=>({type:z[0],w:z[1],r:z[2],r2:z[3],t:z[4],d:z[5]}))}))};
+  const r0={id:'r_'+uid(),name:o.n,folderId:null,order:S.routines.length,notes:o.no||'',exercises:o.x.map(x=>({exId:x.e,notes:x.no||'',rest:x.r??null,ss:x.s??null,timer:x.tm||null,...(x.md?{tmode:x.md}:{}),...(x.tp?{tempo:x.tp}:{}),uni:!!x.u,sets:x.z.filter(Array.isArray).map(z=>({type:z[0],w:z[1],r:z[2],r2:z[3],t:z[4],d:z[5],...(z[6]?{pct:z[6]}:{})}))}))};
   const r=cleanRoutine(r0);S.routines.push(r);await DB.put('routines',r);goTab('routines');toast('Rutina afegida ✓');
 }
 
