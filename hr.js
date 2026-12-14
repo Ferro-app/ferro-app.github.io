@@ -4,6 +4,29 @@
 const HR_SV='0000180d-0000-1000-8000-00805f9b34fb',HR_CH='00002a37-0000-1000-8000-00805f9b34fb';
 const BLE=()=>IS_APK&&window.Capacitor&&Capacitor.Plugins&&Capacitor.Plugins.BluetoothLe;
 const hexDV=h=>{const b=(String(h||'').replace(/[^0-9a-f]/gi,'').match(/../g)||[]).map(x=>parseInt(x,16));return new DataView(new Uint8Array(b).buffer)};
+/* cerca pròpia a l'APK: mostra les bandes a mesura que apareixen (el diàleg d'Android només filtrava pel servei
+   i moltes bandes no l'anuncien fins que t'hi connectes, per això no en trobava cap) */
+const HR_NAMES=/\b(hr|hrm|heart|pulse|polar|h10|h9|oh1|verity|suunto|smart sensor|garmin|wahoo|tickr|coospo|magene|kalenji|decathlon|xoss|moofit|cyclus|igpsport|bryton|scosche|rhythm|amazfit|chileaf|geonaute)\b/i;
+function hrScanSheet(B){return new Promise(async res=>{let done=false;const seen=new Map();let lis=null,to=null;
+  const stop=async()=>{clearTimeout(to);try{await B.stopLEScan()}catch(e){}try{lis&&await lis.remove()}catch(e){}};
+  const finish=d=>{if(done)return;done=true;stop();closeSheet(L);res(d)};
+  const L=openSheet({title:'❤ '+window.t('Busca la banda'),body:`<p class="small muted" style="margin:0 0 10px">${window.t('Posa\'t la banda (amb la pell una mica humida) i espera uns segons.')}</p>
+    <div id="hrloc"></div><div class="card list" style="padding:0 12px" id="hrlist"><div class="li small muted" id="hrwait">📡 ${window.t('Buscant…')}</div></div>
+    <details class="small muted" style="margin-top:12px"><summary>${window.t('No la trobo')}</summary><ul style="margin:6px 0 0 18px;padding:0">
+      <li>${window.t('Treu-la de l\'app del rellotge o de Suunto/Garmin: si hi està connectada, no es deixa veure.')}</li>
+      <li>${window.t('Activa el Bluetooth i la ubicació del mòbil (Android ho demana per buscar dispositius).')}</li>
+      <li>${window.t('Mulla els elèctrodes i apreta-la bé al pit: sense contacte, moltes bandes s\'apaguen.')}</li></ul></details>`,
+    onClose:()=>{if(!done){done=true;stop();res(null)}}});
+  const paint=()=>{const box=L.body.querySelector('#hrlist');if(!box)return;const arr=[...seen.values()].sort((a,b)=>(b.hr-a.hr)||((b.rssi||-200)-(a.rssi||-200)));
+    if(!arr.length)return;box.innerHTML=arr.map(d=>`<button class="li" data-dev="${esc(d.id)}" style="width:100%;text-align:left"><span style="font-size:20px;width:28px">${d.hr?'❤':'🔵'}</span><div class="grow"><b>${esc(d.name||window.t('Sense nom'))}</b><div class="tiny dim">${d.hr?window.t('Banda de pulsacions'):window.t('Altres dispositius')}${d.rssi?` · ${d.rssi>-65?window.t('a prop'):d.rssi>-85?window.t('mitjà'):window.t('lluny')}`:''}</div></div>${ic('right')}</button>`).join('')};
+  L.body.onclick=e=>{const b=e.target.closest('[data-dev]');if(!b)return;const d=seen.get(b.dataset.dev);if(d)finish({deviceId:d.id,name:d.name})};
+  try{const le=await B.isLocationEnabled();if(le&&le.value===false){const box=L.body.querySelector('#hrloc');box.innerHTML=`<div class="card" style="border:1px solid var(--warm);margin-bottom:10px"><b>📍 ${window.t('La ubicació del mòbil està apagada')}</b><div class="small muted" style="margin:4px 0 8px">${window.t('Sense ubicació, Android no deixa trobar la banda.')}</div><button class="btn sm" id="hrlocb">${window.t('Activa la ubicació')}</button></div>`;box.querySelector('#hrlocb').onclick=()=>B.openLocationSettings().catch(()=>{})}}catch(e){}
+  try{lis=await B.addListener('onScanResult',r=>{const dv=r&&r.device;if(!dv||!dv.deviceId)return;const uu=(r.uuids||[]).map(x=>String(x).toLowerCase());
+      const name=r.localName||dv.name||'';const hr=uu.includes(HR_SV)||HR_NAMES.test(name);if(!name&&!hr)return;
+      const o=seen.get(dv.deviceId)||{id:dv.deviceId};o.name=name||o.name;o.hr=o.hr||hr;o.rssi=r.rssi;seen.set(dv.deviceId,o);paint()});
+    await B.requestLEScan({allowDuplicates:false,scanMode:2});
+    to=setTimeout(()=>{stop();const w=L.body.querySelector('#hrwait');if(w)w.textContent=window.t('No n\'he trobat cap. Mira els consells de sota i torna-ho a provar.');},45000)}
+  catch(e){const w=L.body.querySelector('#hrwait');if(w)w.textContent=errMsg('bluetooth '+(e&&e.message||e))}})}
 const HR={dev:null,ch:null,bpm:0,on:false,lastT:0,
   supported(){return !!(BLE()||navigator.bluetooth&&navigator.bluetooth.requestDevice)},
   async _nInit(){const B=BLE();if(!this._ni){await B.initialize({androidNeverForLocation:false});this._ni=1}
@@ -16,7 +39,7 @@ const HR={dev:null,ch:null,bpm:0,on:false,lastT:0,
     await B.startNotifications({deviceId:id,service:HR_SV,characteristic:HR_CH});this.dev={id,native:1};this.on=true;hrPill()},
   async connect(){
     if(BLE()){try{if(await this.auto())return true;const B=await this._nInit();
-        const d=await B.requestDevice({services:[HR_SV]});if(!d||!d.deviceId)return false;
+        const d=await hrScanSheet(B);if(!d||!d.deviceId)return false;
         S.settings.hrName=d.name||S.settings.hrName||'Banda';S.settings.hrId=d.deviceId;saveSettings();this._nl=0;
         await this._nLink(d.deviceId);toast(`❤ Connectat a ${esc(d.name||'la banda')}`);return true}
       catch(e){const m=String(e&&e.message||e);if(!/cancel/i.test(m))toast(errMsg('bluetooth '+m));return false}}
