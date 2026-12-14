@@ -181,5 +181,5 @@ ACT.freezeInfo=()=>{const I=weekStreakInfo();openSheet({title:'❄️ '+t('Pausa
   <div class="card center"><b style="font-size:20px">${I.ready?t('Tens una pausa disponible'):I.toNext+' '+t('setmanes actives més per guanyar-ne una')}</b>${I.frozen?`<div class="small muted" style="margin-top:4px">${t('Pauses usades en aquesta ratxa')}: ${I.frozen}</div>`:''}</div>
   <p class="small muted">${t('Fallar una setmana no desfà l\'hàbit: el que compta és tornar-hi.')}</p>`})};
 ACT.soreKeep=async()=>{S.settings.soreAt=Date.now();await saveSettings();render(true)};
-ACT.soreClear=async()=>{S.settings.sore=[];S.settings.soreAt=Date.now();await saveSettings();toast(t('Que bé! 💪'));render(true)};
+ACT.soreClear=async()=>{S.settings.sore=[];S.settings.soreSide={};S.settings.soreAt=Date.now();await saveSettings();toast(t('Que bé! 💪'));render(true)};
 ACT.editWorkout=el=>{const w=S.workouts.find(x=>x.id===el.dataset.id);if(w)openWorkoutEditor(w)};

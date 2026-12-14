@@ -16,8 +16,8 @@ const sportOf=k=>{const n=SPORTS_NOGPS.find(x=>x[0]===k);if(n)return {k:n[0],nam
   const s=SPORTS.find(x=>x[0]===k)||SPORTS[SPORTS.length-1];return {k:s[0],name:s[1],emo:s[2],mode:s[3],max:s[4]*3/3.6+6}};
 /* A l'APK d'Android (Capacitor) fa servir el GPS natiu en segon pla: funciona amb la pantalla apagada */
 const FerroGeo={
-  _id:null,_nid:null,
-  start(onPos,onErr){
+  _id:null,_nid:null,_gen:0,
+  start(onPos,onErr){const gen=++this._gen;
     const BG=IS_APK&&window.Capacitor.Plugins&&window.Capacitor.Plugins.BackgroundGeolocation;
     if(BG){Promise.resolve(BG.addWatcher({backgroundTitle:'Ferro',backgroundMessage:window.t('Gravant l\'activitat amb GPS'),requestPermissions:true,stale:false,distanceFilter:0},(l,e)=>{
         if(e){if(e.code==='NOT_AUTHORIZED'){onErr&&onErr({code:1,quiet:1});
@@ -26,10 +26,10 @@ const FerroGeo={
             if(off)confirmSheet(window.t('La ubicació del mòbil està apagada'),window.t('Activa la ubicació (al menú de dalt de tot del mòbil) i torna a començar l\'activitat.'),window.t('Activa la ubicació')).then(ok=>{if(ok){if(BL&&BL.openLocationSettings)BL.openLocationSettings().catch(()=>BG.openSettings());else BG.openSettings()}});
             else confirmSheet(window.t('Cal permís d\'ubicació precisa'),window.t('A la configuració de Ferro: Permisos → Ubicació → «Permet només mentre s\'utilitza l\'app» i activa «Utilitza la ubicació precisa».'),window.t('Obre la configuració')).then(ok=>{if(ok)BG.openSettings()})}
           else onErr&&onErr({code:2});return}
-        if(l)onPos({lat:l.latitude,lon:l.longitude,alt:l.altitude,acc:l.accuracy,spd:l.speed,t:l.time||Date.now()})})).then(id=>{this._nid=id}).catch(()=>{});return}
+        if(l)onPos({lat:l.latitude,lon:l.longitude,alt:l.altitude,acc:l.accuracy,spd:l.speed,t:l.time||Date.now()})})).then(id=>{if(gen!==this._gen){try{BG.removeWatcher({id})}catch(e){}return}this._nid=id}).catch(()=>{});return}
     if(!('geolocation' in navigator)){onErr&&onErr({message:'Aquest dispositiu no té GPS'});return}
     this._id=navigator.geolocation.watchPosition(p=>onPos({lat:p.coords.latitude,lon:p.coords.longitude,alt:p.coords.altitude,acc:p.coords.accuracy,spd:p.coords.speed,t:p.timestamp||Date.now()}),onErr,{enableHighAccuracy:true,maximumAge:0,timeout:30000})},
-  stop(){if(this._id!=null)navigator.geolocation.clearWatch(this._id);this._id=null;if(this._nid!=null){try{window.Capacitor.Plugins.BackgroundGeolocation.removeWatcher({id:this._nid})}catch(e){}this._nid=null}}
+  stop(){this._gen++;if(this._id!=null)navigator.geolocation.clearWatch(this._id);this._id=null;if(this._nid!=null){try{window.Capacitor.Plugins.BackgroundGeolocation.removeWatcher({id:this._nid})}catch(e){}this._nid=null}}
 };
 function hav(a,b){const R=6371e3,r=Math.PI/180;const dLa=(b.lat-a.lat)*r,dLo=(b.lon-a.lon)*r;const x=Math.sin(dLa/2)**2+Math.cos(a.lat*r)*Math.cos(b.lat*r)*Math.sin(dLo/2)**2;return 2*R*Math.asin(Math.sqrt(x))}
 const fKm=m=>(m/1000).toFixed(m<10000?2:1).replace('.',DEC)+' km';
@@ -99,7 +99,7 @@ async function gpsPickSport(){
   if(S.active){toast('Acaba primer l\'entrenament que tens en marxa');return}
   const kind=await menuSheet('Nova activitat',[{label:'📡  Amb GPS (córrer, bici, muntanya...)',v:'gps'},{label:'⏱️  Sense GPS (ioga, pàdel, gimnàs...)',v:'time'},{label:'📥  Importa un fitxer GPX (rellotge)',v:'gpx'}]);if(!kind)return;
   if(kind==='gpx'){importGPX();return}
-  const list=kind==='gps'?SPORTS:SPORTS_NOGPS;
+  const list=kind==='gps'?SPORTS:SPORTS_NOGPS.filter(x=>x[0]!=='castells');
   const v=await menuSheet(kind==='gps'?'Esport amb GPS':'Esport sense GPS',list.map(s=>({label:`${s[2]}  ${s[1]}`,v:s[0]})));if(!v)return;
   let name=sportOf(v).name;if(v==='custom'){name=await promptSheet('Quin esport?','','Ex: Surf, Escacs, Rem...','Comença');if(!name)return}
   let plan=null;if(kind==='gps'&&sportOf(v).mode==='pace'){const pk=await menuSheet(window.t('Com vols córrer?'),[{label:'🏃  '+window.t('Lliure'),v:'free'},...RUN_PLANS.map((p,i)=>({label:'🔁  '+window.t(p.n),v:'p'+i}))]);if(!pk)return;if(pk!=='free')plan=JSON.parse(JSON.stringify(RUN_PLANS[+pk.slice(1)]))}
@@ -176,6 +176,10 @@ async function gpsFinish(){if(!G)return;
   const w={id:'g_'+uid(),name:G.name,start:G.start,end,notes:'',routineId:null,exercises:[],src:G.nogps?'sport':'gps',
     gps:G.nogps?{sport:G.sport,dist:0,moving:el,elapsed:el,tr:[]}:{sport:G.sport,dist:Math.round(st.dist||G.dist),moving:Math.round(st.moving||el),elapsed:el,up:st.up,down:st.down,splits:st.splits,unit:st.unit,tr:G.tr,...(G.laps&&G.laps.length?{laps:(()=>{const pt=G.laps.reduce((a,l)=>({t:a.t+l.t,d:a.d+l.d}),{t:0,d:0});const L=[...G.laps];const rt=el-pt.t,rd=Math.round((st.dist||G.dist)-pt.d);if(rt>5)L.push({t:Math.round(rt),d:Math.max(0,rd)});return L})()}:{})}};
   if(G.hr&&G.hr.length)w.hr=hrSummary(G.hr);
+  // cinta, rem, piscina…: no hi ha GPS, però la distància la saps de la màquina (es pot ometre)
+  if(G.nogps&&['treadmill','elliptical','rowerg','swimpool','spin'].includes(G.sport)){const sw=G.sport==='swimpool';
+    const a=await promptSheet(window.t(sw?'Quants metres has nedat?':'Quina distància has fet? (km)'),'',sw?'1500':'5',window.t('Desa'));const n=a!=null&&a!==''?num(String(a).replace(',','.')):0;
+    if(n>0&&n<(sw?20000:500))w.gps.dist=Math.round(sw?n:n*1000)}
   if(typeof gearAuto==='function')gearAuto(w);
   gpsStop();closeSheet();
   S.workouts.unshift(w);S.workouts.sort((a,b)=>b.start-a.start);invalidate();await DB.put('workouts',w);
@@ -194,8 +198,9 @@ function gpsCard(w){const g=w.gps,sp=sportOf(g.sport);
   return `<div class="card tap" data-a="openWorkout" data-id="${w.id}"><div class="row" style="gap:12px"><div class="grow" style="min-width:0"><h3 class="ell">${sp.emo} ${esc(w.name||sp.name)}</h3><div class="small muted">${fDate(w.start)} · ${fTime(w.start)}</div>
   <div class="row small" style="gap:14px;margin-top:10px;flex-wrap:wrap">${g.dist?`<span><b>${fKm(g.dist)}</b></span>`:''}<span>${ic('clock','dim')} ${fDur(g.moving)}</span>${g.dist?`<span class="muted">${fPace(g.dist,g.moving,sp.mode)}</span>`:''}${g.up?`<span class="muted">↗ ${g.up} m</span>`:''}${w.hr?`<span class="muted">❤ ${w.hr.avg}</span>`:''}</div></div>${routeSVG(g.tr,96,72)}</div></div>`}
 function gpsDetail(w){const g=w.gps,sp=sportOf(g.sport);const best=g.splits&&g.splits.length?Math.min(...g.splits):0;
+  const pm=sp.mode!=='time'?sp.mode:g.sport==='swimpool'?'swim':g.sport==='spin'?'speed':'pace';
   if(!g.tr||g.tr.length<2)return `<div class="vhead">${backBtn()}<div class="grow" style="min-width:0"><h1 style="font-size:21px" class="ell">${sp.emo} ${esc(w.name||sp.name)}</h1><div class="small muted">${fDate(w.start)} · ${fTime(w.start)}</div></div><button class="ibtn" data-a="gpsMenu" data-id="${w.id}">${ic('dots')}</button></div>
-  <div class="stats" style="margin-bottom:12px"><div class="stat"><b>${fDur(g.moving)}</b><span>Durada</span></div>${g.dist>0?`<div class="stat"><b>${fKm(g.dist)}</b><span>Distància</span></div><div class="stat"><b>${fPace(g.dist,g.moving,sp.mode)}</b><span>${paceLbl(sp.mode)} mitjà</span></div>`:''}</div>${w.hr?`<div class="stats" style="margin-bottom:12px">`:''}${w.hr?`<div class="stat"><b>${w.hr.avg}</b><span>Pulsacions mitjanes</span></div><div class="stat"><b>${w.hr.max}</b><span>Pulsacions màximes</span></div></div>`:''}${kcalLine(w)}
+  <div class="stats" style="margin-bottom:12px"><div class="stat"><b>${fDur(g.moving)}</b><span>Durada</span></div>${g.dist>0?`<div class="stat"><b>${fKm(g.dist)}</b><span>Distància</span></div><div class="stat"><b>${fPace(g.dist,g.moving,pm)}</b><span>${paceLbl(pm)} mitjà</span></div>`:''}</div>${w.hr?`<div class="stats" style="margin-bottom:12px">`:''}${w.hr?`<div class="stat"><b>${w.hr.avg}</b><span>Pulsacions mitjanes</span></div><div class="stat"><b>${w.hr.max}</b><span>Pulsacions màximes</span></div></div>`:''}${kcalLine(w)}
   ${w.notes?`<div class="card small muted">📝 ${esc(w.notes)}</div>`:''}${hrCard(w)}${typeof gearRow==='function'?gearRow(w):''}${gpsActions(w)}`;
   setTimeout(()=>{const el=document.getElementById('gdmap');if(el&&!el._m){el._m=1;makeMap(el,g.tr.map(p=>[p[0],p[1]])).catch(()=>{el.innerHTML=routeSVG(g.tr,320,200)})}},30);
   return `<div class="vhead">${backBtn()}<div class="grow" style="min-width:0"><h1 style="font-size:21px" class="ell">${sp.emo} ${esc(w.name||sp.name)}</h1><div class="small muted">${fDate(w.start)} · ${fTime(w.start)}</div></div><button class="ibtn" data-a="gpsMenu" data-id="${w.id}">${ic('dots')}</button></div>
