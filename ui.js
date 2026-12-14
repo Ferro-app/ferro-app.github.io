@@ -390,8 +390,8 @@ function histFiltered(){const f=hfCfg();const q=normTxt(f.q);const now=new Date(
   if(f.per==='30')a=Date.now()-30*DAY;else if(f.per==='month')a=new Date(now.getFullYear(),now.getMonth(),1).getTime();
   else if(f.per==='year')a=new Date(now.getFullYear(),0,1).getTime();else if(f.per==='custom'){if(f.from)a=new Date(f.from+'T00:00').getTime();if(f.to)b=new Date(f.to+'T23:59:59').getTime()}
   return S.workouts.filter(w=>{if(w.start<a||w.start>b)return false;if(f.type!=='all'&&histKind(w)!==f.type)return false;
-    if(f.pr&&!(w.exercises||[]).some(x=>x.sets.some(s=>s.pr&&s.pr.length)))return false;
-    if(q){const txt=normTxt([w.name,w.notes,...(w.exercises||[]).map(x=>exOf(x.exId).name)].join(' '));if(!q.split(' ').every(z=>txt.includes(z)))return false}
+    if(f.pr&&!workoutPRs(w).length)return false; // les sèries desades no porten la marca de rècord: es calcula
+    if(q){const txt=normTxt([w.name,w.notes,...(w.exercises||[]).flatMap(x=>{const e=exOf(x.exId);return [e.name,e.en||'',window.t(e.name)]}),w.gps?window.t(sportOf(w.gps.sport).name):''].join(' '));if(!q.split(' ').every(z=>txt.includes(z)))return false}
     return true})}
 const normTxt=s=>String(s||'').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/\s+/g,' ').trim();
 function histFilterBar(){const f=hfCfg();const kinds=[...new Set(S.workouts.map(histKind))];
