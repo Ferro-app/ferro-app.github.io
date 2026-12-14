@@ -170,6 +170,7 @@ new MutationObserver(()=>{clearTimeout(a11yFix._t);a11yFix._t=setTimeout(()=>a11
 /* sense gestors en línia (CSP sense 'unsafe-inline'): data-tog alterna una classe, data-rmerr treu la imatge si no carrega */
 document.addEventListener('click',e=>{const el=e.target.closest&&e.target.closest('[data-tog]');if(el)el.classList.toggle(el.dataset.tog)});
 document.addEventListener('error',e=>{const el=e.target;if(el&&el.tagName==='IMG'&&el.hasAttribute('data-rmerr'))el.remove()},true);
+ACT.pickGear=el=>gearPick(el.dataset.id);
 ACT.freezeInfo=()=>{const I=weekStreakInfo();openSheet({title:'❄️ '+t('Pausa de ratxa'),body:`<p class="muted" style="margin-top:0">${t('Cada 4 setmanes actives guanyes una setmana de pausa. Si una setmana no pots entrenar (vacances, feina, malaltia), la pausa s\'usa sola i la ratxa no es trenca.')}</p>
   <div class="card center"><b style="font-size:20px">${I.ready?t('Tens una pausa disponible'):I.toNext+' '+t('setmanes actives més per guanyar-ne una')}</b>${I.frozen?`<div class="small muted" style="margin-top:4px">${t('Pauses usades en aquesta ratxa')}: ${I.frozen}</div>`:''}</div>
   <p class="small muted">${t('Fallar una setmana no desfà l\'hàbit: el que compta és tornar-hi.')}</p>`})};

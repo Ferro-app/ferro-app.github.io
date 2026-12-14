@@ -167,10 +167,12 @@ async function gpsFinish(){if(!G)return;
   const w={id:'g_'+uid(),name:G.name,start:G.start,end,notes:'',routineId:null,exercises:[],src:G.nogps?'sport':'gps',
     gps:G.nogps?{sport:G.sport,dist:0,moving:el,elapsed:el,tr:[]}:{sport:G.sport,dist:Math.round(st.dist||G.dist),moving:Math.round(st.moving||el),elapsed:el,up:st.up,down:st.down,splits:st.splits,unit:st.unit,tr:G.tr,...(G.laps&&G.laps.length?{laps:(()=>{const pt=G.laps.reduce((a,l)=>({t:a.t+l.t,d:a.d+l.d}),{t:0,d:0});const L=[...G.laps];const rt=el-pt.t,rd=Math.round((st.dist||G.dist)-pt.d);if(rt>5)L.push({t:Math.round(rt),d:Math.max(0,rd)});return L})()}:{})}};
   if(G.hr&&G.hr.length)w.hr=hrSummary(G.hr);
+  if(typeof gearAuto==='function')gearAuto(w);
   gpsStop();closeSheet();
   S.workouts.unshift(w);S.workouts.sort((a,b)=>b.start-a.start);invalidate();await DB.put('workouts',w);
   toast(`✓ ${esc(w.name)}: ${w.gps.dist?fKm(w.gps.dist):fDur(w.gps.moving)}`);confetti();render();pushView({v:'workout',id:w.id});
   if(typeof socialAfterSave==='function')try{socialAfterSave(w)}catch(e){}if(typeof badgesAfterSave==='function')try{badgesAfterSave()}catch(e){}if(typeof remindSync==='function')remindSync();
+  if(typeof gearCheck==='function')gearCheck();
   stravaAfterSave(w);
 }
 function gpsStop(){FerroGeo.stop();clearInterval(gpsT);G=null;gpsMap=null;DB.del('kv','gps').catch(()=>{});try{gpsWake&&gpsWake.release()}catch(e){}gpsWake=null;renderGpsMini()}
@@ -185,13 +187,13 @@ function gpsCard(w){const g=w.gps,sp=sportOf(g.sport);
 function gpsDetail(w){const g=w.gps,sp=sportOf(g.sport);const best=g.splits&&g.splits.length?Math.min(...g.splits):0;
   if(!g.tr||g.tr.length<2)return `<div class="vhead">${backBtn()}<div class="grow" style="min-width:0"><h1 style="font-size:21px" class="ell">${sp.emo} ${esc(w.name||sp.name)}</h1><div class="small muted">${fDate(w.start)} · ${fTime(w.start)}</div></div><button class="ibtn" data-a="gpsMenu" data-id="${w.id}">${ic('dots')}</button></div>
   <div class="stats" style="margin-bottom:12px"><div class="stat"><b>${fDur(g.moving)}</b><span>Durada</span></div>${w.hr?`<div class="stat"><b>${w.hr.avg}</b><span>Pulsacions mitjanes</span></div><div class="stat"><b>${w.hr.max}</b><span>Pulsacions màximes</span></div>`:''}</div>${kcalLine(w)}
-  ${w.notes?`<div class="card small muted">📝 ${esc(w.notes)}</div>`:''}${hrCard(w)}${gpsActions(w)}`;
+  ${w.notes?`<div class="card small muted">📝 ${esc(w.notes)}</div>`:''}${hrCard(w)}${typeof gearRow==='function'?gearRow(w):''}${gpsActions(w)}`;
   setTimeout(()=>{const el=document.getElementById('gdmap');if(el&&!el._m){el._m=1;makeMap(el,g.tr.map(p=>[p[0],p[1]])).catch(()=>{el.innerHTML=routeSVG(g.tr,320,200)})}},30);
   return `<div class="vhead">${backBtn()}<div class="grow" style="min-width:0"><h1 style="font-size:21px" class="ell">${sp.emo} ${esc(w.name||sp.name)}</h1><div class="small muted">${fDate(w.start)} · ${fTime(w.start)}</div></div><button class="ibtn" data-a="gpsMenu" data-id="${w.id}">${ic('dots')}</button></div>
   <div id="gdmap" class="gmap" style="height:260px;margin-bottom:12px"></div>
   <div class="stats" style="margin-bottom:8px"><div class="stat"><b>${fKm(g.dist)}</b><span>Distància</span></div><div class="stat"><b>${fDur(g.moving)}</b><span>Temps en moviment</span></div><div class="stat"><b>${fPace(g.dist,g.moving,sp.mode)}</b><span>${paceLbl(sp.mode)} mitjà</span></div></div>
   <div class="stats" style="margin-bottom:12px"><div class="stat"><b>${fDur(g.elapsed||g.moving)}</b><span>Temps total</span></div><div class="stat"><b>${g.up||0} m</b><span>Desnivell +</span></div><div class="stat"><b>${g.down||0} m</b><span>Desnivell −</span></div></div>
-  ${w.notes?`<div class="card small muted">📝 ${esc(w.notes)}</div>`:''}${hrCard(w)}
+  ${w.notes?`<div class="card small muted">📝 ${esc(w.notes)}</div>`:''}${typeof gearRow==='function'?gearRow(w):''}${hrCard(w)}
   ${g.laps&&g.laps.length?`<div class="card"><h3 style="margin-bottom:8px">${t('Voltes')}</h3><table class="tbl"><tr><th>#</th><th>${t('Temps')}</th><th>${t('Distància')}</th><th>${t('Ritme')}</th></tr>${g.laps.map((l,i)=>`<tr style="${l.k==='work'?'font-weight:700':l.k?'opacity:.65':''}"><td>${l.k?({wu:'🔥',work:'⚡',rest:'💤',cd:'🧊'})[l.k]:i+1}</td><td><b>${fDur(l.t)}</b></td><td>${fKm(l.d)}</td><td class="muted">${l.d>0?fPace(l.d,l.t,sp.mode):'–'}</td></tr>`).join('')}</table></div>`:''}
   ${g.splits&&g.splits.length?`<div class="card"><h3 style="margin-bottom:8px">Parcials per ${g.unit===100?'100 m':'km'}</h3>${g.splits.map((s,i)=>`<div class="row small" style="gap:10px;margin:5px 0"><span class="dim" style="width:28px">${g.unit===100?(i+1)*100:i+1}</span><div class="grow"><div style="height:8px;border-radius:4px;background:${s===best?'var(--ac)':'var(--card2)'};width:${Math.round(best/s*100)}%"></div></div><b style="width:70px;text-align:right">${sp.mode==='speed'?((g.unit/s)*3.6).toFixed(1).replace('.',DEC)+' km/h':fDur(s)}</b></div>`).join('')}</div>`:''}${gpsActions(w)}`}
 function gpsActions(w){return `<div class="col"><button class="btn block" data-a="shareCards" data-id="${w.id}">${ic('share')} Comparteix</button><button class="btn block" data-a="strava" data-id="${w.id}">🟧 ${w.strava?'Veure a Strava':'Penja a Strava'}</button></div>`}

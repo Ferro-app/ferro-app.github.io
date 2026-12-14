@@ -145,10 +145,10 @@ function settingsSheet(){
   const s=S.settings;
   const sw=(k,l,sub='')=>`<div class="li"><div class="grow"><b>${l}</b>${sub?`<div class="small muted">${sub}</div>`:''}</div><label class="switch"><input type="checkbox" data-sw="${k}" ${s[k]?'checked':''}><span></span></label></div>`;
   const panel=(k,body)=>`<div class="spanel" data-p="${k}" hidden><div class="sec spt"><h2>${t(PT[k]||'')}</h2></div>${body}</div>`;
-  const SEC=[['me','👤','Perfil i aparença','Nom, edat, pulsacions, idioma, tema'],['train','🏋️','Entrenament i avisos','Objectiu, descans, barra, notificacions'],
+  const SEC=[['me','👤','Perfil i aparença','Nom, edat, pulsacions, idioma, tema'],['train','🏋️','Entrenament i avisos','Objectiu, material, gimnasos, avisos'],
     ['devices','🔗','Connectivitat','Strava, Health Connect, pulsòmetre, importar i còpies'],['adv','🛠️','Avançat','Sense connexió, privadesa, errors']];
-  const GRP={me:['profile','app'],train:['train','alerts'],devices:['devices'],adv:['offline','adv']};
-  const PT={app:'Idioma i aparença',profile:'Perfil',train:'Entrenament',alerts:'Notificacions',offline:'Sense connexió',adv:'Avançat',devices:'Connexions'};
+  const GRP={me:['profile','app'],train:['train','gear','alerts'],devices:['devices'],adv:['offline','adv']};
+  const PT={app:'Idioma i aparença',profile:'Perfil',train:'Entrenament',alerts:'Notificacions',gear:'Material i gimnasos',offline:'Sense connexió',adv:'Avançat',devices:'Connexions'};
   const L=openSheet({title:'Configuració',full:true,body:`
     <div id="smenu" class="card menu" style="padding:2px 12px">${SEC.map(([k,e,l,d])=>`<button data-sp="${k}"><span style="font-size:22px;width:30px;text-align:center">${e}</span><span class="grow" style="text-align:left"><b style="display:block">${l}</b><span class="small muted">${d}</span></span>${ic('right','dim')}</button>`).join('')}</div>
     <p class="tiny dim center" style="margin-top:16px" id="sver">Ferro ${APP_VERSION}</p>
@@ -171,6 +171,7 @@ function settingsSheet(){
     <div class="field grow"><label>Descans per defecte</label><select class="inp" id="sr">${[0,30,45,60,75,90,120,150,180,240].map(n=>`<option value="${n}" ${n===s.rest?'selected':''}>${n?fDur(n):'Cap'}</option>`).join('')}</select></div></div>
     <div class="field"><label>Barra (${U()})</label><input class="inp" id="sb" inputmode="decimal" value="${fmtN(toDisp(s.bar),1)}"></div>
     <div class="card list" style="padding:0 12px">${sw('wake','Pantalla sempre encesa','Mentre entrenes')}${sw('rpe','Columna d\'esforç','Per saber com de dur ha estat cada sèrie. El coach ho fa servir per decidir si pujar pes.')}${sw('rir','Fes servir RIR en lloc de RPE','RIR: repeticions que et quedaven a la reserva (0 = al límit). RPE: esforç de 1 a 10.')}</div>`)}
+    ${panel('gear','<div id="gearbox"></div>')}
     ${panel('alerts',`<div class="card list" style="padding:0 12px">${sw('sound','So en acabar el descans')}${sw('vibrate','Vibració')}${sw('notify','Notificació de descans','Avisa encara que el mòbil estigui bloquejat')}</div>
     ${typeof remindSettingsHTML==='function'?remindSettingsHTML():''}${typeof ntSettingsHTML==='function'?ntSettingsHTML():''}`)}
     ${panel('devices',`<div class="card list" style="padding:0 12px;margin-bottom:12px">${sw('hrAuto','Connecta la banda de pulsacions en començar','Entrenaments i activitats')}<div class="li"><div class="grow"><b>Banda predefinida</b><div class="small muted">${s.hrName?esc(s.hrName):'Cap. Connecta-la un cop i quedarà desada.'}</div></div><button class="btn sm" id="shrb">${s.hrName?'Canvia':'Connecta'}</button></div></div>
@@ -192,7 +193,7 @@ function settingsSheet(){
     <button class="btn block" id="serr" style="margin-top:8px">Registre d'errors (${errLog().length})</button>
     <div class="sec"><h2>Perill</h2></div>
     <button class="btn bad block" id="swipe">${ic('trash')} Esborra totes les dades</button>`)}`,onClose:()=>render(true)});
-  const B=L.body;const save=()=>saveSettings();if(typeof bindRemind==='function')bindRemind(B);if(typeof bindNotif==='function')bindNotif(B);
+  const B=L.body;const save=()=>saveSettings();if(typeof bindRemind==='function')bindRemind(B);if(typeof bindNotif==='function')bindNotif(B);if(typeof bindGear==='function')bindGear(B);
   const show=k=>{if(k&&!GRP[k])k=Object.keys(GRP).find(g=>GRP[g].includes(k))||null;const ps=k?GRP[k]:[];
     B.querySelector('#smenu').hidden=!!k;B.querySelector('#sver').hidden=!!k;B.querySelector('#sbackb').hidden=!k;
     $$('.spanel',B).forEach(p=>{p.hidden=!ps.includes(p.dataset.p);p.querySelector('.spt').hidden=ps.length<2});

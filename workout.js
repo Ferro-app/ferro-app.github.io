@@ -167,16 +167,18 @@ function pickExercises(multi=true){
       <div style="padding:0 16px"><div class="search">${ic('search')}<input class="inp" id="pq" placeholder="Cerca…" autocomplete="off"></div>
       <div class="chips" style="margin-top:8px" id="po">${EX_ORIG.slice(0,4).map(([k,l])=>`<button class="chip ${k===''?'on':''}" data-o="${k}">${l}</button>`).join('')}</div>
       <div class="chips" style="margin-top:4px" id="pm">${['',...Object.keys(MUSCLES)].map(k=>`<button class="chip ${k===''?'on':''}" data-m="${k}">${k?MUSCLES[k]:'Tots'}</button>`).join('')}</div>
-      <div class="chips" style="margin-top:4px" id="pe">${['',...Object.keys(EQUIP).filter(k=>k!=='none')].map(k=>`<button class="chip ${k===''?'on':''}" data-e="${k}">${k?EQUIP[k]:window.t('Tot el material')}</button>`).join('')}</div></div>`,
+      <div class="chips" style="margin-top:4px" id="pe">${['',...(typeof gymById==='function'&&gymById((S.active&&S.active.gym)||S.settings.gymId)?['@gym']:[]),...Object.keys(EQUIP).filter(k=>k!=='none')].map(k=>`<button class="chip ${k===''?'on':''}" data-e="${k}">${k==='@gym'?'🏋️ '+esc(gymById((S.active&&S.active.gym)||S.settings.gymId).name):k?EQUIP[k]:window.t('Tot el material')}</button>`).join('')}</div></div>`,
       body:`<div class="list" id="pl"></div><div style="height:70px"></div>`,onClose:()=>{if(!done)res(null)}});
     const foot=document.createElement('div');foot.style.cssText='position:absolute;left:16px;right:16px;bottom:calc(14px + var(--safe-b))';
     foot.innerHTML=`<button class="btn pri block hide" id="padd"></button>`;L.sheet.appendChild(foot);
     const badge=id=>sel.includes(id)?`<span class="chk" style="background:var(--ac);color:#fff;margin:0">${multi?sel.indexOf(id)+1:ic('check')}</span>`:'';
     const updSel=()=>{L.body.querySelectorAll('#pl .li[data-id]').forEach(r=>{const c=r.querySelector('.chk');if(c)c.remove();const b=badge(r.dataset.id);if(b)r.insertAdjacentHTML('beforeend',b)});
       const bt=foot.querySelector('#padd');bt.classList.toggle('hide',!sel.length);bt.textContent=`Afegeix ${sel.length} ${sel.length===1?'exercici':'exercicis'}`};
-    const fill=()=>{const cnt=usageCount();let list=filterEx(q,m,eq).filter(x=>exOrigin(x,o,cnt));let hd={};
-      if(!q&&!o){const fav=(S.settings.favEx||[]).filter(id=>S.ex.has(id)).map(exOf).filter(x=>(!m||x.muscle===m)&&(!eq||x.equip===eq));
-        const rec=[];const seen=new Set(fav.map(x=>x.id));for(const w of S.workouts.slice(0,30))for(const x of w.exercises)if(!seen.has(x.exId)&&S.ex.has(x.exId)){const e=exOf(x.exId);if((!m||e.muscle===m)&&(!eq||e.equip===eq)){seen.add(x.exId);rec.push(e)}}
+    const gymNow=()=>typeof gymById==='function'&&gymById((S.active&&S.active.gym)||S.settings.gymId);
+    const eqOk=x=>!eq||(eq==='@gym'?(()=>{const g=gymNow();return !g||gymAllows(x,g.eq)})():x.equip===eq);
+    const fill=()=>{const cnt=usageCount();let list=filterEx(q,m,eq==='@gym'?'':eq).filter(x=>exOrigin(x,o,cnt)&&(eq!=='@gym'||eqOk(x)));let hd={};
+      if(!q&&!o){const fav=(S.settings.favEx||[]).filter(id=>S.ex.has(id)).map(exOf).filter(x=>(!m||x.muscle===m)&&eqOk(x));
+        const rec=[];const seen=new Set(fav.map(x=>x.id));for(const w of S.workouts.slice(0,30))for(const x of w.exercises)if(!seen.has(x.exId)&&S.ex.has(x.exId)){const e=exOf(x.exId);if((!m||e.muscle===m)&&eqOk(e)){seen.add(x.exId);rec.push(e)}}
         const top=[...fav,...rec.slice(0,12)];const ids=new Set(top.map(r=>r.id));
         if(fav.length)hd[fav[0].id]=window.t('PREFERITS');if(rec.length)hd[rec[0].id]=window.t('RECENTS');if(top.length&&list.some(x=>!ids.has(x.id)))hd[(list.find(x=>!ids.has(x.id))||{}).id]=window.t('TOTS');
         list=[...top,...list.filter(x=>!ids.has(x.id))];}
@@ -229,11 +231,14 @@ function startWorkout(src){
     else{const h=new Date().getHours();w.name=h<12?'Entrenament de matí':h<17?'Entrenament de migdia':h<21?'Entrenament de tarda':'Entrenament de nit'}
     w.exercises.forEach(x=>x._prev=lastSets(x.exId));
     if(src&&src.kind==='routine')applyDeload(w,src.r);
+    if(src&&src.gym)w.gym=src.gym;else if(typeof gymList==='function'&&gymList().length===1)w.gym=gymList()[0].id;
     S.active=w;prCache.clear();saveActive();openWorkout();
     if(!w.exercises.length)setTimeout(addExercisesLive,350);
   };
-  if(S.active){menuSheet('Ja tens un entrenament en curs',[{label:'Continua l\'actual',icon:'play',v:'c'},{label:'Descarta\'l i comença el nou',icon:'trash',v:'n',bad:true}]).then(v=>{if(v==='c')openWorkout();else if(v==='n'){S.active=null;go()}});return}
-  go();
+  // amb més d'un gimnàs, es tria on s'entrena (el generador ja ho porta)
+  const go2=()=>{if(!(src&&src.gym)&&typeof gymList==='function'&&gymList().length>1){gymPick().then(id=>{if(!id)return;src=Object.assign({},src||{},{gym:id});go()});return}go()};
+  if(S.active){menuSheet('Ja tens un entrenament en curs',[{label:'Continua l\'actual',icon:'play',v:'c'},{label:'Descarta\'l i comença el nou',icon:'trash',v:'n',bad:true}]).then(v=>{if(v==='c')openWorkout();else if(v==='n'){S.active=null;go2()}});return}
+  go2();
 }
 function openWorkout(){
   const wk=$('#wk');renderWorkout();wk.classList.add('open');

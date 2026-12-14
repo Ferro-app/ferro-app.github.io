@@ -128,12 +128,12 @@ async function stravaImport(){
     const nw=[];let skip=0;
     for(const a of acts){if(!a||!a.id){continue}
       if(known.has(String(a.id))||/^ferro-/.test(a.external_id||'')){skip++;continue}
-      const w=stravaToWorkout(a);if(!w){skip++;continue}
+      const w=stravaToWorkout(a);if(!w){skip++;continue}if(typeof gearAuto==='function')gearAuto(w);
       // ja hi ha un entrenament que comença gairebé a la mateixa hora? (gravat a Ferro i també al rellotge)
       if(S.workouts.some(x=>Math.abs(x.start-w.start)<3*60000)){skip++;continue}
       nw.push(w)}
     if(!nw.length){toast(`No hi ha activitats noves${skip?' ('+skip+' ja hi eren)':''}`);return}
-    await DB.putMany('workouts',nw);S.workouts.push(...nw);S.workouts.sort((a,b)=>b.start-a.start);invalidate();render();
+    await DB.putMany('workouts',nw);S.workouts.push(...nw);S.workouts.sort((a,b)=>b.start-a.start);invalidate();render();if(typeof gearCheck==='function')gearCheck();
     toast(`✓ ${nw.length} ${nw.length===1?'activitat importada':'activitats importades'}${skip?' · '+skip+' ja hi eren':''}`);
   }catch(e){logErr('Strava import: '+e.message);toast('Strava: '+errMsg(e))}}
 

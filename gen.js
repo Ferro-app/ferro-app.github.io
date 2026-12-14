@@ -50,7 +50,7 @@ const GEN_CARDIO={no:'Sense cardio',end:'Cardio al final',hiit:'HIIT al final'};
 const GEN_HARD=/pistol|nordic|muscle up|dragon|front lever|handstand|clap|snatch|clean|jerk|one arm push|l-sit|planche|kipping/i;
 const GEN_COMPOUND=new Set(['squat','hinge','lunge','hpush','vpush','hpull','vpull']);
 function genAllowed(e,o){
-  if(o.eq==='gym')return true;
+  if(o.eq==='gym'){const g=typeof gymById==='function'&&gymById(o.gymId||S.settings.gymId);return !g||gymAllows(e,g.eq)}
   const m=new Set(o.mat||[]);const n=(e.en||e.name||'');
   const eqOk={bw:1,none:1,other:1,db:m.has('db'),bar:m.has('bar'),ez:m.has('bar'),plate:m.has('bar'),kb:m.has('kb'),band:m.has('band'),susp:m.has('susp')}[e.equip];
   if(!eqOk)return false;
@@ -106,6 +106,7 @@ function genSheet(){
     <div class="col" style="margin-top:12px"><button class="btn pri block" id="ggo">${ic('play')} Comença</button><div class="row"><button class="btn grow" id="gnew">🔀 Un altre</button><button class="btn grow" id="gsave">${ic('list')} Desa com a rutina</button></div></div>`});
   const B=L.body;
   const form=()=>{B.querySelector('#gform').innerHTML=`<div class="field"><label>On entrenes?</label><div class="chips" id="geq" style="flex-wrap:wrap">${Object.entries(GEN_EQ).map(([k,l])=>`<button class="chip ${o.eq===k?'on':''}" data-v="${k}">${l}</button>`).join('')}</div></div>
+    ${o.eq==='gym'&&gymList().length?`<div class="field"><label>${t('Quin gimnàs?')}</label><div class="chips" id="ggym" style="flex-wrap:wrap">${gymList().map(g=>`<button class="chip ${(o.gymId||S.settings.gymId)===g.id?'on':''}" data-v="${g.id}">🏋️ ${esc(g.name)}</button>`).join('')}</div></div>`:''}
     ${o.eq==='home'?`<div class="field"><label>Quin material tens?</label><div class="chips" id="gmat" style="flex-wrap:wrap">${GEN_MAT.map(([k,l])=>`<button class="chip ${(o.mat||[]).includes(k)?'on':''}" data-v="${k}">${l}</button>`).join('')}</div><div class="tiny dim" style="margin-top:4px">${t('Si no en marques cap, només pes corporal.')}</div></div>`:''}
     <div class="field"><label>Temps que tens</label>${seg('gmin',[[15,'15 min'],[30,'30 min'],[45,'45 min'],[60,'60 min']],o.min)}</div>
     <div class="field"><label>Què vols treballar?</label><div class="chips" id="gfoc">${[...Object.entries(GEN_FOCUS).map(([k,v])=>[k,v.n]),['sport','🏅 Per a un esport']].map(([k,l])=>`<button class="chip ${o.focus===k?'on':''}" data-v="${k}">${l}</button>`).join('')}</div></div>
@@ -126,12 +127,12 @@ function genSheet(){
     x.exId=c[0].id;draw()});
   const save=()=>{S.settings.gen={...o};saveSettings()};
   B.addEventListener('click',e=>{const b=e.target.closest('[data-v]');if(!b)return;const p=b.parentElement.id;const v=b.dataset.v;
-    if(p==='gmin')o.min=+v;else if(p==='gfoc')o.focus=v;else if(p==='gsp')o.sport=v;else if(p==='geq')o.eq=v;else if(p==='glvl')o.lvl=v;else if(p==='gint')o.int=v;else if(p==='gcar')o.cardio=v;
+    if(p==='gmin')o.min=+v;else if(p==='gfoc')o.focus=v;else if(p==='gsp')o.sport=v;else if(p==='geq')o.eq=v;else if(p==='glvl')o.lvl=v;else if(p==='gint')o.int=v;else if(p==='gcar')o.cardio=v;else if(p==='ggym')o.gymId=v;
     else if(p==='gmat'){const m=new Set(o.mat||[]);m.has(v)?m.delete(v):m.add(v);o.mat=[...m]}else return;seed=Math.random();form();prev()});
   B.addEventListener('change',e=>{if(e.target.id==='gsore'){o.avoidSore=e.target.checked;prev()}});
   B.addEventListener('click',e=>{if(e.target.closest('#gsoreed'))soreSheet(()=>{seed=Math.random();form();prev()})});
   B.querySelector('#gnew').onclick=()=>{seed=Math.random();prev()};
-  B.querySelector('#ggo').onclick=()=>{if(!W||!W.exercises.length)return;save();closeSheet(L);startWorkout({kind:'routine',r:{id:null,name:W.name,exercises:clone(W.exercises)}})};
+  B.querySelector('#ggo').onclick=()=>{if(!W||!W.exercises.length)return;save();closeSheet(L);startWorkout({kind:'routine',gym:o.eq==='gym'?(o.gymId||S.settings.gymId||null):null,r:{id:null,name:W.name,exercises:clone(W.exercises)}})};
   B.querySelector('#gsave').onclick=async()=>{if(!W||!W.exercises.length)return;save();const r={id:'r_'+uid(),name:W.name.replace(/^⚡ /,''),folderId:null,order:S.routines.length,notes:'',exercises:clone(W.exercises)};S.routines.push(r);await DB.put('routines',r);toast('Rutina desada ✓');render(true)};
   form();prev();
 }
