@@ -141,4 +141,7 @@ function stravaAddImage(w){
   L.body.querySelector('[data-open]').onclick=()=>{window.open('https://www.strava.com/activities/'+w.strava.id,'_blank','noopener')}}
 
 /* APK: quan Strava torna a l'app (ferro://strava?code=… o l'enllaç verificat de la web) */
-if(IS_APK&&window.Capacitor.Plugins&&window.Capacitor.Plugins.App)window.Capacitor.Plugins.App.addListener('appUrlOpen',e=>{if(e&&e.url&&/strava/.test(e.url))stravaCheckReturn(e.url)});
+if(IS_APK&&window.Capacitor.Plugins&&window.Capacitor.Plugins.App){const A=window.Capacitor.Plugins.App;
+  A.addListener('appUrlOpen',e=>{if(e&&e.url&&/strava/.test(e.url))stravaCheckReturn(e.url)});
+  // si l'app s'ha obert en fred amb l'enllaç de tornada, l'esdeveniment pot arribar abans d'escoltar-lo
+  A.getLaunchUrl&&A.getLaunchUrl().then(r=>{if(r&&r.url&&/strava/.test(r.url)&&/[?&]code=/.test(r.url))stravaCheckReturn(r.url)}).catch(()=>{})}

@@ -93,6 +93,7 @@ textarea.inp{height:auto;min-height:70px;padding:10px 13px;resize:vertical}
 .switch input:checked+span{background:var(--ac)}
 .switch input:checked+span:after{transform:translateX(20px)}
 .list .li{display:flex;align-items:center;gap:12px;padding:12px 2px;border-bottom:1px solid var(--line)}
+.li:has(> .switch){display:flex;align-items:center;gap:12px}
 .list .li:last-child{border-bottom:0}
 
 /* exercise avatar */

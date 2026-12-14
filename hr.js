@@ -1,8 +1,25 @@
 'use strict';
 /* ===== Banda de pulsacions per Bluetooth (servei estàndard Heart Rate 0x180D) ===== */
+// a l'APK, Bluetooth natiu d'Android (plugin @capacitor-community/bluetooth-le); al navegador, Web Bluetooth
+const HR_SV='0000180d-0000-1000-8000-00805f9b34fb',HR_CH='00002a37-0000-1000-8000-00805f9b34fb';
+const BLE=()=>IS_APK&&window.Capacitor&&Capacitor.Plugins&&Capacitor.Plugins.BluetoothLe;
+const hexDV=h=>{const b=(String(h||'').replace(/[^0-9a-f]/gi,'').match(/../g)||[]).map(x=>parseInt(x,16));return new DataView(new Uint8Array(b).buffer)};
 const HR={dev:null,ch:null,bpm:0,on:false,lastT:0,
-  supported(){return !!(navigator.bluetooth&&navigator.bluetooth.requestDevice)},
+  supported(){return !!(BLE()||navigator.bluetooth&&navigator.bluetooth.requestDevice)},
+  async _nInit(){const B=BLE();if(!this._ni){await B.initialize({androidNeverForLocation:false});this._ni=1}
+    try{const e=await B.isEnabled();if(e&&e.value===false){try{await B.requestEnable()}catch(x){}}}catch(x){}return B},
+  async _nLink(id){const B=await this._nInit();
+    if(!this._nl){this._nl=1;await B.addListener('disconnected|'+id,()=>this._lost())}
+    await B.connect({deviceId:id,timeout:12000});
+    if(this._nn)try{await this._nn.remove()}catch(e){}
+    this._nn=await B.addListener(`notification|${id}|${HR_SV}|${HR_CH}`,ev=>this._val(hexDV(ev&&ev.value)));
+    await B.startNotifications({deviceId:id,service:HR_SV,characteristic:HR_CH});this.dev={id,native:1};this.on=true;hrPill()},
   async connect(){
+    if(BLE()){try{if(await this.auto())return true;const B=await this._nInit();
+        const d=await B.requestDevice({services:[HR_SV]});if(!d||!d.deviceId)return false;
+        S.settings.hrName=d.name||S.settings.hrName||'Banda';S.settings.hrId=d.deviceId;saveSettings();this._nl=0;
+        await this._nLink(d.deviceId);toast(`❤ Connectat a ${esc(d.name||'la banda')}`);return true}
+      catch(e){const m=String(e&&e.message||e);if(!/cancel/i.test(m))toast('No s\'ha pogut connectar: '+esc(m));return false}}
     if(!this.supported()){toast('Aquest navegador no permet Bluetooth. Fes servir Chrome a Android.');return false}
     try{
       if(await this.auto())return true;
@@ -14,10 +31,11 @@ const HR={dev:null,ch:null,bpm:0,on:false,lastT:0,
       await this._link();toast(`❤ Connectat a ${esc(dev.name||'la banda')}`);return true
     }catch(e){if(e&&e.name!=='NotFoundError')toast('No s\'ha pogut connectar: '+(e.message||e));return false}},
   // connexió sense tocar res: només si el navegador recorda el dispositiu (getDevices)
-  async auto(){try{if(!navigator.bluetooth||!navigator.bluetooth.getDevices||!S.settings.hrName)return false;
+  async auto(){if(BLE()){if(!S.settings.hrId)return false;try{await this._nLink(S.settings.hrId);toast(`❤ Connectat a ${esc(S.settings.hrName||'la banda')}`);return true}catch(e){return false}}
+    try{if(!navigator.bluetooth||!navigator.bluetooth.getDevices||!S.settings.hrName)return false;
     const ds=await navigator.bluetooth.getDevices();const dev=ds.find(d=>d.id===S.settings.hrId)||ds.find(d=>d.name===S.settings.hrName);if(!dev)return false;
     this.dev=dev;if(!dev._ferro){dev._ferro=1;dev.addEventListener('gattserverdisconnected',()=>this._lost())}await this._link();toast(`❤ Connectat a ${esc(dev.name||'la banda')}`);return true}catch(e){return false}},
-  async _link(){const srv=await this.dev.gatt.connect();const s=await srv.getPrimaryService('heart_rate');this.ch=await s.getCharacteristic('heart_rate_measurement');
+  async _link(){if(this.dev&&this.dev.native)return this._nLink(this.dev.id);const srv=await this.dev.gatt.connect();const s=await srv.getPrimaryService('heart_rate');this.ch=await s.getCharacteristic('heart_rate_measurement');
     await this.ch.startNotifications();this.ch.addEventListener('characteristicvaluechanged',e=>this._val(e.target.value));this.on=true;hrPill()},
   _val(v){const f=v.getUint8(0);const bpm=f&1?v.getUint16(1,true):v.getUint8(1);if(!bpm)return;this.bpm=bpm;const now=Date.now();
     if(now-this.lastT>=5000){this.lastT=now;hrRecord(bpm)}hrPill();if(typeof gpsRender==='function')gpsRender();
@@ -25,7 +43,7 @@ const HR={dev:null,ch:null,bpm:0,on:false,lastT:0,
   async _lost(){this.on=false;this.bpm=0;hrPill();if(!this.dev||this._manual)return;
     for(let i=0;i<5;i++){await new Promise(r=>setTimeout(r,2000+i*2000));try{await this._link();toast('❤ Banda reconnectada');return}catch(e){}}
     toast('S\'ha perdut la connexió amb la banda')},
-  disconnect(){this._manual=true;try{this.dev&&this.dev.gatt.disconnect()}catch(e){}this.dev=null;this.on=false;this.bpm=0;this._manual=false;hrPill()}
+  disconnect(){this._manual=true;try{if(this.dev&&this.dev.native)BLE().disconnect({deviceId:this.dev.id}).catch(()=>{});else this.dev&&this.dev.gatt.disconnect()}catch(e){}this.dev=null;this.on=false;this.bpm=0;this._manual=false;hrPill()}
 };
 function hrRecord(bpm){
   if(typeof G!=='undefined'&&G&&!G.paused){(G.hr=G.hr||[]).push([Math.round(gpsElapsed()),bpm]);gpsSave();return}
