@@ -1,4 +1,4 @@
-const APP_VERSION='v78';
+const APP_VERSION='v79';
 // a l'APK d'Android (Capacitor) hi ha connectors natius: GPS en segon pla, inici de sessió amb Google
 const IS_APK=!!(window.Capacitor&&window.Capacitor.isNativePlatform&&window.Capacitor.isNativePlatform());
 if(IS_APK)document.documentElement.classList.add("apk");
@@ -158,7 +158,14 @@ const fW=(kg,d=1)=>kg==null?'–':fmtN(toDisp(kg),d)+' '+U();
 const fVol=kg=>{const v=toDisp(kg)||0;return v>=10000?fmtN(v/1000,1)+' t':fmtN(v,0)+' '+U()};
 const fDur=s=>{if(s==null)return'';s=Math.max(0,Math.round(+s||0));const h=Math.floor(s/3600),m=Math.floor(s%3600/60),x=s%60;return h?`${h}:${String(m).padStart(2,'0')}:${String(x).padStart(2,'0')}`:`${m}:${String(x).padStart(2,'0')}`};
 const fDurLong=s=>{s=Math.max(0,Math.round((+s||0)/60));const h=Math.floor(s/60),m=s%60;return h?`${h} h ${m} min`:`${m} min`};
-const parseDur=v=>{if(v==null||v==='')return null;v=String(v).trim();if(v.includes(':')){const p=v.split(':').map(x=>parseInt(x)||0);return p.length===3?p[0]*3600+p[1]*60+p[2]:p[0]*60+p[1]}const n=num(v);return n==null?null:Math.round(n)};
+const parseDur=v=>{if(v==null||v==='')return null;v=String(v).trim();
+  // al mòbil el teclat numèric no té «:»: també valen «.», «,» o espai (1.30 = 1:30)
+  if(/[:.,' h]/.test(v)){const q=v.split(/[:.,' h]+/).filter(x=>x!=='');if(!q.length)return null;if(q.length===2&&q[1].length===1&&!v.includes(':'))return Math.round(parseFloat(q[0]+'.'+q[1])*60); // 1,5 = 1 min i mig
+  const p=q.map(x=>parseInt(x)||0);return p.length>=3?p[0]*3600+p[1]*60+p[2]:p.length===2?p[0]*60+p[1]:p[0]}
+  if(!/^\d+$/.test(v))return null;
+  // només xifres: 45 = 45 s, 130 = 1:30, 1230 = 12:30, 13000 = 1:30:00 (si els segons no passen de 59)
+  const n=parseInt(v);if(v.length<=2)return n;const ss=n%100,mm=Math.floor(n/100)%100,hh=Math.floor(n/10000);
+  if(ss>59||(v.length>4&&mm>59))return n;return hh*3600+mm*60+ss};
 const fDist=m=>m==null?'–':(m>=1000?fmtN(m/1000,2)+' km':fmtN(m,0)+' m');
 
 /* ===== dates ===== */
