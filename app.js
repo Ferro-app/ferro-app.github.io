@@ -3,7 +3,7 @@
 const ACT={
   tab:el=>goTab(el.dataset.t),
   back:()=>{history.back()},
-  settings:()=>settingsSheet(),
+  settings:async()=>{if(typeof fbInit==='function'&&localStorage.getItem('ferro-fb')&&!FB.ready)try{await Promise.race([fbInit(),new Promise(r=>setTimeout(r,2500))])}catch(e){}settingsSheet()},
   homeMetric:el=>{S.ui.homeMetric=el.dataset.k;render(true)},
   calNav:el=>{const d=new Date(S.ui.calRef||Date.now());d.setDate(1);d.setMonth(d.getMonth()+ +el.dataset.d);S.ui.calRef=d.getTime();render(true)},
   calDay:el=>{const k=+el.dataset.k;const ws=S.workouts.filter(w=>dayKey(w.start)===k);if(ws.length===1)pushView({v:'workout',id:ws[0].id});else menuSheet('Entrenaments del dia',ws.map(w=>({label:esc(w.name),icon:'dumb',v:w.id}))).then(id=>id&&pushView({v:'workout',id}))},

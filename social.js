@@ -215,6 +215,8 @@ function rememberSent(uid,name){if(!okId(uid)||!name)return;const m=sentNames();
 function friendsView(tab){
   const head=`<div class="vhead">${tab?'':backBtn()}<h1 class="grow">${tab?'Social':'Amics'}</h1>${FB.user?`<button class="ibtn" data-a="friendsMenu">${ic('dots')}</button>`:''}</div>`;
   if(!FB_CONFIG)return head+`<div class="card empty"><div class="big">🤝</div><b>Aviat!</b><p class="small">Els amics s'activaran quan connectem el projecte de Firebase.</p></div>`;
+  // ja has entrat abans: mentre es comprova la sessió, no ensenyem «Entra amb Google»
+  if(!FB.user&&!FB.ready&&localStorage.getItem('ferro-fb')){fbInit().then(()=>{if(S.ui.tab==='social'||(S.ui.stack||[]).some(v=>v.v==='friends'))render(true)}).catch(()=>{});return head+`<div class="card empty small">${t('Carregant…')}</div>`}
   if(!FB.user)return head+`<div class="card center" style="padding:24px 18px"><div style="font-size:48px">🤝</div><h2 style="margin:6px 0">Entrena amb els amics</h2>
     <p class="muted small">Afegeix amics amb un codi i mireu-vos els entrenaments i els rècords. Els amics no veuen mai les teves notes ni les molèsties.</p>
     <p class="muted small">A més, les teves dades se sincronitzen entre tots els teus dispositius. <a href="#" data-a="privacy" style="color:var(--ac)">Com es tracten les dades</a></p>

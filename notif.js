@@ -31,7 +31,8 @@ function ntSettingsHTML(){const c=ntCfg();
   <p class="tiny dim" style="margin:0 0 12px">${t('Cada correu porta un enllaç per donar-te de baixa. Si no el trobes, mira a la carpeta de correu brossa.')}</p>`}
 function bindNotif(B){
   $$('[data-nt]',B).forEach(i=>i.onchange=async()=>{const c=ntCfg();const k=i.dataset.nt;
-    if(k.startsWith('mail.')){if(i.checked&&!(typeof FB!=='undefined'&&FB.user&&FB.user.email)){i.checked=false;toast(t('Cal entrar amb Google per rebre correus.'));return}c.mail[k.slice(5)]=i.checked}
+    if(k.startsWith('mail.')){if(i.checked&&localStorage.getItem('ferro-fb')&&!FB.ready)try{await fbInit()}catch(e){}
+      if(i.checked&&!(typeof FB!=='undefined'&&FB.user&&FB.user.email)){i.checked=false;toast(t('Cal entrar amb Google per rebre correus.'));return}c.mail[k.slice(5)]=i.checked}
     else c[k]=i.checked;
     S.settings.nt=c;await saveSettings();
     if(i.checked&&!k.startsWith('mail.')&&k!=='apk'){const ok=await ntPermission();if(!ok)toast(t('Sense permís de notificacions, només veuràs l\'avís dins l\'app'))}

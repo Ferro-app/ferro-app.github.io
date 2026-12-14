@@ -14,9 +14,13 @@ const ST={get cfg(){try{return JSON.parse(localStorage.getItem('ferro-strava')||
 const stravaReady=()=>{const c=ST.cfg;return !!(c.id&&(c.secret||c.shared)&&c.refresh)};
 function stravaDesc(w){
   if(w.gps)return t('Gravat amb Ferro')+' 💪 https://ferro-app.github.io/';
-  const lines=w.exercises.map(x=>{const e=exOf(x.exId);const ss=x.sets.filter(s=>s.type!=='w');
-    return `${e.name}: ${ss.map(s=>fmtSet(s,e.type)).join(', ')}`});
-  const st=wkStats(w);return `${lines.join('\n')}\n\nVolum: ${fVol(st.vol)} · ${st.sets} sèries\n\n${t('Fet amb Ferro')} 💪 https://ferro-app.github.io/`}
+  // com Hevy: cada exercici amb el material i una línia per sèrie
+  const TY={w:t('Escalfament'),d:t('Descendent'),f:t('Fallo')};
+  const blocks=w.exercises.map(x=>{const e=exOf(x.exId),ty=xType(x);let n=0;
+    const eq=e.equip&&!['none','bw'].includes(e.equip)&&EQUIP[e.equip]&&!/\(.*\)\s*$/.test(t(e.name))?` (${t(EQUIP[e.equip])})`:'';
+    return `${t(e.name)}${eq}\n`+x.sets.map(s=>{n++;
+      return `${t('Sèrie')} ${n}: ${fmtSet({...s,rpe:null},ty).replace(/ · /g,' ')}${TY[s.type]?` [${TY[s.type]}]`:''}${s.rpe?` @${S.settings.rir?'RIR '+Math.max(0,10-s.rpe):'RPE '+s.rpe}`:''}`}).join('\n')});
+  const st=wkStats(w);return `${blocks.join('\n\n')}\n\n${t('Volum')}: ${fVol(st.vol)} · ${st.sets} ${t('sèries')}\n${t('Fet amb Ferro')} 💪 https://ferro-app.github.io/`}
 function toTCX(w){
   const iso=t=>new Date(t).toISOString();const g=w.gps,h=w.hr&&w.hr.s||[];
   const sport=g&&['run','trail','walk','hike','treadmill'].includes(g.sport)?'Running':g&&['bike','mtb','spin'].includes(g.sport)?'Biking':'Other';
