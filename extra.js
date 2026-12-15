@@ -274,7 +274,7 @@ async function programForm(folderId){
     <div class="field grow"><label>Descàrrega cada</label><select class="inp" id="pgd">${[0,3,4,5,6].map(n=>`<option value="${n}" ${n===P.deloadEvery?'selected':''}>${n?n+' setmanes':'Mai'}</option>`).join('')}</select></div></div>
     <div class="field"><label>Rebaixa de pes a la descàrrega</label><select class="inp" id="pgp">${[10,15,20,30,40].map(n=>`<option value="${n}" ${n===P.deloadPct?'selected':''}>−${n}%</option>`).join('')}</select></div>
     <button class="btn pri block" id="pgok">Comença el programa aquesta setmana</button>`});
-  const B=L.body;B.querySelector('#pgok').onclick=async()=>{S.settings.program={folderId,name:B.querySelector('#pgn').value.trim()||'Programa',weeks:+B.querySelector('#pgw').value,deloadEvery:+B.querySelector('#pgd').value,deloadPct:+B.querySelector('#pgp').value,start:Date.now()};await saveSettings();closeSheet(L);render(true);toast('Programa en marxa 💪')};
+  const B=L.body;B.querySelector('#pgok').onclick=async()=>{S.settings.program={folderId,name:B.querySelector('#pgn').value.trim()||'Programa',weeks:+B.querySelector('#pgw').value,deloadEvery:+B.querySelector('#pgd').value,deloadPct:+B.querySelector('#pgp').value,start:P.start||Date.now()};await saveSettings();closeSheet(L);render(true);toast('Programa en marxa 💪')};
 }
 function applyDeload(w,r){
   const p=progState();if(!p||!p.deload||p.done||r.folderId!==p.folderId)return;
