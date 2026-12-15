@@ -117,7 +117,7 @@ async function cardEnergy(w){const kcal=wkKcal(w);if(!kcal)return null;const [cv
   shRows(c,[[p.emo,`${t('Prou per a')} ${p.txt}`],[l.emo,`${t('o')} ${l.txt}`],[bk.emo,`${t('o')} ${bk.txt}`],[cf.emo,`${t('o')} ${cf.txt}`]],700);
   shTxt(c,(wkCalories(w)||{}).how==='hr'?'Calculat amb les pulsacions, el pes i l\'edat':'Estimació a partir del temps, l\'esport i el teu pes',SH_W/2,SH_H-150,{size:24,w:500,col:'rgba(255,255,255,.4)',align:'center'});
   await shFooter(c,SH_W,SH_H);return cv}
-async function cardWeek(w){const ws0=weekStart(w.start),ws=S.workouts.filter(x=>x.start>=ws0&&x.start<ws0+7*DAY);if(!ws.some(x=>x.id===w.id))ws.push(w);
+async function cardWeek(w){const ws0=weekStart(w.start),ws=S.workouts.filter(x=>x.start>=ws0&&x.start<weekAgo(ws0,-1));if(!ws.some(x=>x.id===w.id))ws.push(w);
   const [cv,c]=shCanvas();const goal=S.settings.weekGoal||3;let vol=0,dur=0,km=0;ws.forEach(x=>{vol+=wkStats(x).vol;dur+=x.gps?(x.gps.moving||0):(x.end-x.start)/1000;km+=x.gps&&x.gps.dist||0});
   shHead(c,SH_W,'La meva setmana',`${cap(fDate(ws0))} – ${fDate(ws0+6*DAY)}`);
   const days={es:['L','M','X','J','V','S','D'],en:['Mo','Tu','We','Th','Fr','Sa','Su']}[LANG]||['dl','dt','dc','dj','dv','ds','dg'];days.forEach((d,i)=>{const t0=ws0+i*DAY;const has=ws.filter(x=>x.start>=t0&&x.start<t0+DAY);const x=110+i*143;

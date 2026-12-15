@@ -207,7 +207,7 @@ function calendarHTML(){
 }
 function weeklyBars(metric,weeks=12){
   const ws=weekStart(Date.now());const arr=[];
-  for(let i=weeks-1;i>=0;i--){const s=ws-i*7*DAY;const W=S.workouts.filter(w=>w.start>=s&&w.start<s+7*DAY);
+  for(let i=weeks-1;i>=0;i--){const s=weekAgo(ws,i),e=weekAgo(ws,i-1);const W=S.workouts.filter(w=>w.start>=s&&w.start<e);
     const v=metric==='n'?W.length:metric==='v'?W.reduce((a,w)=>a+wkStats(w).vol,0):W.reduce((a,w)=>a+wkStats(w).dur,0)/3600;arr.push({s,v})}
   const mx=Math.max(...arr.map(a=>a.v),metric==='n'?S.settings.weekGoal:0.0001);
   const lab=v=>metric==='n'?v:metric==='v'?fmtShort(toDisp(v)):fmtN(v,1)+'h';
@@ -452,7 +452,7 @@ VIEWS.profile=()=>{
   const tab=S.ui.progTab||'dash';
   const TABS=[['dash','Resum'],['muscles','Músculs'],['strength','Força'],['body','Cos'],['more','Dades']];
   const wk=weekStart(Date.now());const inW=(t0,t1)=>S.workouts.filter(w=>w.start>=t0&&w.start<t1);
-  const tw=inW(wk,wk+7*DAY),lw=inW(wk-7*DAY,wk);const vT=tw.reduce((a,w)=>a+wkStats(w).vol,0),vL=lw.reduce((a,w)=>a+wkStats(w).vol,0);
+  const tw=inW(wk,weekAgo(wk,-1)),lw=inW(weekAgo(wk,1),wk);const vT=tw.reduce((a,w)=>a+wkStats(w).vol,0),vL=lw.reduce((a,w)=>a+wkStats(w).vol,0);
   const goal=S.settings.weekGoal||3;const streak=weekStreak();
   const recentPR=S.workouts.slice(0,20).flatMap(w=>workoutPRs(w).map(p=>({...p,at:w.start}))).slice(0,3);
   const tile=(k,emo,ti,sub)=>`<button class="card ptile" data-a="progTab" data-k="${k}"><span style="font-size:24px">${emo}</span><b>${ti}</b><span class="small muted">${sub}</span></button>`;

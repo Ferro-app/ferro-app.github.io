@@ -127,8 +127,8 @@ function progressRanking(from,n=8){
   return out.sort((a,b)=>b.pct-a.pct).slice(0,n);
 }
 function weeklyMuscleTable(weeks=6){
-  const ws=weekStart(Date.now());const cols=[];for(let i=weeks-1;i>=0;i--)cols.push(ws-i*7*DAY);
-  const data=cols.map(s=>muscleSets(s,s+7*DAY));
+  const ws=weekStart(Date.now());const cols=[];for(let i=weeks-1;i>=0;i--)cols.push(weekAgo(ws,i));
+  const data=cols.map(s=>muscleSets(s,weekAgo(s,-1)));
   const keys=Object.keys(MUSCLES).filter(k=>data.some(d=>d[k]));
   if(!keys.length)return '<div class="empty small">Sense dades</div>';
   const cell=v=>{const c=!v?'var(--tx3)':v<6?'var(--warm)':v<=20?'var(--ok)':'var(--bad)';return `<td style="color:${c};font-weight:700;text-align:center">${v?fmtN(v,0):'·'}</td>`};

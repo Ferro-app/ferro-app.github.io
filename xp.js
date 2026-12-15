@@ -27,7 +27,7 @@ const QUESTS=[
   {k:'cardio',t:'Fes una activitat de cardio o esport',ok:W=>W.some(w=>w.gps||w.exercises.some(x=>exOf(x.exId).muscle==='cardio'))},
   {k:'long',t:'Fes un entrenament de 45 minuts o més',ok:W=>W.some(w=>(w.end||w.start)-w.start>=45*60000)}];
 const questOf=ws=>QUESTS[Math.floor((ws+4*DAY)/(7*DAY))%QUESTS.length];
-function questDone(ws){const q=questOf(ws);const W=S.workouts.filter(w=>w.start>=ws&&w.start<ws+7*DAY);if(!W.length)return false;
+function questDone(ws){const q=questOf(ws);const W=S.workouts.filter(w=>w.start>=ws&&w.start<weekAgo(ws,-1));if(!W.length)return false;
   const old=new Set();if(q.k==='new')S.workouts.forEach(w=>{if(w.start<ws)w.exercises.forEach(x=>old.add(x.exId))});
   if(q.k==='new'&&!old.size)return false;try{return !!q.ok(W,old)}catch(e){return false}}
 function questXP(){const wk=new Set(S.workouts.map(w=>weekStart(w.start)));let v=0;wk.forEach(ws=>{if(questDone(ws))v+=40});return v}

@@ -1,4 +1,4 @@
-const APP_VERSION='v100';
+const APP_VERSION='v101';
 // a l'APK d'Android (Capacitor) hi ha connectors natius: GPS en segon pla, inici de sessió amb Google
 const IS_APK=!!(window.Capacitor&&window.Capacitor.isNativePlatform&&window.Capacitor.isNativePlatform());
 if(IS_APK)document.documentElement.classList.add("apk");
@@ -178,6 +178,8 @@ const fDate=t=>{const d=new Date(t);if(LANG!=='ca')return cap(d.toLocaleDateStri
 const fDateS=t=>{const d=new Date(t);if(LANG!=='ca')return d.toLocaleDateString(LOC,{day:'numeric',month:'short',...(d.getFullYear()!==new Date().getFullYear()?{year:'2-digit'}:{})});return `${d.getDate()} ${MESC[d.getMonth()]}${d.getFullYear()!==new Date().getFullYear()?' '+String(d.getFullYear()).slice(2):''}`};
 const fTime=t=>new Date(t).toLocaleTimeString(LOC,{hour:'2-digit',minute:'2-digit'});
 const weekStart=t=>{const d=new Date(t);d.setHours(0,0,0,0);d.setDate(d.getDate()-(d.getDay()+6)%7);return d.getTime()}; // amb setDate: els canvis d'hora (març/octubre) no parteixen la setmana
+/* inici de la setmana de fa n setmanes (n negatiu = setmanes endavant), sense desquadrar-se amb el canvi d'hora */
+const weekAgo=(ws,n)=>{const d=new Date(ws);d.setDate(d.getDate()-7*n);return d.getTime()};
 const dayKey=t=>{const d=new Date(t);return d.getFullYear()*10000+(d.getMonth()+1)*100+d.getDate()};
 const relDay=t=>{const a=new Date();a.setHours(0,0,0,0);const b=new Date(t);b.setHours(0,0,0,0);const n=Math.round((a-b)/DAY);const L=typeof LANG!=='undefined'?LANG:'ca';return n===0?({ca:'avui',es:'hoy',en:'today'})[L]||'avui':n===1?({ca:'ahir',es:'ayer',en:'yesterday'})[L]||'ahir':n<7?(L==='en'?`${n} days ago`:L==='es'?`hace ${n} días`:`fa ${n} dies`):fDateS(t)};
 
