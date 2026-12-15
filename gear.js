@@ -19,7 +19,7 @@ function gearAuto(w){if(!w||!w.gps||w.gear)return;const g=gearDefault(w.gps.spor
 /* avisa un sol cop quan un material passa del límit de km */
 function gearCheck(){let ch=false;
   for(const g of gearList()){if(g.retired||!(+g.limit>0))continue;const km=gearKm(g);
-    if(km>=+g.limit&&!g.warned){g.warned=true;ch=true;toast(`${GEAR_KIND[g.kind]?GEAR_KIND[g.kind][0]:'⚙️'} ${esc(g.name)}: ${Math.round(km)} km. ${window.t('Potser toca canviar-les.')}`)}
+    if(km>=+g.limit&&!g.warned){g.warned=true;ch=true;toast(`${GEAR_KIND[g.kind]?GEAR_KIND[g.kind][0]:'⚙️'} ${esc(g.name)}: ${Math.round(km)} km. ${window.t(g.kind==='bike'?'Potser toca revisar-la.':'Potser toca canviar-les.')}`)}
     else if(km<+g.limit&&g.warned){g.warned=false;ch=true}}
   if(ch)saveSettings()}
 /* fila al detall d'una activitat */
