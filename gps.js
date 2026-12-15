@@ -240,7 +240,8 @@ async function importGPX(){const f=await pickFile('.gpx,application/gpx+xml,appl
   const guess=/bik|cycl|ride/i.test(type+nm)?'bike':/walk/i.test(type+nm)?'walk':/hik/i.test(type+nm)?'hike':/swim/i.test(type+nm)?'swim':/ski/i.test(type+nm)?'ski':'run';
   const sport=await menuSheet('Quin esport era?',SPORTS.map(s=>({label:`${s[2]}  ${s[1]}${s[0]===guess?' ✓':''}`,v:s[0]})));if(!sport)return;
   let prev=null;const tr=P.map((p,i)=>{const e=p.getElementsByTagName('ele')[0];const t=tm[i];const dt=prev!=null&&t!=null?Math.max(0,Math.round((t-prev)/1000)):0;if(t!=null)prev=t;
-    return [+(+p.getAttribute('lat')).toFixed(6),+(+p.getAttribute('lon')).toFixed(6),e?Math.round(+e.textContent):null,dt,0]});
+    const al=e&&e.textContent.trim()!==''?Math.round(+e.textContent):NaN;return [+(+p.getAttribute('lat')).toFixed(6),+(+p.getAttribute('lon')).toFixed(6),isFinite(al)?al:null,dt,0]}).filter(p=>isFinite(p[0])&&isFinite(p[1])&&Math.abs(p[0])<=90&&Math.abs(p[1])<=180);
+  if(tr.length<2){toast('No he trobat cap recorregut al fitxer');return}
   const start=tm.find(x=>x)||Date.now();const end=[...tm].reverse().find(x=>x)||start;const st=trackStats(tr,sport);
   const w={id:'g_'+uid(),name:nm||sportOf(sport).name,start,end:Math.max(end,start+1000),notes:'',routineId:null,exercises:[],src:'gpx',
     gps:{sport,dist:Math.round(st.dist),moving:Math.round(st.moving||(end-start)/1000),elapsed:Math.round((end-start)/1000),up:st.up,down:st.down,splits:st.splits,unit:st.unit,tr}};
