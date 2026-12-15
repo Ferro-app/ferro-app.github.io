@@ -221,7 +221,7 @@ function muscleCard(days){
 const _prCache=new Map();
 function workoutPRs(w){
   if(_prCache.has(w.id))return _prCache.get(w.id);
-  const out=[];w.exercises.forEach(x=>{const t=exOf(x.exId).type;const R=records(x.exId,w.start,w.id);
+  const out=[];w.exercises.forEach(x=>{const t=xType(x);const R=records(x.exId,w.start,w.id);
     if(!exHistory(x.exId).some(h=>h.w.start<w.start))return; // primera vegada: no compta
     let best=null;x.sets.forEach(s=>{const p=setPRs(s,t,R);if(p.length&&(!best||p.length>best.p.length))best={s,p}});
     if(best)out.push({exId:x.exId,at:w.start,wid:w.id,kinds:best.p,txt:`${fmtSet(best.s,t)} · ${best.p.join(', ')}`})});
