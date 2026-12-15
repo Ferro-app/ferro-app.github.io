@@ -1,4 +1,4 @@
-const APP_VERSION='v96';
+const APP_VERSION='v97';
 // a l'APK d'Android (Capacitor) hi ha connectors natius: GPS en segon pla, inici de sessió amb Google
 const IS_APK=!!(window.Capacitor&&window.Capacitor.isNativePlatform&&window.Capacitor.isNativePlatform());
 if(IS_APK)document.documentElement.classList.add("apk");
@@ -155,7 +155,7 @@ const U=()=>S.settings.unit;
 const toDisp=kg=>kg==null?null:(U()==='lb'?round(kg*LB,1):round(kg,2));
 const fromDisp=v=>v==null?null:(U()==='lb'?v/LB:v);
 const fW=(kg,d=1)=>kg==null?'–':fmtN(toDisp(kg),d)+' '+U();
-const fVol=kg=>{const v=toDisp(kg)||0;return v>=10000?fmtN(v/1000,1)+' t':fmtN(v,0)+' '+U()};
+const fVol=kg=>{const v=toDisp(kg)||0;return v>=10000?fmtN(v/1000,1)+(U()==='lb'?'k lb':' t'):fmtN(v,0)+' '+U()};
 const fDur=s=>{if(s==null)return'';s=Math.max(0,Math.round(+s||0));const h=Math.floor(s/3600),m=Math.floor(s%3600/60),x=s%60;return h?`${h}:${String(m).padStart(2,'0')}:${String(x).padStart(2,'0')}`:`${m}:${String(x).padStart(2,'0')}`};
 const fDurLong=s=>{s=Math.max(0,Math.round((+s||0)/60));const h=Math.floor(s/60),m=s%60;return h?`${h} h ${m} min`:`${m} min`};
 const parseDur=v=>{if(v==null||v==='')return null;v=String(v).trim();
