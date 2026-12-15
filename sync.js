@@ -78,10 +78,11 @@ function setTrack(o){try{const c=setPlain(o);let snap=null;try{snap=JSON.parse(l
   localStorage.setItem(SET_SNAP,JSON.stringify(c))}catch(e){}}
 async function syncMergeSettings(o,rc){const k=SET_KEY;
   const rct=o._ct&&typeof o._ct==='object'?o._ct:{};const lc=setCt();const pend=SYNC.q.has(k)?(SYNC.qt[k]||Date.now()):0;
-  const cur=S.settings,R=setPlain(o),L=setPlain(cur),out={...L};let changed=false,localNewer=false;
+  const hasSnap=!!localStorage.getItem(SET_SNAP);const cur=S.settings,R=setPlain(o),L=setPlain(cur),out={...L};let changed=false,localNewer=false;
   for(const key of new Set([...Object.keys(R),...Object.keys(L)])){if(key==='gone'||JSON.stringify(R[key])===JSON.stringify(L[key]))continue;
-    const rt=+rct[key]||rc,lt=+lc[key]||pend;
-    if(rt>lt){if(key in R)out[key]=R[key];else delete out[key];changed=true}else localNewer=true}
+    // hora del canvi de cada costat; un document nou sense hora per a un camp vol dir que aquell camp no ha canviat (0)
+    const rt=key in rct?+rct[key]||0:(o._ct?0:rc),lt=key in lc?+lc[key]||0:(hasSnap?0:pend);
+    if(rt>lt||(rt===lt&&!(key in lc))){if(key in R)out[key]=R[key];else delete out[key];changed=true}else localNewer=true}
   // activitats importades que has esborrat: s'ajunten les dels dos dispositius (que no en tornin cap)
   if(Array.isArray(R.gone)||Array.isArray(L.gone)){const g=[...new Set([...(Array.isArray(R.gone)?R.gone:[]),...(Array.isArray(L.gone)?L.gone:[])])].slice(-300);
     if(JSON.stringify(g)!==JSON.stringify(L.gone||[])){out.gone=g;changed=true}if(JSON.stringify(g)!==JSON.stringify(R.gone||[]))localNewer=true}
