@@ -74,7 +74,7 @@ const ACT={
     if(v==='ren'){const n=await promptSheet('Nom de la carpeta',f.name);if(n){f.name=n;await DB.put('folders',f)}}
     else if(v==='up'||v==='down'){S.folders.splice(i,1);S.folders.splice(v==='up'?i-1:i+1,0,f);S.folders.forEach((x,k)=>x.order=k);await DB.putMany('folders',S.folders)}
     else if(v==='del'){if(!await confirmSheet('Eliminar la carpeta?','Les rutines de dins no s\'esborren: passen a "Sense carpeta".','Elimina',true))return;
-      S.routines.filter(r=>r.folderId===f.id).forEach(r=>{r.folderId=null;DB.put('routines',r)});S.folders=S.folders.filter(x=>x!==f);await DB.del('folders',f.id)}
+      S.routines.filter(r=>r.folderId===f.id).forEach(r=>{r.folderId=null;DB.put('routines',r)});S.folders=S.folders.filter(x=>x!==f);await DB.del('folders',f.id);if(S.settings.program&&S.settings.program.folderId===f.id){S.settings.program=null;await saveSettings()}}
     render(true)},
   routineMenu:async el=>{const r=S.routines.find(x=>x.id===el.dataset.id);
     const v=await menuSheet(esc(r.name),[{label:'Comença',icon:'play',v:'go'},{label:'Edita',icon:'edit',v:'edit'},{label:'Duplica',icon:'copy',v:'dup'},S.folders.length?{label:'Mou a una carpeta',icon:'folder',v:'move'}:null,
