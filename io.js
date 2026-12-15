@@ -2,7 +2,14 @@
 /* ===== fitxers ===== */
 function pickFile(accept){return new Promise(res=>{const i=document.createElement('input');i.type='file';i.accept=accept;i.onchange=()=>res(i.files[0]||null);i.click()})}
 async function saveFile(name,text,type){
-  const blob=new Blob([text],{type});
+  const blob=text instanceof Blob?text:new Blob([text],{type});
+  // a l'APK el WebView no descarrega fitxers: es desa a la memòria cau i s'obre el menú de compartir d'Android
+  if(typeof IS_APK!=='undefined'&&IS_APK){const P=window.Capacitor&&Capacitor.Plugins||{};
+    if(!P.Filesystem||!P.Share){toast(window.t('Actualitza l\'APK de Ferro per poder desar fitxers.'));return false}
+    try{const b64=await new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(String(r.result).split(',')[1]||'');r.onerror=rej;r.readAsDataURL(blob)});
+      const fn=name.replace(/[^\w.\-]+/g,'_');const w=await P.Filesystem.writeFile({path:fn,data:b64,directory:'CACHE'});
+      await P.Share.share({title:name,files:[w.uri],dialogTitle:name});return true}
+    catch(e){if(/cancel/i.test(String(e&&e.message||e)))return false;logErr('saveFile: '+(e&&e.message||e));toast(errMsg(e));return false}}
   const f=new File([blob],name,{type});
   if(navigator.canShare&&navigator.canShare({files:[f]})&&/Android|iPhone|iPad/i.test(navigator.userAgent)){
     const v=await menuSheet('On la vols desar?',[{label:'Descarrega al mòbil',icon:'download',v:'dl'},{label:'Comparteix (Drive, correu, WhatsApp…)',icon:'share',v:'sh'}]);

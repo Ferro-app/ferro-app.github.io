@@ -496,7 +496,7 @@ function summarySheet(w){
     ${typeof FB!=='undefined'&&FB.profile&&FB.profile.share?`<label class="row" style="gap:10px;margin:0 0 12px"><input type="checkbox" id="spriv" ${w.priv?'checked':''}><span class="small">${t('No el comparteixis amb els amics')}</span></label>`:''}
     <div class="col">${r?`<button class="btn block" id="supd">${ic('replay')} Actualitza la rutina amb aquests valors</button>`:`<button class="btn block" id="ssave">${ic('list')} Desa com a rutina</button>`}
     <button class="btn block" id="sshare">${ic('share')} Comparteix (imatges per a xarxes)</button>
-    <button class="btn block" data-a="strava" data-id="${w.id}">🟧 ${w.strava?'Veure a Strava':'Penja a Strava'}</button>
+    <button class="btn block" data-a="strava" data-id="${w.id}">${w.strava?'Veure a Strava':'Penja a Strava'}</button>
     <button class="btn pri block" data-close>Fet</button></div>`,
     onClose:async()=>{const nm=L.body.querySelector('#sname').value.trim()||w.name;const no=L.body.querySelector('#snotes').value;const pc=readPain(L.body,w);
       const mo=+((L.body.querySelector('#smood .on')||{}).dataset||{}).m||null;const pvE=L.body.querySelector('#spriv');const pv=pvE?pvE.checked:!!w.priv;const soc=pv!==!!w.priv||nm!==w.name;
