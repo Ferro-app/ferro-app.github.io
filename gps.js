@@ -123,6 +123,8 @@ function gpsStartWatch(){
   if(G.nogps)return;
   FerroGeo.start(p=>{if(!G)return;G.acc=Math.round(p.acc);G.lastFix=Date.now();
     if(G.paused){gpsRender();return}
+    // punts tal com arriben del GPS, abans de cap filtre: per comparar amb un rellotge i ajustar el filtre (Arnau, 15/12)
+    if(!G.raw)G.raw=[];if(G.raw.length<7200&&p.lat!=null)G.raw.push([+(+p.lat).toFixed(6),+(+p.lon).toFixed(6),p.alt!=null?Math.round(p.alt*10)/10:null,p.acc!=null?Math.round(p.acc*10)/10:null,Math.round((p.t-G.start)/100)/10,p.spd!=null?Math.round(p.spd*100)/100:null]);
     // descarta punts poc precisos; si ja tenim bon senyal, sigues més exigent
     const good=G._accOk||40;if(p.acc>Math.min(40,Math.max(20,good*2.5))){gpsRender();return}
     G._accOk=G._accOk?G._accOk*0.9+p.acc*0.1:p.acc;
@@ -180,7 +182,7 @@ async function gpsFinish(){if(!G)return;
   if(G.paused)gpsTogglePause();
   const end=Date.now();const st=trackStats(G.tr,G.sport);const el=Math.round(gpsElapsed());
   const w={id:'g_'+uid(),name:G.name,start:G.start,end,notes:'',routineId:null,exercises:[],src:G.nogps?'sport':'gps',
-    gps:G.nogps?{sport:G.sport,dist:0,moving:el,elapsed:el,tr:[]}:{sport:G.sport,dist:Math.round(st.dist||G.dist),moving:Math.min(el,Math.round(st.moving||el)),elapsed:el,up:st.up,down:st.down,splits:st.splits,unit:st.unit,tr:G.tr,...(G.laps&&G.laps.length?{laps:(()=>{const pt=G.laps.reduce((a,l)=>({t:a.t+l.t,d:a.d+l.d}),{t:0,d:0});const L=[...G.laps];const rt=el-pt.t,rd=Math.round((st.dist||G.dist)-pt.d);if(rt>5)L.push({t:Math.round(rt),d:Math.max(0,rd)});return L})()}:{})}};
+    gps:G.nogps?{sport:G.sport,dist:0,moving:el,elapsed:el,tr:[]}:{sport:G.sport,dist:Math.round(st.dist||G.dist),moving:Math.min(el,Math.round(st.moving||el)),elapsed:el,up:st.up,down:st.down,splits:st.splits,unit:st.unit,tr:G.tr,...(G.raw&&G.raw.length>1?{raw:G.raw}:{}),...(G.laps&&G.laps.length?{laps:(()=>{const pt=G.laps.reduce((a,l)=>({t:a.t+l.t,d:a.d+l.d}),{t:0,d:0});const L=[...G.laps];const rt=el-pt.t,rd=Math.round((st.dist||G.dist)-pt.d);if(rt>5)L.push({t:Math.round(rt),d:Math.max(0,rd)});return L})()}:{})}};
   if(G.hr&&G.hr.length)w.hr=hrSummary(G.hr);
   // cinta, rem, piscina…: no hi ha GPS, però la distància la saps de la màquina (es pot ometre)
   if(G.nogps&&['treadmill','elliptical','rowerg','swimpool','spin'].includes(G.sport)){const sw=G.sport==='swimpool';

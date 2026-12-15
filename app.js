@@ -15,9 +15,10 @@ const ACT={
   shareCards:el=>{const w=S.workouts.find(x=>x.id===el.dataset.id);if(w)shareCards(w)},
   strava:el=>{const w=S.workouts.find(x=>x.id===el.dataset.id);if(w)stravaUpload(w)},
   gpsMenu:async el=>{const w=S.workouts.find(x=>x.id===el.dataset.id);if(!w)return;
-    const v=await menuSheet(esc(w.name),[{label:'Canvia el nom',icon:'edit',v:'name'},{label:'Notes',icon:'edit',v:'notes'},...(w.gps.tr&&w.gps.tr.length>1?[{label:'Exporta GPX',icon:'share',v:'gpx'}]:[]),{label:'Elimina',icon:'trash',v:'del',bad:true}]);
+    const v=await menuSheet(esc(w.name),[{label:'Canvia el nom',icon:'edit',v:'name'},{label:'Notes',icon:'edit',v:'notes'},...(w.gps.tr&&w.gps.tr.length>1?[{label:'Exporta GPX',icon:'share',v:'gpx'}]:[]),...(Array.isArray(w.gps.raw)&&w.gps.raw.length>1?[{label:'Exporta els punts GPS originals',icon:'share',v:'raw'}]:[]),{label:'Elimina',icon:'trash',v:'del',bad:true}]);
     if(v==='name'){const n=await promptSheet('Nom de l\'activitat',w.name);if(n){w.name=n;await DB.put('workouts',w);render();if(typeof socialAfterSave==='function')socialAfterSave(w)}}
     else if(v==='notes'){const n=await promptSheet('Notes',w.notes||'','Com ha anat?');if(n!=null){w.notes=n;await DB.put('workouts',w);render()}}
+    else if(v==='raw')await saveFile(`ferro-gps-original-${new Date(w.start).toISOString().slice(0,10)}.json`,JSON.stringify({app:'ferro',v:APP_VERSION,sport:w.gps.sport,start:w.start,dist:w.gps.dist,moving:w.gps.moving,cols:['lat','lon','alt','acc','t','spd'],raw:w.gps.raw}),'application/json');
     else if(v==='gpx')await saveFile(`ferro-${w.gps.sport}-${new Date(w.start).toISOString().slice(0,10)}.gpx`,toGPX(w),'application/gpx+xml');
     else if(v==='del'){if(await confirmSheet('Eliminar l\'activitat?','No es pot desfer.','Elimina',true)){S.workouts=S.workouts.filter(x=>x!==w);invalidate();await DB.del('workouts',w.id);
       // les importades (rellotge, Strava) no han de tornar a entrar soles
