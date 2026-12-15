@@ -43,8 +43,13 @@ function trackStats(tr,sport){
   for(let i=1;i<tr.length;i++){const a=tr[i-1],b=tr[i];if(b[4])continue;const d=hav({lat:a[0],lon:a[1]},{lat:b[0],lon:b[1]}),dt=b[3];
     if(dt>0&&d/dt>sp.max)continue;dist+=d;if(d/Math.max(dt,1)>0.4)moving+=dt;splitT+=dt;
     while(dist>=nextK){splits.push(Math.round(splitT));splitT=0;nextK+=km}
-    if(b[2]!=null){if(lastAlt==null)lastAlt=b[2];const dh=b[2]-lastAlt;if(dh>3){up+=dh;lastAlt=b[2]}else if(dh<-3){down-=dh;lastAlt=b[2]}}}
-  return {dist,moving,up:Math.round(up),down:Math.round(down),splits,unit:km}}
+  }
+  // desnivell: l'altitud del GPS del mòbil té molt de soroll (±10 m), així que primer es suavitza (mitjana d'uns 20 s) i després només compten canvis de més de 4 m
+  const A=[];let tt=0;for(let i=0;i<tr.length;i++){tt+=i?+tr[i][3]||0:0;const a=tr[i][2];if(a!=null&&isFinite(a))A.push([tt,+a])}
+  if(A.length>2){let j0=0,j1=0,sum=0;const sm=[];
+    for(let i=0;i<A.length;i++){while(j1<A.length&&A[j1][0]<=A[i][0]+10){sum+=A[j1][1];j1++}while(A[j0][0]<A[i][0]-10){sum-=A[j0][1];j0++}sm.push(sum/(j1-j0))}
+    let ref=sm[0];for(const a of sm){const dh=a-ref;if(dh>4){up+=dh;ref=a}else if(dh<-4){down-=dh;ref=a}}}
+  return {dist,moving:Math.round(moving),up:Math.round(up),down:Math.round(down),splits,unit:km}}
 /* ---------- Leaflet sota demanda ---------- */
 let _leaf=null;
 function loadLeaflet(){if(window.L&&L.map)return Promise.resolve();if(_leaf)return _leaf;
@@ -122,8 +127,8 @@ function gpsStartWatch(){
     const good=G._accOk||40;if(p.acc>Math.min(40,Math.max(20,good*2.5))){gpsRender();return}
     G._accOk=G._accOk?G._accOk*0.9+p.acc*0.1:p.acc;
     p=gpsKalman(p);
-    const last=G.tr[G.tr.length-1];const lt=G._lt||G.start;const dt=Math.max(0,Math.round((p.t-lt)/1000));
-    if(last){const d=hav({lat:last[0],lon:last[1]},p);if(d<Math.max(4,p.acc*0.75))return;if(p.spd!=null&&p.spd<0.4&&d<p.acc*1.5)return;if(dt>0&&d/dt>sportOf(G.sport).max)return;G.dist+=d}
+    const last=G.tr[G.tr.length-1];const lt=G._lt||G.start;const dt=Math.max(0,Math.round((p.t-lt)/100)/10);
+    if(last){const d=hav({lat:last[0],lon:last[1]},p);if(d<Math.max(3,p.acc*0.5))return;if(p.spd!=null&&p.spd<0.4&&d<p.acc*1.5)return;if(dt>0&&d/dt>sportOf(G.sport).max)return;G.dist+=d}
     G.tr.push([+p.lat.toFixed(6),+p.lon.toFixed(6),p.alt!=null?Math.round(p.alt):null,last?dt:0,G._resumed?1:0]);G._resumed=0;G._lt=p.t;
     gpsAnnounce();gpsSave();gpsRender(true)},
   e=>{if(e.code===1&&!e.quiet)toast('Cal permís d\'ubicació per fer servir el GPS');else if(e.code===2&&!G._warned){G._warned=1;toast('GPS sense senyal. Surt a l\'exterior.')}gpsRender()});
@@ -174,7 +179,7 @@ async function gpsFinish(){if(!G)return;
   if(G.paused)gpsTogglePause();
   const end=Date.now();const st=trackStats(G.tr,G.sport);const el=Math.round(gpsElapsed());
   const w={id:'g_'+uid(),name:G.name,start:G.start,end,notes:'',routineId:null,exercises:[],src:G.nogps?'sport':'gps',
-    gps:G.nogps?{sport:G.sport,dist:0,moving:el,elapsed:el,tr:[]}:{sport:G.sport,dist:Math.round(st.dist||G.dist),moving:Math.round(st.moving||el),elapsed:el,up:st.up,down:st.down,splits:st.splits,unit:st.unit,tr:G.tr,...(G.laps&&G.laps.length?{laps:(()=>{const pt=G.laps.reduce((a,l)=>({t:a.t+l.t,d:a.d+l.d}),{t:0,d:0});const L=[...G.laps];const rt=el-pt.t,rd=Math.round((st.dist||G.dist)-pt.d);if(rt>5)L.push({t:Math.round(rt),d:Math.max(0,rd)});return L})()}:{})}};
+    gps:G.nogps?{sport:G.sport,dist:0,moving:el,elapsed:el,tr:[]}:{sport:G.sport,dist:Math.round(st.dist||G.dist),moving:Math.min(el,Math.round(st.moving||el)),elapsed:el,up:st.up,down:st.down,splits:st.splits,unit:st.unit,tr:G.tr,...(G.laps&&G.laps.length?{laps:(()=>{const pt=G.laps.reduce((a,l)=>({t:a.t+l.t,d:a.d+l.d}),{t:0,d:0});const L=[...G.laps];const rt=el-pt.t,rd=Math.round((st.dist||G.dist)-pt.d);if(rt>5)L.push({t:Math.round(rt),d:Math.max(0,rd)});return L})()}:{})}};
   if(G.hr&&G.hr.length)w.hr=hrSummary(G.hr);
   // cinta, rem, piscina…: no hi ha GPS, però la distància la saps de la màquina (es pot ometre)
   if(G.nogps&&['treadmill','elliptical','rowerg','swimpool','spin'].includes(G.sport)){const sw=G.sport==='swimpool';

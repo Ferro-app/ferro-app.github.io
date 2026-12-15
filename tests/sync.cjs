@@ -69,6 +69,12 @@ let fails = 0; const ok = (c, m) => { console.log((c ? '✓ ' : '✗ ') + m); if
   await A.evaluate(async () => { S.workouts = S.workouts.filter(w => w.id !== 'w_1'); await DB.del('workouts', 'w_1'); S.settings.weekGoal = 5; await saveSettings() }); await A.sync(); await B.sync();
   ok(!await B.evaluate(() => S.workouts.some(w => w.id === 'w_1')), 'entrenament esborrat a A també a B');
   ok(await B.evaluate(() => S.settings.weekGoal) === 5, 'configuració (objectiu setmanal) sincronitzada');
+  // 7. Dos ajustos diferents canviats alhora en dos dispositius: es conserven tots dos
+  await A.evaluate(async () => { S.settings.weekGoal = 4; await saveSettings() });
+  await B.evaluate(async () => { S.settings.rest = 150; await saveSettings() });
+  await A.sync(); await B.sync(); await A.sync();
+  ok(await A.evaluate(() => S.settings.weekGoal === 4 && S.settings.rest === 150), 'ajustos diferents canviats alhora: A els té tots dos');
+  ok(await B.evaluate(() => S.settings.weekGoal === 4 && S.settings.rest === 150), 'ajustos diferents canviats alhora: B els té tots dos');
 
   // 8. Edició feta mentre s'envia (o es rep) un lot: no es perd
   await A.evaluate(async () => { const r = S.routines.find(x => x.id === 'r_1'); r.name = 'Envia 1'; await DB.put('routines', r);

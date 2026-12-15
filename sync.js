@@ -24,7 +24,7 @@ function syncMark(s,id){if(!syncOk(s,id))return;const k=JSON.stringify([s,id]);i
 addEventListener('pagehide',()=>{clearTimeout(SYNC.sv);syncSaveQ()});
 // cada escriptura a la base de dades local es marca per pujar-la
 (()=>{const P=DB.put.bind(DB),PM=DB.putMany.bind(DB),DL=DB.del.bind(DB),CL=DB.clear.bind(DB);
-  DB.put=async(s,o)=>{await P(s,o);syncMark(s,o&&o.id)};
+  DB.put=async(s,o)=>{await P(s,o);if(s==='kv'&&o&&o.id==='settings'&&!SYNC.ap.has(SET_KEY))setTrack(o);syncMark(s,o&&o.id)};
   DB.putMany=async(s,a)=>{await PM(s,a);(a||[]).forEach(o=>syncMark(s,o&&o.id))};
   DB.del=async(s,id)=>{await DL(s,id);syncMark(s,id)};
   DB.clear=async s=>{if(!SYNC.applying&&SYNC_STORES.includes(s)&&syncWanted()){try{(await DB.all(s)).forEach(o=>syncMark(s,o.id))}catch(e){}}await CL(s)};
@@ -66,11 +66,34 @@ function syncBadge(){if(!syncWanted())return'';const n=SYNC.q.size,st=SYNC.err?'
 function syncPaint(){const b=document.getElementById('syncb');if(b)b.outerHTML=syncBadge()}
 const syncB64=u8=>{let s='';for(let i=0;i<u8.length;i+=0x8000)s+=String.fromCharCode.apply(null,u8.subarray(i,i+0x8000));return btoa(s)};
 const syncUnB64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
-function syncCleanSettings(o){const c={...o};SYNC_LOCAL_KEYS.forEach(k=>delete c[k]);return c}
+function syncCleanSettings(o){const c={...o};SYNC_LOCAL_KEYS.forEach(k=>delete c[k]);delete c._ct;return c}
+/* La configuració és un sol document: per no perdre canvis fets a la vegada en dos dispositius (p. ex. l'objectiu
+   setmanal en un i un altre ajust a l'altre), es recorda quan ha canviat cada camp i en rebre-la es combina camp a camp. */
+const SET_KEY=JSON.stringify(['kv','settings']),SET_CT='ferro-set-ct',SET_SNAP='ferro-set-snap';
+const setPlain=o=>{const c=syncCleanSettings(o||{});delete c.id;return c};
+function setCt(){try{return JSON.parse(localStorage.getItem(SET_CT))||{}}catch(e){return {}}}
+function setTrack(o){try{const c=setPlain(o);let snap=null;try{snap=JSON.parse(localStorage.getItem(SET_SNAP))}catch(e){}
+  if(snap){const ct=setCt(),now=Date.now();let ch=false;for(const k of new Set([...Object.keys(c),...Object.keys(snap)]))if(JSON.stringify(c[k])!==JSON.stringify(snap[k])){ct[k]=now;ch=true}
+    if(ch)localStorage.setItem(SET_CT,JSON.stringify(ct))}
+  localStorage.setItem(SET_SNAP,JSON.stringify(c))}catch(e){}}
+async function syncMergeSettings(o,rc){const k=SET_KEY;
+  const rct=o._ct&&typeof o._ct==='object'?o._ct:{};const lc=setCt();const pend=SYNC.q.has(k)?(SYNC.qt[k]||Date.now()):0;
+  const cur=S.settings,R=setPlain(o),L=setPlain(cur),out={...L};let changed=false,localNewer=false;
+  for(const key of new Set([...Object.keys(R),...Object.keys(L)])){if(key==='gone'||JSON.stringify(R[key])===JSON.stringify(L[key]))continue;
+    const rt=+rct[key]||rc,lt=+lc[key]||pend;
+    if(rt>lt){if(key in R)out[key]=R[key];else delete out[key];changed=true}else localNewer=true}
+  // activitats importades que has esborrat: s'ajunten les dels dos dispositius (que no en tornin cap)
+  if(Array.isArray(R.gone)||Array.isArray(L.gone)){const g=[...new Set([...(Array.isArray(R.gone)?R.gone:[]),...(Array.isArray(L.gone)?L.gone:[])])].slice(-300);
+    if(JSON.stringify(g)!==JSON.stringify(L.gone||[])){out.gone=g;changed=true}if(JSON.stringify(g)!==JSON.stringify(R.gone||[]))localNewer=true}
+  const nct={...lc};for(const key in rct)if(+rct[key]>(+nct[key]||0))nct[key]=+rct[key];try{localStorage.setItem(SET_CT,JSON.stringify(nct))}catch(e){}
+  if(changed){SYNC_LOCAL_KEYS.forEach(x=>{if(x in cur)out[x]=cur[x]});out.id='settings';await DB.put('kv',out)}
+  try{localStorage.setItem(SET_SNAP,JSON.stringify(setPlain(out)))}catch(e){}
+  if(localNewer){if(!SYNC.q.has(k)){SYNC.q.add(k);SYNC.qt[k]=Date.now()}}else if(SYNC.q.has(k)){SYNC.q.delete(k);delete SYNC.qt[k]}
+  SYNC.lt[k]=Math.max(rc,SYNC.lt[k]||0);return changed}
 async function syncDoc(s,id){const d=await syncDoc0(s,id);if(d)d.c=SYNC.qt[JSON.stringify([s,id])]||d.u;return d}
 async function syncDoc0(s,id){const u=Date.now();if(SYNC_MEDIA.includes(s))return syncMediaDoc(s,id,u);let o=await DB.get(s,id);
   if(!o)return {s,k:id,u,del:true};
-  if(s==='kv')o=syncCleanSettings(o);
+  if(s==='kv'){o=syncCleanSettings(o);o._ct=setCt()}
   const j=JSON.stringify(o);if(j.length<600000)return {s,k:id,u,j};
   const z=syncB64(await zip(j));return z.length<900000?{s,k:id,u,z}:null}
 async function syncPush(){
@@ -98,6 +121,8 @@ async function _syncPull(full,keepLocalSettings){const m=FB.m;
   let max=last,ch=0;const seen=new Set();SYNC.applying=true;
   try{for(const d of snap.docs){const r=d.data();if(!r||!syncOk(r.s,r.k))continue;
       max=Math.max(max,+r.u||0);seen.add(JSON.stringify([r.s,r.k]));
+      if(r.s==='kv'){if(keepLocalSettings||r.del)continue;let o;try{o=JSON.parse(r.j!=null?r.j:await unzip(syncUnB64(r.z)))}catch(e){continue}
+        if(!o||typeof o!=='object'||o.id!==r.k)continue;SYNC.ap.add(SET_KEY);try{if(await syncMergeSettings(o,+(r.c||r.u)||0))ch++}finally{SYNC.ap.delete(SET_KEY)}continue}
       {const k=JSON.stringify([r.s,r.k]),rc=+(r.c||r.u)||0;
         if(SYNC.q.has(k)){ // el canvi més recent guanya (un pendent sense hora, d'abans d'aquesta versió, també)
           if(!SYNC.qt[k]||SYNC.qt[k]>=rc)continue;SYNC.q.delete(k);delete SYNC.qt[k]}
