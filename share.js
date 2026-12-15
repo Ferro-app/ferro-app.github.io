@@ -119,8 +119,8 @@ async function cardEnergy(w){const kcal=wkKcal(w);if(!kcal)return null;const [cv
   await shFooter(c,SH_W,SH_H);return cv}
 async function cardWeek(w){const ws0=weekStart(w.start),ws=S.workouts.filter(x=>x.start>=ws0&&x.start<weekAgo(ws0,-1));if(!ws.some(x=>x.id===w.id))ws.push(w);
   const [cv,c]=shCanvas();const goal=S.settings.weekGoal||3;let vol=0,dur=0,km=0;ws.forEach(x=>{vol+=wkStats(x).vol;dur+=x.gps?(x.gps.moving||0):(x.end-x.start)/1000;km+=x.gps&&x.gps.dist||0});
-  shHead(c,SH_W,'La meva setmana',`${cap(fDate(ws0))} – ${fDate(ws0+6*DAY)}`);
-  const days={es:['L','M','X','J','V','S','D'],en:['Mo','Tu','We','Th','Fr','Sa','Su']}[LANG]||['dl','dt','dc','dj','dv','ds','dg'];days.forEach((d,i)=>{const t0=ws0+i*DAY;const has=ws.filter(x=>x.start>=t0&&x.start<t0+DAY);const x=110+i*143;
+  shHead(c,SH_W,'La meva setmana',`${cap(fDate(ws0))} – ${fDate(weekAgo(ws0,-1)-12*3600e3)}`);
+  const days={es:['L','M','X','J','V','S','D'],en:['Mo','Tu','We','Th','Fr','Sa','Su']}[LANG]||['dl','dt','dc','dj','dv','ds','dg'];days.forEach((d,i)=>{const _d=new Date(ws0);_d.setDate(_d.getDate()+i);const t0=_d.getTime();_d.setDate(_d.getDate()+1);const t1=_d.getTime();const has=ws.filter(x=>x.start>=t0&&x.start<t1);const x=110+i*143;
     c.beginPath();c.arc(x,380,52,0,Math.PI*2);c.fillStyle=has.length?'#ff6b2c':'rgba(255,255,255,.08)';c.fill();
     shTxt(c,has.length?(has[0].gps?sportOf(has[0].gps.sport).emo:'🏋️'):'',x,398,{size:44,align:'center'});shTxt(c,d,x,475,{size:30,w:600,col:'rgba(255,255,255,.6)',align:'center'})});
   shStat(c,60,640,`${ws.length}/${goal}`,'Entrenaments');shStat(c,560,640,fDurLong(dur),'Temps');

@@ -103,7 +103,7 @@ async function ntLocal(){
     try{await L.createChannel({id:'ferro-remind',name:t('Recordatoris'),importance:4})}catch(e){}
     const out=[];const now=Date.now();const r=S.settings.remind||{};const c=ntCfg();
     const trainedToday=S.workouts.some(w=>w.start>=dayStart(now));const sug=typeof suggestRoutine==='function'?suggestRoutine():null;
-    if(r.on)for(let i=0;i<14;i++){const d=new Date(now+i*864e5);d.setHours(r.hour||18,0,0,0);
+    if(r.on)for(let i=0;i<14;i++){const d=new Date(now);d.setDate(d.getDate()+i);d.setHours(r.hour||18,0,0,0);
       if(d.getTime()<=now||!(r.days||[]).includes(d.getDay())||(i===0&&trainedToday))continue;
       out.push({id:1000+i,channelId:'ferro-remind',title:t('Avui toca entrenar 💪'),body:sug?t('Et toca')+' '+sug.name:t('Obre Ferro i comença quan vulguis.'),schedule:{at:d,allowWhileIdle:true}})}
     const st=ntStreakAt();if(c.streak&&st)out.push({id:1050,channelId:'ferro-remind',title:t('La ratxa està en perill 🔥'),body:st.body,schedule:{at:new Date(st.at),allowWhileIdle:true}});

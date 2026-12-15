@@ -142,7 +142,7 @@ const VIEWS={},AFTER={};
 VIEWS.home=()=>{
   const now=Date.now(),ws=weekStart(now);
   const thisW=S.workouts.filter(w=>w.start>=ws);
-  const lastW=S.workouts.filter(w=>w.start>=ws-7*DAY&&w.start<ws);
+  const lastW=S.workouts.filter(w=>w.start>=weekAgo(ws,1)&&w.start<ws);
   const volT=thisW.reduce((a,w)=>a+wkStats(w).vol,0),volL=lastW.reduce((a,w)=>a+wkStats(w).vol,0);
   const goal=S.settings.weekGoal||3;const pct=Math.min(1,thisW.length/goal);
   const C=2*Math.PI*33;
