@@ -14,7 +14,7 @@ function wrapStats(year){
       if(e.cat!=='mob'){st.mus[e.muscle]=(st.mus[e.muscle]||0)+n;(e.sec||[]).forEach(m=>st.mus[m]=(st.mus[m]||0)+n*.5)}
       x.sets.forEach(z=>{if(z.w&&isWork(z)&&(!st.heaviest||z.w>st.heaviest.w))st.heaviest={w:z.w,id:x.exId}})});
     try{st.prs+=workoutPRs(w).length}catch(e){}}
-  const wk=new Set(W.map(w=>weekStart(w.start)));let best=0,cur=0;const y0=weekStart(a);for(let t0=y0;t0<b;t0+=7*DAY){if(wk.has(t0)){cur++;best=Math.max(best,cur)}else cur=0}
+  const wk=new Set(W.map(w=>weekStart(w.start)));let best=0,cur=0;const y0=weekStart(a);for(let t0=y0;t0<b;t0=weekAgo(t0,-1)){if(wk.has(t0)){cur++;best=Math.max(best,cur)}else cur=0}
   st.weeks=wk.size;st.bestStreak=best;
   st.topEx=Object.entries(st.ex).sort((x,y)=>y[1]-x[1]).slice(0,5);
   st.topMus=Object.entries(st.mus).filter(([m])=>!['cardio','full','other'].includes(m)).sort((x,y)=>y[1]-x[1]);
