@@ -88,7 +88,7 @@ const ACT={
     else if(v==='del'){if(await confirmSheet('Eliminar la rutina?',`"${esc(r.name)}" s'eliminarà. L'historial d'entrenaments es manté.`,'Elimina',true)){S.routines=S.routines.filter(x=>x!==r);await DB.del('routines',r.id)}}
     render(true)},
   workoutMenu:async el=>{const w=S.workouts.find(x=>x.id===el.dataset.id);
-    const v=await menuSheet(esc(w.name),[{label:'Edita',icon:'edit',v:'edit'},{label:'Repeteix',icon:'replay',v:'rep'},{label:'Desa com a rutina',icon:'list',v:'rout'},{label:'Comparteix el resum',icon:'share',v:'share'},{label:'Elimina',icon:'trash',v:'del',bad:true}]);
+    const v=await menuSheet(esc(w.name),[{label:'Edita',icon:'edit',v:'edit'},...((w.exercises||[]).length?[{label:'Repeteix',icon:'replay',v:'rep'},{label:'Desa com a rutina',icon:'list',v:'rout'}]:[]),{label:'Comparteix el resum',icon:'share',v:'share'},{label:'Elimina',icon:'trash',v:'del',bad:true}]);
     if(v==='edit')openWorkoutEditor(w);
     else if(v==='rep')startWorkout({kind:'workout',w});
     else if(v==='rout'){const r=routineFromWorkout(w);S.routines.push(r);await DB.put('routines',r);toast('Rutina creada: '+esc(r.name))}

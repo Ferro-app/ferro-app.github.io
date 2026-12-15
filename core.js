@@ -1,4 +1,4 @@
-const APP_VERSION='v95';
+const APP_VERSION='v96';
 // a l'APK d'Android (Capacitor) hi ha connectors natius: GPS en segon pla, inici de sessió amb Google
 const IS_APK=!!(window.Capacitor&&window.Capacitor.isNativePlatform&&window.Capacitor.isNativePlatform());
 if(IS_APK)document.documentElement.classList.add("apk");
