@@ -107,7 +107,7 @@ function feedDoc(w){
   const g=w.gps?{sport:String(w.gps.sport||'').slice(0,20),dist:+w.gps.dist||0}:{};
   return {...g,name:String(w.name||'Entrenament').slice(0,120),start:w.start,end:w.end||w.start,vol:st.vol,sets:st.sets,prs:workoutPRs(w).length,
     ex:w.exercises.slice(0,12).map(x=>{const e=exOf(x.exId);const ws=x.sets.filter(isWork);const best=ws.reduce((a,s)=>(!a||e1rm(s.w||0,s.r||0)>e1rm(a.w||0,a.r||0))?s:a,null);
-      return {n:e.name,m:e.muscle,img:e.img||null,k:x.sets.length,b:best?fmtSet({...best,rpe:null},e.type):''}}),
+      return {n:e.name,m:e.muscle,img:e.img||null,k:x.sets.length,b:best?fmtSet({...best,rpe:null},xType(x)):''}}),
     u:{name:nm(FB.profile.name),photo:okPhoto(FB.profile.photo),lvl:myLvl().lvl}};
 }
 async function publishWorkout(w){
