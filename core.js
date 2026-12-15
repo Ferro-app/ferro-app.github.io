@@ -1,4 +1,4 @@
-const APP_VERSION='v109';
+const APP_VERSION='v110';
 // a l'APK d'Android (Capacitor) hi ha connectors natius: GPS en segon pla, inici de sessió amb Google
 const IS_APK=!!(window.Capacitor&&window.Capacitor.isNativePlatform&&window.Capacitor.isNativePlatform());
 if(IS_APK)document.documentElement.classList.add("apk");
@@ -116,6 +116,8 @@ async function loadAll(){
   S.routines=ro.sort((a,b)=>(a.order??0)-(b.order??0));
   S.folders=fo.sort((a,b)=>(a.order??0)-(b.order??0));
   S.workouts=wo.sort((a,b)=>b.start-a.start);
+  // activitats GPS d'abans de la v108: el temps en moviment podia sortir més gran que el total
+  S.workouts.forEach(w=>{const g=w.gps;if(g&&g.elapsed>0&&g.moving>g.elapsed)g.moving=g.elapsed});
   S.measures=me.sort((a,b)=>b.date-a.date);
   const st=kv.find(k=>k.id==='settings');if(st)S.settings={...DEF_SETTINGS,...st};
   const act=kv.find(k=>k.id==='active');if(act&&act.w)S.active=act.w;
