@@ -32,7 +32,7 @@ const HR={dev:null,ch:null,bpm:0,on:false,lastT:0,
   async _nInit(){const B=BLE();if(!this._ni){await B.initialize({androidNeverForLocation:false});this._ni=1}
     try{const e=await B.isEnabled();if(e&&e.value===false){try{await B.requestEnable()}catch(x){}}}catch(x){}return B},
   async _nLink(id){const B=await this._nInit();
-    if(!this._nl){this._nl=1;await B.addListener('disconnected|'+id,()=>this._lost())}
+    if(this._nl!==id){this._nl=id;await B.addListener('disconnected|'+id,()=>{if(this.dev&&this.dev.id===id)this._lost()})}
     await B.connect({deviceId:id,timeout:12000});
     if(this._nn)try{await this._nn.remove()}catch(e){}
     this._nn=await B.addListener(`notification|${id}|${HR_SV}|${HR_CH}`,ev=>this._val(hexDV(ev&&ev.value)));
@@ -59,7 +59,7 @@ const HR={dev:null,ch:null,bpm:0,on:false,lastT:0,
     const ds=await navigator.bluetooth.getDevices();const dev=ds.find(d=>d.id===S.settings.hrId)||ds.find(d=>d.name===S.settings.hrName);if(!dev)return false;
     this.dev=dev;if(!dev._ferro){dev._ferro=1;dev.addEventListener('gattserverdisconnected',()=>this._lost())}await this._link();toast(`❤ Connectat a ${esc(dev.name||'la banda')}`);return true}catch(e){return false}},
   async _link(){if(this.dev&&this.dev.native)return this._nLink(this.dev.id);const srv=await this.dev.gatt.connect();const s=await srv.getPrimaryService('heart_rate');this.ch=await s.getCharacteristic('heart_rate_measurement');
-    await this.ch.startNotifications();this.ch.addEventListener('characteristicvaluechanged',e=>this._val(e.target.value));this.on=true;hrPill()},
+    if(!this._vh)this._vh=e=>this._val(e.target.value);this.ch.removeEventListener('characteristicvaluechanged',this._vh);await this.ch.startNotifications();this.ch.addEventListener('characteristicvaluechanged',this._vh);this.on=true;hrPill()},
   _val(v){const f=v.getUint8(0);const bpm=f&1?v.getUint16(1,true):v.getUint8(1);if(!bpm)return;this.bpm=bpm;const now=Date.now();
     if(now-this.lastT>=5000){this.lastT=now;hrRecord(bpm)}hrPill();if(typeof gpsRender==='function')gpsRender();
     const el=document.querySelector('[data-hrlive]');if(el)el.textContent=bpm},
