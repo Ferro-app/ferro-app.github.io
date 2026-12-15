@@ -139,7 +139,8 @@ function gpsAnnounce(){const sp=sportOf(G.sport);const unit=sp.mode==='swim'?500
     G.nextAnn++;try{navigator.vibrate&&navigator.vibrate([200,100,200])}catch(e){}
     if(S.settings.sound!==false&&'speechSynthesis' in window){try{const u=new SpeechSynthesisUtterance(window.t(txt));u.lang=LOC;speechSynthesis.speak(u)}catch(e){}}}}
 function fDurSpeak(s){s=Math.round(s);const h=Math.floor(s/3600),m=Math.floor(s%3600/60),x=s%60;return `${h?h+' '+t('hores')+' ':''}${m} ${t('minuts')} ${x} ${t('segons')}`}
-function gpsCurPace(){if(!G||G.tr.length<2)return null;let d=0,t=0;for(let i=G.tr.length-1;i>0&&t<30;i--){const a=G.tr[i-1],b=G.tr[i];if(b[4])break;d+=hav({lat:a[0],lon:a[1]},{lat:b[0],lon:b[1]});t+=b[3]}return t?{d,t}:null}
+function gpsCurPace(){if(!G||G.tr.length<2||G.paused)return null;if(G._lt&&Date.now()-G._lt>15000)return null; // aturat: sense punts nous, no hi ha ritme actual
+  let d=0,t=0;for(let i=G.tr.length-1;i>0&&t<30;i--){const a=G.tr[i-1],b=G.tr[i];if(b[4])break;d+=hav({lat:a[0],lon:a[1]},{lat:b[0],lon:b[1]});t+=b[3]}return t?{d,t}:null}
 function gpsOpen(){
   if(!G)return;const sp=sportOf(G.sport);
   const L0=openSheet({title:`${sp.emo} ${esc(G.name||sp.name)}`,full:true,cls:'gpssheet'+(S.settings.gpsBig?' gbigmode':''),body:`<div class="row" style="gap:8px;margin-bottom:8px"><button class="btn sm grow" id="gBigB">🔍 ${t('Números grans')}</button><button class="btn sm grow" id="gLockB">🔒 ${t('Bloqueja')}</button></div>${G.nogps?'':'<div id="gmap" class="gmap"></div>'}
