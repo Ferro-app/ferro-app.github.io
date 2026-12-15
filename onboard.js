@@ -34,7 +34,7 @@ function onboarding(){
     if(q('#obw')){D.weight=q('#obw').value;D.height=q('#obh').value;D.age=q('#oba').value}
     s.name=D.name;s.unit=D.unit;s.weekGoal=D.goal;s.rest=D.rest;
     const h=num(D.height);if(h)s.heightCm=h;if(D.age)setBirth(D.age)
-    const wv=num(D.weight);if(wv&&!D._wsaved){D._wsaved=true;const m={id:'m_'+uid(),date:Date.now(),weight:fromDisp(wv)};S.measures.unshift(m);await DB.put('measures',m)}
+    const wv=num(D.weight);if(wv&&wv>0){let m=D._mid&&S.measures.find(x=>x.id===D._mid);const kg=fromDisp(wv);if(!m){m={id:'m_'+uid(),date:Date.now(),weight:kg};D._mid=m.id;S.measures.unshift(m)}else if(m.weight===kg)m=null;else m.weight=kg;if(m)await DB.put('measures',m)}
     await saveSettings()};
   const draw=()=>{if(FB_CONFIG&&step===1&&!FB.ready&&typeof fbInit==='function')fbInit().catch(()=>{});B.querySelector('#ob').innerHTML=`<div class="ob">${steps[step]()}</div>
       <div class="obdots">${steps.map((_,i)=>`<i class="${i===step?'on':''}"></i>`).join('')}</div>
