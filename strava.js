@@ -80,6 +80,7 @@ async function stravaUpload(w,quiet){
         body:JSON.stringify({name:w.name||'Entrenament',sport_type:stravaType(w),start_date_local:new Date(w.start-new Date(w.start).getTimezoneOffset()*60000).toISOString().slice(0,19),elapsed_time:Math.max(60,Math.round((w.end-w.start)/1000)),description:stravaDesc(w),distance:w.gps?w.gps.dist||0:0,...(w.gps&&['treadmill','spin','rowerg','elliptical','swimpool'].includes(w.gps.sport)?{trainer:1}:{})})});
       const j=await r.json();if(!r.ok)throw new Error(j.message||r.status);id=j.id}
     if(id){w.strava={id:String(id),at:Date.now()};await DB.put('workouts',w);toast('✓ Penjat a Strava');render();if(!quiet)stravaAddImage(w)}
+    else toast(window.t('Strava encara està processant l\'activitat. Mira-ho a Strava d\'aquí a una estona.'))
   }catch(e){toast('Strava: '+errMsg(e));if(!quiet)console.warn(e)}finally{_stUp.delete(w.id)}}
 function stravaSettingsHTML(){const c=ST.cfg;
   return `<div class="card" style="margin-bottom:12px"><div class="row between"><h3>🟧 Strava</h3><span class="small ${stravaReady()?'':'muted'}">${stravaReady()?'Connectat'+(c.athlete?': '+esc(c.athlete):''):'No connectat'}</span></div>
