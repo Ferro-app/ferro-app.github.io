@@ -22,7 +22,7 @@ function stravaDesc(w){
       return `${t('Sèrie')} ${n}: ${fmtSet({...s,rpe:null},ty).replace(/ · /g,' ')}${TY[s.type]?` [${TY[s.type]}]`:''}${s.rpe?` @${S.settings.rir?'RIR '+Math.max(0,10-s.rpe):'RPE '+s.rpe}`:''}`}).join('\n')});
   const st=wkStats(w);return `${blocks.join('\n\n')}\n\n${t('Volum')}: ${fVol(st.vol)} · ${st.sets} ${t('sèries')}\n${t('Fet amb Ferro')} 💪 https://ferro-app.github.io/`}
 function toTCX(w){
-  const iso=t=>new Date(t).toISOString();const g=w.gps,h=w.hr&&w.hr.s||[];
+  const iso=t=>new Date(t).toISOString();const g=w.gps,h=w.hr?hrClean(w.hr):[];
   const sport=g&&['run','trail','walk','hike','treadmill'].includes(g.sport)?'Running':g&&['bike','mtb','spin'].includes(g.sport)?'Biking':'Other';
   const hrAt=s=>{if(!h.length)return null;let b=h[0];for(const x of h){if(Math.abs(x[0]-s)<Math.abs(b[0]-s))b=x}return Math.abs(b[0]-s)<60?b[1]:null};
   let pts='';

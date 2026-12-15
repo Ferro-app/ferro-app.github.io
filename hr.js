@@ -73,12 +73,13 @@ function hrRecord(bpm){
   if(S.active){(S.active.hr=S.active.hr||[]).push([Math.round((Date.now()-S.active.start)/1000),bpm]);saveActiveSoon()}}
 function hrSummary(arr){if(!arr||!arr.length)return null;const v=arr.map(x=>x[1]);
   const step=Math.max(1,Math.ceil(arr.length/400));return {avg:Math.round(v.reduce((a,b)=>a+b,0)/v.length),max:Math.max(...v),min:Math.min(...v),s:arr.filter((_,i)=>i%step===0)}}
+/* Mostres netes: sense les d'abans de tocar Comença (temps d'un altre inici) i ordenades */
+function hrClean(h){const s=h&&h.s||[];let cut=0;for(let i=1;i<s.length;i++)if(s[i][0]<s[i-1][0]-5)cut=i;return s.slice(cut).filter(x=>x&&x[0]>=0&&x[1]>30).sort((a,b)=>a[0]-b[0])}
 /* Zones: si saps les pulsacions en repòs, es calculen amb la reserva (Karvonen), que s'ajusta més a cada persona */
-function hrZones(h){const mx=S.settings.hrMax||190,rs=+S.settings.hrRest||0;const z=[0,0,0,0,0];if(!h||!h.s)return z;h.s.forEach(([,b])=>{const p=rs>30&&rs<mx-40?(b-rs)/(mx-rs):b/mx;z[p<.6?0:p<.7?1:p<.8?2:p<.9?3:4]++});return z}
+function hrZones(h){const mx=S.settings.hrMax||190,rs=+S.settings.hrRest||0;const z=[0,0,0,0,0];if(!h||!h.s)return z;hrClean(h).forEach(([,b])=>{const p=rs>30&&rs<mx-40?(b-rs)/(mx-rs):b/mx;z[p<.6?0:p<.7?1:p<.8?2:p<.9?3:4]++});return z}
 function hrCard(w){const h=w.hr;if(!h||!h.s||!h.s.length)return'';
   // ordenades per temps (els entrenaments antics podien tenir mostres desordenades)
-  let cut=0;for(let i=1;i<h.s.length;i++)if(h.s[i][0]<h.s[i-1][0]-5)cut=i; // tall: mostres d'abans de tocar Comença (temps d'un altre inici)
-  const sm=h.s.slice(cut).filter(x=>x&&x[0]>=0&&x[1]>30).sort((a,b)=>a[0]-b[0]);if(sm.length<2)return'';
+  const sm=hrClean(h);if(sm.length<2)return'';
   const t0=sm[0][0],t1=Math.max(1,sm[sm.length-1][0]-t0),bs=sm.map(x=>x[1]),mn=Math.min(...bs),mx=Math.max(...bs),lo=Math.max(30,mn-5),hi=mx+5;
   const W=320,H=110,L0=30,B0=16,PW=W-L0-4,PH=H-B0-4;const X=t=>L0+(t-t0)/t1*PW,Y=b=>4+PH-(b-lo)/(hi-lo)*PH;
   const P=sm.map(([t,b])=>`${X(t).toFixed(1)},${Y(b).toFixed(1)}`).join(' ');
