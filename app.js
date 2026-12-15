@@ -58,7 +58,7 @@ const ACT={
   replay:el=>replayWorkout(el.dataset.id),
   exList:()=>pushView({v:'exercises'}),
   soreSheet:()=>soreSheet(),
-  soreTog:async el=>{const s=soreSet();const k=el.dataset.k;if(!MUSCLES[k])return;s.has(k)?s.delete(k):s.add(k);S.settings.sore=[...s];S.settings.soreAt=Date.now();await saveSettings();render(true)},
+  soreTog:async el=>{const s=soreSet();const k=el.dataset.k;if(!MUSCLES[k])return;s.has(k)?s.delete(k):s.add(k);S.settings.sore=[...s];S.settings.soreAt=Date.now();if(!s.has(k)&&S.settings.soreSide&&S.settings.soreSide[k]){const o={...S.settings.soreSide};delete o[k];S.settings.soreSide=o}await saveSettings();render(true)},
   exportJSON:()=>exportJSON(),
   importJSON:()=>importJSON(),
   exportCSV:()=>exportCSV(),

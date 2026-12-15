@@ -1,4 +1,4 @@
-const APP_VERSION='v114';
+const APP_VERSION='v115';
 // a l'APK d'Android (Capacitor) hi ha connectors natius: GPS en segon pla, inici de sessió amb Google
 const IS_APK=!!(window.Capacitor&&window.Capacitor.isNativePlatform&&window.Capacitor.isNativePlatform());
 if(IS_APK)document.documentElement.classList.add("apk");
@@ -225,7 +225,7 @@ function fmtSet(s,t){
 }
 /* índex d'historial per exercici (lazy) */
 let _hist=null;
-function invalidate(){_hist=null;if(typeof _xpC!=='undefined')_xpC.n=-1}
+function invalidate(){_hist=null;if(typeof _prCache!=='undefined')_prCache.clear();if(typeof _xpC!=='undefined')_xpC.n=-1}
 function hist(){
   if(_hist)return _hist;
   _hist=new Map();
