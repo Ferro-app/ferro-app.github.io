@@ -223,7 +223,7 @@ function settingsSheet(){
   B.querySelector('#sob').onclick=()=>{closeSheet(L);onboarding()};
   B.querySelector('#sage').onchange=e=>{setBirth(e.target.value);save()};
   B.querySelector('#ssex').onchange=e=>{s.sex=e.target.value||null;save()};
-  B.querySelector('#shr').onchange=e=>{s.hrMax=num(e.target.value)||null;save()};
+  B.querySelector('#shr').onchange=e=>{const v=num(e.target.value);s.hrMax=v&&v>=100&&v<=230?Math.round(v):null;if(v&&!s.hrMax){e.target.value='';toast(t('Posa un valor entre 100 i 230'))}save()};
   B.querySelector('#swhy').onchange=e=>{s.why=e.target.value||null;save()};
   B.querySelector('#shrr').onchange=e=>{const v=num(e.target.value);s.hrRest=v&&v>30&&v<120?Math.round(v):null;save()};
   $$('[data-sw]',B).forEach(i=>i.onchange=async()=>{s[i.dataset.sw]=i.checked;
@@ -231,7 +231,7 @@ function settingsSheet(){
     if(i.dataset.sw==='notify'&&i.checked&&IS_APK){if(!(await ntPermission())){i.checked=false;s.notify=false;toast(t('Sense permís de notificacions, només veuràs l\'avís dins l\'app'))}}
     else if(i.dataset.sw==='notify'&&i.checked&&'Notification' in window){const p=await Notification.requestPermission();if(p!=='granted'){i.checked=false;s.notify=false;toast('Cal donar permís de notificacions')}}
     save()});
-  B.querySelector('#swipe').onclick=async()=>{if(!await confirmSheet('Esborrar-ho tot?','S\'esborraran tots els entrenaments, rutines i mesures d\'aquest mòbil. Fes abans una còpia de seguretat!','Esborra-ho tot',true))return;
+  B.querySelector('#swipe').onclick=async()=>{if(!await confirmSheet('Esborrar-ho tot?',typeof syncWanted==='function'&&syncWanted()?'S\'esborraran tots els entrenaments, rutines i mesures d\'aquest mòbil i també del núvol i dels altres dispositius on hagis entrat. Fes abans una còpia de seguretat!':'S\'esborraran tots els entrenaments, rutines i mesures d\'aquest mòbil. Fes abans una còpia de seguretat!','Esborra-ho tot',true))return;
     if(!await confirmSheet('N\'estàs segur del tot?','Aquesta acció no es pot desfer.','Sí, esborra-ho',true))return;
     for(const st of STORES)await DB.clear(st);try{await PH.clear()}catch(e){}try{await VN.clear()}catch(e){}location.reload()};
 }
