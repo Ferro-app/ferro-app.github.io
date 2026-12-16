@@ -1,4 +1,4 @@
-const APP_VERSION='v119';
+const APP_VERSION='v120';
 // a l'APK d'Android (Capacitor) hi ha connectors natius: GPS en segon pla, inici de sessió amb Google
 const IS_APK=!!(window.Capacitor&&window.Capacitor.isNativePlatform&&window.Capacitor.isNativePlatform());
 /* veu: el WebView d'Android no parla (speechSynthesis no fa res), a l'APK es fa servir la veu del sistema */

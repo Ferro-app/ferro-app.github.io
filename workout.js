@@ -411,7 +411,12 @@ function runTimer({title='Temporitzador',phases=[],up=false,sub=''}){
     iv=setInterval(draw,200);draw();schedule();
   });
 }
-function notify(title,body){if(!('Notification' in window)||Notification.permission!=='granted')return;
+function notify(title,body){
+  // a l'APK no hi ha Notification: avís local d'Android
+  if(IS_APK){const L=window.Capacitor.Plugins&&window.Capacitor.Plugins.LocalNotifications;if(!L)return;
+    (async()=>{try{try{await L.createChannel({id:'ferro-rest',name:t('Descans'),importance:5,vibration:true})}catch(e){}
+      await L.schedule({notifications:[{id:1091,channelId:'ferro-rest',title:t(title),body:t(body),schedule:{at:new Date(Date.now()+300),allowWhileIdle:true}}]})}catch(e){}})();return}
+  if(!('Notification' in window)||Notification.permission!=='granted')return;
   navigator.serviceWorker&&navigator.serviceWorker.ready.then(r=>r.showNotification(t(title),{body:t(body),tag:'ferro-timer',renotify:true,vibrate:[300,120,300],icon:'icon2-192.png',badge:'badge.png'})).catch(()=>{})}
 /* temporitzador de sèrie (planxes, cadireta…): compte enrere amb 3-2-1 o cronòmetre */
 async function setTimer(xi,si){
