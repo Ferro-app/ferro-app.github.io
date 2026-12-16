@@ -1,7 +1,7 @@
 'use strict';
 /* ===== Mode guiat: encadena sèries i descansos sense tocar el mòbil (ideal per a escalfaments, mobilitat i estiraments) ===== */
 let GD=null;
-function gdSay(t){if(S.settings.sound===false||!('speechSynthesis' in window))return;try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(window.t?window.t(t):t);u.lang=LOC;u.rate=1.05;speechSynthesis.speak(u)}catch(e){}}
+function gdSay(t){speak(window.t?window.t(t):t,true,1.05)}
 function gdQueue(){const w=S.active;const q=[];if(!w)return q;w.exercises.forEach((x,xi)=>x.sets.forEach((s,si)=>{if(!s.done&&!(GD&&GD.skip&&GD.skip.has(xi+':'+si)))q.push([xi,si])}));return q}
 function gdSecs(x,s){const p=(x._prev||[])[x.sets.indexOf(s)];return s.t||(p&&p.t)||30}
 function guidedStart(){

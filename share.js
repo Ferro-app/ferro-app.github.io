@@ -71,10 +71,9 @@ async function shareCards(w){
   const dots=L.body.querySelector('#shdots');dots.innerHTML=cards.map((_,i)=>`<i class="${i?'':'on'}"></i>`).join('');
   const cur=()=>Math.round(car.scrollLeft/car.clientWidth);car.onscroll=()=>{const i=cur();[...dots.children].forEach((d,j)=>d.classList.toggle('on',i===j))};
   const blob=i=>new Promise(r=>cards[i].cv.toBlob(r,'image/png'));const fname=i=>`ferro-${cards[i].n.toLowerCase().replace(/[^a-z]+/g,'-')}-${new Date(w.start).toISOString().slice(0,10)}.png`;
-  L.body.querySelector('#shgo').onclick=async()=>{const i=cur();const f=new File([await blob(i)],fname(i),{type:'image/png'});
-    if(navigator.canShare&&navigator.canShare({files:[f]})){navigator.share({files:[f],title:w.name}).catch(()=>{})}else{const a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=f.name;a.click();toast('Imatge desada')}};
-  L.body.querySelector('#shsave').onclick=async()=>{const i=cur();const a=document.createElement('a');a.href=URL.createObjectURL(await blob(i));a.download=fname(i);a.click();toast('Imatge desada')};
-  L.body.querySelector('#shtext').onclick=()=>{if(w.gps){const g=w.gps,sp=sportOf(g.sport);const t=`${sp.emo} ${w.name}\n${fDate(w.start)} · ${g.dist?fKm(g.dist)+' · ':''}${fDur(g.moving)}${g.dist?' · '+fPace(g.dist,g.moving,sp.mode):''}\n\n— Ferro`;if(navigator.share)navigator.share({text:t}).catch(()=>{});else navigator.clipboard.writeText(t).then(()=>toast('Copiat'))}else shareWorkout(w)};
+  L.body.querySelector('#shgo').onclick=async()=>{const i=cur();shareImage(await blob(i),fname(i),w.name)};
+  L.body.querySelector('#shsave').onclick=async()=>{const i=cur();shareImage(await blob(i),fname(i),w.name,true)};
+  L.body.querySelector('#shtext').onclick=()=>{if(w.gps){const g=w.gps,sp=sportOf(g.sport);const t=`${sp.emo} ${w.name}\n${fDate(w.start)} · ${g.dist?fKm(g.dist)+' · ':''}${fDur(g.moving)}${g.dist?' · '+fPace(g.dist,g.moving,sp.mode):''}\n\n— Ferro`;shareText(t)}else shareWorkout(w)};
 }
 
 /* ===== targetes divertides: comparacions amb coses reals, energia, setmana, progrés, fites ===== */

@@ -1,6 +1,17 @@
 'use strict';
 /* ===== fitxers ===== */
 function pickFile(accept){return new Promise(res=>{const i=document.createElement('input');i.type='file';i.accept=accept;i.onchange=()=>res(i.files[0]||null);i.click()})}
+/* compartir text: a l'APK amb el menú natiu d'Android (el WebView no té navigator.share); si no, Web Share o porta-retalls */
+async function shareText(text,url,title){const P=IS_APK&&window.Capacitor&&Capacitor.Plugins||{};
+  if(P.Share){try{await P.Share.share({title:title||'Ferro',text,...(url?{url}:{}),dialogTitle:title||'Ferro'})}catch(e){}return}
+  if(navigator.share){navigator.share({text,...(url?{url}:{}),...(title?{title}:{})}).catch(()=>{});return}
+  try{await navigator.clipboard.writeText(url?text+' '+url:text);toast(window.t('Copiat al porta-retalls'))}catch(e){toast(errMsg(e))}}
+/* compartir o desar una imatge */
+async function shareImage(blob,name,title,save){
+  if(IS_APK)return saveFile(name,blob,blob.type||'image/png');
+  const f=new File([blob],name,{type:blob.type||'image/png'});
+  if(!save&&navigator.canShare&&navigator.canShare({files:[f]})){navigator.share({files:[f],...(title?{title}:{})}).catch(()=>{});return true}
+  const a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1500);toast(window.t('Imatge desada'));return true}
 async function saveFile(name,text,type){
   const blob=text instanceof Blob?text:new Blob([text],{type});
   // a l'APK el WebView no descarrega fitxers: es desa a la memòria cau i s'obre el menú de compartir d'Android

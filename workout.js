@@ -519,7 +519,7 @@ function shareWorkout(w){
   const st=wkStats(w);let t=`🏋️ ${w.name}\n${fDate(w.start)} · ${fDurLong(st.dur)} · ${fVol(st.vol)}\n`;
   w.exercises.forEach(x=>{const e=exOf(x.exId);t+=`\n${e.name}\n`;x.sets.forEach((s,i)=>{t+=`  ${setLabel(x.sets,i)}. ${fmtSet(s,e.type)}\n`})});
   t+='\n— Ferro';
-  if(navigator.share)navigator.share({text:t}).catch(()=>{});else navigator.clipboard.writeText(t).then(()=>toast('Copiat al porta-retalls'));
+  shareText(t);
 }
 async function discardWorkout(skipAsk){
   if(!skipAsk&&!await confirmSheet('Descartar l\'entrenament?','Es perdrà tot el que has apuntat en aquest entrenament.','Descarta',true))return;

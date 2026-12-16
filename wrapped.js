@@ -76,9 +76,8 @@ async function wrappedSheet(year){try{await loadJS('share.js')}catch(e){toast(er
   const dots=L.body.querySelector('#wrdots');dots.innerHTML=cards.map((_,i)=>`<i class="${i?'':'on'}"></i>`).join('');
   const cur=()=>Math.round(car.scrollLeft/car.clientWidth);car.onscroll=()=>{const i=cur();[...dots.children].forEach((d,j)=>d.classList.toggle('on',i===j))};
   const blob=i=>new Promise(r=>cards[i].cv.toBlob(r,'image/png'));const fname=i=>`ferro-${year}-${i+1}.png`;
-  L.body.querySelector('#wrgo').onclick=async()=>{const i=cur();const f=new File([await blob(i)],fname(i),{type:'image/png'});
-    if(navigator.canShare&&navigator.canShare({files:[f]}))navigator.share({files:[f]}).catch(()=>{});else{const a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=f.name;a.click();toast(t('Imatge desada'))}};
-  L.body.querySelector('#wrsave').onclick=async()=>{const i=cur();const a=document.createElement('a');a.href=URL.createObjectURL(await blob(i));a.download=fname(i);a.click();toast(t('Imatge desada'))};
+  L.body.querySelector('#wrgo').onclick=async()=>{const i=cur();shareImage(await blob(i),fname(i))};
+  L.body.querySelector('#wrsave').onclick=async()=>{const i=cur();shareImage(await blob(i),fname(i),'',true)};
 }
 /* bàner a l'inici del 15 de desembre al 15 de gener */
 function wrappedBanner(){const d=new Date();const m=d.getMonth(),day=d.getDate();if(!((m===11&&day>=15)||(m===0&&day<=15)))return '';

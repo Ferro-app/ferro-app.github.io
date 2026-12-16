@@ -1,6 +1,10 @@
-const APP_VERSION='v118';
+const APP_VERSION='v119';
 // a l'APK d'Android (Capacitor) hi ha connectors natius: GPS en segon pla, inici de sessió amb Google
 const IS_APK=!!(window.Capacitor&&window.Capacitor.isNativePlatform&&window.Capacitor.isNativePlatform());
+/* veu: el WebView d'Android no parla (speechSynthesis no fa res), a l'APK es fa servir la veu del sistema */
+function speak(txt,cut,rate){if(S.settings.sound===false||!txt)return;const T=IS_APK&&window.Capacitor.Plugins&&window.Capacitor.Plugins.TextToSpeech;
+  if(T){(cut?T.stop().catch(()=>{}):Promise.resolve()).then(()=>T.speak({text:txt,lang:LOC,rate:rate||1,category:'playback'})).catch(()=>{});return}
+  if(!('speechSynthesis' in window))return;try{if(cut)speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(txt);u.lang=LOC;if(rate)u.rate=rate;speechSynthesis.speak(u)}catch(e){}}
 if(IS_APK)document.documentElement.classList.add("apk");
 /* ===== errors: registre local + avís amb botó de recàrrega (mai pantalla en blanc) ===== */
 function errLog(){try{return JSON.parse(localStorage.getItem('ferro-err')||'[]')}catch(e){return []}}

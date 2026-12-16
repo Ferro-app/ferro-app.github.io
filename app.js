@@ -123,7 +123,7 @@ const ACT={
   hideCoach:el=>{S.active.exercises[+el.dataset.xi]._noCoach=true;renderWorkoutBody()},
   monthReport:()=>monthReportSheet(),
   warmupCalc:()=>warmupCalc(0),
-  enableNotif:async()=>{if(!notifOk()){notifHelp();return}const p=await Notification.requestPermission();if(p==='granted'){S.settings.notify=true;saveSettings();toast('Avisos activats ✓ T\'avisaré encara que bloquegis el mòbil')}else toast('Sense permís no puc avisar amb el mòbil bloquejat');renderRest()},
+  enableNotif:async()=>{if(!notifOk()){notifHelp();return}if(await ntPermission()){S.settings.notify=true;saveSettings();toast('Avisos activats ✓ T\'avisaré encara que bloquegis el mòbil')}else toast('Sense permís no puc avisar amb el mòbil bloquejat');renderRest()},
 };
 document.addEventListener('click',async e=>{
   const tabB=e.target.closest('#tabs [data-tab]');if(tabB){goTab(tabB.dataset.tab);return}

@@ -520,7 +520,7 @@ addEventListener('appinstalled',()=>{_installEvt=null;toast('Ferro instal·lat �
 const isStandalone=()=>matchMedia('(display-mode: standalone)').matches||navigator.standalone;
 const IS_IOS=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
 const INSTALL_HELP=()=>IS_IOS?'Toca el botó Compartir ⬆️ (a baix o a dalt de la pantalla) i després «Afegeix a la pantalla d\'inici».':'Al menú ⋮ de Chrome, toca «Instal·la l\'aplicació».';
-const notifOk=()=>'Notification' in window;
+const notifOk=()=>IS_APK||'Notification' in window;
 function installHelp(){if(!IS_IOS){toast(INSTALL_HELP());return}openSheet({title:'Instal·la Ferro',body:`<div class="card"><b>1.</b> ${INSTALL_HELP()}<br><b>2.</b> Obre Ferro des de la icona nova.</div>
   <p class="tiny dim" style="margin:10px 0 14px">A l'iPhone, l'app instal·lada té les dades separades de Safari: si ja tens entrenaments aquí, fes abans Progrés → Desa una còpia de seguretat i restaura-la a l'app.</p><button class="btn pri block" data-close>D'acord</button>`})}
 /* quan el navegador no deixa fer notificacions: a l'iPhone cal tenir l'app a la pantalla d'inici */

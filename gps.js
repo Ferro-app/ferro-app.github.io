@@ -86,7 +86,7 @@ const RUN_PLANS=[
   {n:'Tempo: 20 min a ritme còmode-dur',wu:600,cd:300,rep:1,work:{t:1200},rest:null}];
 function planSteps(p){const s=[{k:'wu',t:p.wu}];for(let i=1;i<=p.rep;i++){s.push({k:'work',n:i,...p.work});if(p.rest&&i<p.rep)s.push({k:'rest',n:i,...p.rest})}s.push({k:'cd',t:p.cd});return s}
 const STEP_LBL={wu:'Escalfament',work:'Sèrie',rest:'Recuperació',cd:'Tornada a la calma'};
-function planSay(txt){if(navigator.vibrate)navigator.vibrate([200,100,200]);if(S.settings.sound!==false&&'speechSynthesis' in window){try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(txt);u.lang=LOC;speechSynthesis.speak(u)}catch(e){}}}
+function planSay(txt){if(navigator.vibrate)navigator.vibrate([200,100,200]);speak(txt,true)}
 function planStepTxt(st,P){const tot=P.steps.filter(x=>x.k==='work').length;return window.t(STEP_LBL[st.k])+(st.k==='work'?` ${st.n}/${tot}`:'')+' · '+(st.d?fKm(st.d):fDur(st.t))}
 function planTick(){const P=G&&G.plan;if(!P||G.paused||P.i>=P.steps.length)return;const st=P.steps[P.i];const el=gpsElapsed();
   const doneT=el-P.t0,doneD=G.dist-P.d0;const left=st.d?st.d-doneD:st.t-doneT;
@@ -139,7 +139,7 @@ function gpsElapsed(){if(!G)return 0;const now=G.paused?G.pauseAt:Date.now();ret
 function gpsAnnounce(){const sp=sportOf(G.sport);const unit=sp.mode==='swim'?500:1000;
   if(G.dist>=G.nextAnn*unit){const t=gpsElapsed();const txt=sp.mode==='swim'?`${G.nextAnn*500} ${window.t('metres')}. ${window.t('Temps')} ${fDurSpeak(t)}.`:`${G.nextAnn} ${window.t(G.nextAnn===1?'quilòmetre':'quilòmetres')}. ${window.t('Temps')} ${fDurSpeak(t)}. ${sp.mode==='speed'?window.t('Velocitat mitjana')+' '+Math.round(G.dist/t*3.6)+' '+window.t('quilòmetres per hora'):window.t('Ritme mitjà')+' '+fDurSpeak(t/(G.dist/1000))+' '+window.t('per quilòmetre')}.`;
     G.nextAnn++;try{navigator.vibrate&&navigator.vibrate([200,100,200])}catch(e){}
-    if(S.settings.sound!==false&&'speechSynthesis' in window){try{const u=new SpeechSynthesisUtterance(window.t(txt));u.lang=LOC;speechSynthesis.speak(u)}catch(e){}}}}
+    speak(window.t(txt))}}
 function fDurSpeak(s){s=Math.round(s);const h=Math.floor(s/3600),m=Math.floor(s%3600/60),x=s%60;return `${h?h+' '+t('hores')+' ':''}${m} ${t('minuts')} ${x} ${t('segons')}`}
 function gpsCurPace(){if(!G||G.tr.length<2||G.paused)return null;if(G._lt&&Date.now()-G._lt>15000)return null; // aturat: sense punts nous, no hi ha ritme actual
   let d=0,t=0;for(let i=G.tr.length-1;i>0&&t<30;i--){const a=G.tr[i-1],b=G.tr[i];if(b[4])break;d+=hav({lat:a[0],lon:a[1]},{lat:b[0],lon:b[1]});t+=b[3]}return t?{d,t}:null}

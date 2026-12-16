@@ -237,7 +237,7 @@ async function shareRoutine(r){
   const draw=async()=>{url=await routineLink(r,withNotes);const q=B.querySelector('#qr');
     try{await loadQR();const qr=qrcode(0,'L');qr.addData(url);qr.make();q.innerHTML=qr.createSvgTag({cellSize:4,margin:2,scalable:true})}catch(e){q.innerHTML='<p class="small dim">No s\'ha pogut generar el QR sense connexió</p>'}};
   const n=B.querySelector('#shn');if(n)n.onchange=()=>{withNotes=n.checked;draw()};
-  B.querySelector('#shs').onclick=()=>{if(navigator.share)navigator.share({title:r.name,text:`Rutina "${r.name}" per a Ferro 💪`,url}).catch(()=>{});else navigator.clipboard.writeText(url).then(()=>toast('Enllaç copiat'))};
+  B.querySelector('#shs').onclick=()=>{shareText(`Rutina "${r.name}" per a Ferro 💪`,url,r.name)};
   B.querySelector('#shc').onclick=()=>navigator.clipboard.writeText(url).then(()=>toast('Enllaç copiat'));
   draw();
 }

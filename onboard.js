@@ -48,7 +48,7 @@ function onboarding(){
     if(q('#obg'))q('#obg').onclick=e=>{const b=e.target.closest('[data-g]');if(!b)return;D.goal=+b.dataset.g;draw()};
     if(q('#obr'))q('#obr').onclick=e=>{const b=e.target.closest('[data-r]');if(!b)return;D.rest=+b.dataset.r;draw()};
     if(q('#obnot'))q('#obnot').onclick=async()=>{if(!notifOk()){notifHelp();return}
-      const p=await Notification.requestPermission();s.notify=p==='granted';await saveSettings();if(!s.notify)toast('Sense permís: ho pots activar més tard a Configuració');draw()};
+      s.notify=await ntPermission();await saveSettings();if(!s.notify)toast('Sense permís: ho pots activar més tard a Configuració');draw()};
     [['#obsnd','sound'],['#obvib','vibrate'],['#obwake','wake']].forEach(([id,k])=>{if(q(id))q(id).onchange=e=>{s[k]=e.target.checked;saveSettings()}})};
   const finish=async()=>{done=true;await save();await onboardDone();closeSheet(L);render(true)};
   B.addEventListener('click',async e=>{const b=e.target.closest('[data-ob]');if(!b)return;const a=b.dataset.ob;
