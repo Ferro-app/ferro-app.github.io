@@ -17,10 +17,22 @@ async function saveFile(name,text,type){
   // a l'APK el WebView no descarrega fitxers: es desa a la memòria cau i s'obre el menú de compartir d'Android
   if(typeof IS_APK!=='undefined'&&IS_APK){const P=window.Capacitor&&Capacitor.Plugins||{};
     if(!P.Filesystem||!P.Share){toast(window.t('Actualitza l\'APK de Ferro per poder desar fitxers.'));return false}
-    try{const b64=await new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(String(r.result).split(',')[1]||'');r.onerror=rej;r.readAsDataURL(blob)});
-      const fn=name.replace(/[^\w.\-]+/g,'_');const w=await P.Filesystem.writeFile({path:fn,data:b64,directory:'CACHE'});
-      await P.Share.share({title:name,files:[w.uri],dialogTitle:name});return true}
-    catch(e){if(/cancel/i.test(String(e&&e.message||e)))return false;logErr('saveFile: '+(e&&e.message||e));toast(errMsg(e));return false}}
+    const fn=name.replace(/[^\w.\-]+/g,'_');let uri=null;
+    try{toast(window.t('Preparant el fitxer…'));
+      // text (còpies, GPX, CSV): s'escriu a trossos, sense base64, perquè una còpia gran no bloquegi el pont amb Android
+      if(typeof text==='string'){const CH=400000;const w=await P.Filesystem.writeFile({path:fn,data:text.slice(0,CH),directory:'CACHE',encoding:'utf8'});uri=w.uri;
+        for(let i=CH;i<text.length;i+=CH)await P.Filesystem.appendFile({path:fn,data:text.slice(i,i+CH),directory:'CACHE',encoding:'utf8'})}
+      else{const b64=await new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(String(r.result).split(',')[1]||'');r.onerror=rej;r.readAsDataURL(blob)});
+        uri=(await P.Filesystem.writeFile({path:fn,data:b64,directory:'CACHE'})).uri}}
+    catch(e){logErr('saveFile write: '+(e&&e.message||e));toast(errMsg(e));return false}
+    try{await P.Share.share({title:name,files:[uri],dialogTitle:name});return true}
+    catch(e){const m=String(e&&e.message||e);if(/cancel/i.test(m))return false;logErr('saveFile share: '+m);
+      // si el menú de compartir falla, es desa a Documents del mòbil
+      try{if(typeof text==='string'){const CH=400000;await P.Filesystem.writeFile({path:'Ferro/'+fn,data:text.slice(0,CH),directory:'DOCUMENTS',encoding:'utf8',recursive:true});
+          for(let i=CH;i<text.length;i+=CH)await P.Filesystem.appendFile({path:'Ferro/'+fn,data:text.slice(i,i+CH),directory:'DOCUMENTS',encoding:'utf8'})}
+        else return false;
+        toast(window.t('Desat a Documents/Ferro')+': '+fn);return true}
+      catch(e2){logErr('saveFile docs: '+(e2&&e2.message||e2));toast(errMsg(e));return false}}}
   const f=new File([blob],name,{type});
   if(navigator.canShare&&navigator.canShare({files:[f]})&&/Android|iPhone|iPad/i.test(navigator.userAgent)){
     const v=await menuSheet('On la vols desar?',[{label:'Descarrega al mòbil',icon:'download',v:'dl'},{label:'Comparteix (Drive, correu, WhatsApp…)',icon:'share',v:'sh'}]);
