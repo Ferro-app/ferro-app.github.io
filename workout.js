@@ -69,6 +69,8 @@ function bindEditor(root,obj,mode,onChange){
     const n=e.target.closest('[data-note]');if(n){obj.exercises[+n.dataset.note].notes=n.value;autoGrow(n);onChange();return}
     const i=e.target.closest('input[data-f]');if(!i)return;
     const x=obj.exercises[+i.dataset.xi],s=x.sets[+i.dataset.si],t=xType(x),f=i.dataset.f,v=i.value;
+    // si ja escrius a la sèrie d'un altre exercici, el descans s'ha acabat
+    if(mode==='live'&&restEnd&&restXi!=null&&+i.dataset.xi!==restXi&&!s.done)ACT.restSkip();
     if(f==='w'){if(mode==='routine'&&/%\s*$/.test(v)){const p=num(v.replace('%',''));s.pct=p&&p>0&&p<=110?p:null;s.w=null}else{s.w=fromDisp(num(v));s.pct=null}}
     else if(f==='r'){if(mode==='routine'&&/\d\s*-\s*\d/.test(v)){const [a,b]=v.split('-').map(z=>parseInt(z));s.r=a;s.r2=b>a?b:null}else{s.r=num(v)==null?null:Math.round(num(v));s.r2=null}}
     else if(f==='t'){s.t=parseDur(v)}
@@ -337,7 +339,8 @@ function checkSet(xi,si){
   else if(S.settings.vibrate&&navigator.vibrate)navigator.vibrate(25);
   // descans (en supersèries, només després de l'últim exercici del grup)
   const nx=w.exercises[xi+1];const inSSnotLast=x.ss!=null&&nx&&nx.ss===x.ss;
-  const rest=restFor(x);if(rest>0&&!inSSnotLast)startRest(rest,exOf(x.exId).name);
+  if(restEnd)ACT.restSkip(); // marcar una sèrie vol dir que el descans anterior ja s'ha acabat
+  const rest=restFor(x);if(rest>0&&!inSSnotLast){startRest(rest,exOf(x.exId).name);restXi=xi}
   const row=$(`#wked tr[data-si="${si}"]`,$(`#wked .exb[data-xi="${xi}"]`)?$(`#wked .exb[data-xi="${xi}"]`).parentNode:document);
   renderWorkoutBody();saveActive();
   const b=$(`#wked .exb[data-xi="${xi}"] tr[data-si="${si}"] .chk`);if(b)b.classList.add('pop');
@@ -362,7 +365,7 @@ function tick(){
     if(left<=3&&left>0&&S.settings.sound&&!document.hidden)beep(660,.08);
   }
 }
-let restEnd=0,restTotal=0,restName='';
+let restEnd=0,restTotal=0,restName='',restXi=null;
 let restQ='';
 function startRest(sec,name){restQ=typeof restQuote==='function'?restQuote():'';restTotal=sec;restEnd=Date.now()+sec*1000;restName=name||'';renderRest();scheduleRestNotif();tick()}
 function renderRest(){const r=$('#rest');const H=document.documentElement;if(!r){H.classList.remove('resting');return}if(!restEnd){r.classList.add('hide');H.classList.remove('resting');H.style.removeProperty('--resth');return}
