@@ -354,9 +354,9 @@ function tick(){
 let restEnd=0,restTotal=0,restName='';
 let restQ='';
 function startRest(sec,name){restQ=typeof restQuote==='function'?restQuote():'';restTotal=sec;restEnd=Date.now()+sec*1000;restName=name||'';renderRest();scheduleRestNotif();tick()}
-function renderRest(){const r=$('#rest');if(!r)return;if(!restEnd){r.classList.add('hide');return}
+function renderRest(){const r=$('#rest');const H=document.documentElement;if(!r){H.classList.remove('resting');return}if(!restEnd){r.classList.add('hide');H.classList.remove('resting');H.style.removeProperty('--resth');return}
   r.classList.remove('hide');r.innerHTML=`<div class="prog" style="width:0"></div><div class="tm"><b>${fDur(Math.max(0,Math.ceil((restEnd-Date.now())/1000)))}</b><small>Descans${restName?' · '+esc(restName):''}</small></div>
-  <button class="btn sm" data-a="restAdj" data-d="-15">−15</button><button class="btn sm" data-a="restAdj" data-d="15">+15</button><button class="btn sm pri" data-a="restSkip">Salta</button>${!S.settings.notify&&'Notification' in window&&Notification.permission!=='denied'?`<button class="ibtn" data-a="enableNotif" title="Avisa'm amb el mòbil bloquejat">🔔</button>`:''}${restQ?`<div class="restq" data-notr>${esc(restQ)}</div>`:''}`}
+  <button class="btn sm" data-a="restAdj" data-d="-15">−15</button><button class="btn sm" data-a="restAdj" data-d="15">+15</button><button class="btn sm pri" data-a="restSkip">Salta</button>${!S.settings.notify&&'Notification' in window&&Notification.permission!=='denied'?`<button class="ibtn" data-a="enableNotif" title="Avisa'm amb el mòbil bloquejat">🔔</button>`:''}${restQ?`<div class="restq" data-notr>${esc(restQ)}</div>`:''}`;H.classList.add('resting');H.style.setProperty('--resth',r.offsetHeight+'px')}
 function restDone(){const wasHidden=document.hidden;restEnd=0;restKeep();clearTimeout(restT);renderRest();renderMini();if(!wasHidden)swRest();
   if(S.settings.vibrate&&navigator.vibrate)navigator.vibrate([300,120,300]);
   if(S.settings.sound){beep(880,.18);setTimeout(()=>beep(1175,.25),220)}
@@ -481,7 +481,7 @@ async function finishWorkout(){
   if(w.gym)out.gym=w.gym; // el gimnàs triat en començar (abans es perdia en desar)
   S.workouts.unshift(out);S.workouts.sort((a,b)=>b.start-a.start);invalidate();_prCache.delete(out.id);await DB.put('workouts',out);
   if(typeof stravaAfterSave==='function')stravaAfterSave(out);
-  S.active=null;await DB.del('kv','active');restEnd=0;swRest();clearInterval(tickT);releaseWake();
+  S.active=null;await DB.del('kv','active');restEnd=0;renderRest();swRest();clearInterval(tickT);releaseWake();
   minimizeWorkout();render();summarySheet(out);socialAfterSave(out);if(typeof badgesAfterSave==='function')badgesAfterSave();if(typeof remindSync==='function')remindSync();
 }
 /* comparar-te amb tu mateix: el progrés més gran respecte de fa un mes (abans que amb ningú altre) */
@@ -548,7 +548,7 @@ function shareWorkout(w){
 }
 async function discardWorkout(skipAsk){
   if(!skipAsk&&!await confirmSheet('Descartar l\'entrenament?','Es perdrà tot el que has apuntat en aquest entrenament.','Descarta',true))return;
-  S.active=null;await DB.del('kv','active');restEnd=0;swRest();clearInterval(tickT);releaseWake();minimizeWorkout();render();toast('Entrenament descartat')}
+  S.active=null;await DB.del('kv','active');restEnd=0;renderRest();swRest();clearInterval(tickT);releaseWake();minimizeWorkout();render();toast('Entrenament descartat')}
 
 /* ====== editors en full (rutina i entrenament passat) ====== */
 function openRoutineEditor(r){

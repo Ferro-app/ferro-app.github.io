@@ -441,3 +441,10 @@ html.apk .sheet{--safe-b:max(env(safe-area-inset-bottom,0px),40px)}
 .trenc .sheet{border-radius:26px 26px 0 0}
 .trenc .sheet:before{content:"";position:absolute;left:0;right:0;top:0;height:6px;border-radius:26px 26px 0 0;background:var(--mosaic) center/cover;opacity:.9}
 .trenc .wkprog i{border-radius:3px 1px 3px 1px}
+/* barra de descans: no la tapa la píndola de pulsacions ni els botons d'Android */
+html.apk{--navb:40px}
+#rest{bottom:calc(12px + max(var(--safe-b),var(--navb,0px)))}
+#wkbody{padding-bottom:calc(var(--resth,0px) + 140px + max(var(--safe-b),var(--navb,0px)))}
+.resting .hrpill{bottom:calc(var(--resth,0px) + 22px + max(var(--safe-b),var(--navb,0px)))}
+.trenc #rest{background:var(--card);border:1px solid var(--line)}
+.trenc #rest .prog{top:auto;height:4px;background:var(--ac)}
