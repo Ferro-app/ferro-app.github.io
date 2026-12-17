@@ -136,14 +136,16 @@ async function importHevyFile(file){
   render();toast(`✓ ${fresh.length} entrenaments importats`);confetti();
   if(usedNew.length)setTimeout(()=>toast(`${usedNew.length===1?'1 exercici nou':usedNew.length+' exercicis nous'}: revisa'n el múscul a Exercicis`),2600);
 }
-async function exportCSV(){
-  const q=v=>{v=v==null?'':String(v);return /[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v};
-  const lines=[['entrenament','data','durada_min','exercici','exercici_en','serie','tipus','pes_kg','reps','temps_s','distancia_m','rpe','notes'].join(',')];
-  S.workouts.slice().reverse().forEach(w=>{ // activitats (GPS, esports, importades): una fila amb el temps i la distància
-    if(w.gps&&!(w.exercises||[]).length){const sp=sportOf(w.gps.sport);lines.push([w.name,new Date(w.start).toISOString(),Math.round((w.end-w.start)/60000),sp.name,typeof STRAVA_TYPE!=='undefined'&&STRAVA_TYPE[w.gps.sport]||'',1,'n','','',Math.round(w.gps.moving||0),Math.round(w.gps.dist||0),'',w.notes||''].map(q).join(','));return}
-    w.exercises.forEach(x=>{const e=exOf(x.exId);x.sets.forEach((s,i)=>lines.push([w.name,new Date(w.start).toISOString(),Math.round((w.end-w.start)/60000),e.name,e.en||'',i+1,s.type||'n',s.w,s.r,s.t,s.d,s.rpe,x.notes].map(q).join(',')))})});
-  await saveFile(`ferro-entrenaments-${stamp()}.csv`,'﻿'+lines.join('\n'),'text/csv');
-}
+async function exportCSV(){const T=window.t;const dec=v=>v==null||v===''?'':String(Math.round(+v*100)/100).replace('.',',');
+  const q=v=>{v=v==null?'':String(v);return /[;"\n\r]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v};
+  const H=[T('Data'),T('Hora'),T('Entrenament'),T('Exercici'),T('Sèrie'),T('Tipus'),`${T('Pes')} (${U()})`,T('Repeticions'),`${T('Temps')} (s)`,`${T('Distància')} (km)`,'RPE',T('Notes')];
+  const rows=[H];const TY={n:'normal',w:T('escalfament'),d:'drop',f:T('fallada')};
+  [...S.workouts].sort((a,b)=>a.start-b.start).forEach(w=>{const d=new Date(w.start);const day=ymdL(w.start),hr=`${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`;
+    if(w.gps){const sp=sportOf(w.gps.sport);rows.push([day,hr,w.name||sp.name,T(sp.name),1,'',  '','',Math.round(w.gps.moving||0),dec((w.gps.dist||0)/1000),'',w.notes||''])}
+    w.exercises.forEach(x=>{let k=0;x.sets.forEach(s=>{if(s.done===false)return;k++;
+      rows.push([day,hr,w.name||'',exOf(x.exId).name,k,TY[s.type]||s.type||'normal',s.w!=null?dec(toDisp(+s.w)):'',s.r??'',s.t??'',s.d!=null?dec(s.d/1000):'',s.rpe??'',k===1?(x.notes||''):''])})})});
+  const csv='\ufeff'+rows.map(r=>r.map(q).join(';')).join('\r\n');
+  await saveFile(`ferro-entrenaments-${stamp()}.csv`,csv,'text/csv;charset=utf-8')}
 
 /* ===== mesures ===== */
 function measureForm(m){
@@ -194,7 +196,7 @@ function settingsSheet(){
     <div class="field"><label>Barra (${U()})</label><input class="inp" id="sb" inputmode="decimal" value="${fmtN(toDisp(s.bar),1)}"></div>
     <div class="card list" style="padding:0 12px">${sw('wake','Pantalla sempre encesa','Mentre entrenes')}${sw('rpe','Columna d\'esforç','Per saber com de dur ha estat cada sèrie. El coach ho fa servir per decidir si pujar pes.')}${sw('rir','Fes servir RIR en lloc de RPE','RIR: repeticions que et quedaven a la reserva (0 = al límit). RPE: esforç de 1 a 10.')}</div>`)}
     ${panel('gear','<div id="gearbox"></div>')}
-    ${panel('alerts',`<div class="card list" style="padding:0 12px">${sw('sound','So en acabar el descans')}${sw('vibrate','Vibració')}${sw('notify','Notificació de descans','Avisa encara que el mòbil estigui bloquejat')}${IS_APK?sw('liveNotif','Entrenament a la pantalla de bloqueig','Exercici, sèrie següent i botó «Fet ✓» quan surts de l\'app (cal la notificació de descans)'):''}${sw('autoPause','Pausa automàtica amb GPS','El temps s\'atura sol quan t\'atures (semàfors…) i continua quan tornes a moure\'t')}</div>
+    ${panel('alerts',`<div class="card list" style="padding:0 12px">${sw('sound','So en acabar el descans')}${sw('vibrate','Vibració')}${sw('notify','Notificació de descans','Avisa encara que el mòbil estigui bloquejat')}${IS_APK?sw('liveNotif','Entrenament a la pantalla de bloqueig','Exercici, sèrie següent i botó «Fet ✓» quan surts de l\'app (cal la notificació de descans)'):''}${sw('autoPause','Pausa automàtica amb GPS','El temps s\'atura sol quan t\'atures (semàfors…) i continua quan tornes a moure\'t')}${sw('ready','Pregunta com et trobes abans d\'entrenar','Son, energia i cos; si vas just, proposa fer-la més suau')}${sw('weather','El temps a les sortides','Temperatura i vent de l\'hora i el lloc (Open-Meteo, posició aproximada)')}</div>
     ${typeof remindSettingsHTML==='function'?remindSettingsHTML():''}${typeof ntSettingsHTML==='function'?ntSettingsHTML():''}`)}
     ${panel('devices',`<div class="card list" style="padding:0 12px;margin-bottom:12px">${sw('hrAuto','Connecta la banda de pulsacions en començar','Entrenaments i activitats')}<div class="li"><div class="grow"><b>Banda predefinida</b><div class="small muted">${s.hrName?esc(s.hrName):'Cap. Connecta-la un cop i quedarà desada.'}</div></div><button class="btn sm" id="shrb">${s.hrName?'Canvia':'Connecta'}</button></div></div>
     ${stravaSettingsHTML()}
@@ -207,7 +209,7 @@ function settingsSheet(){
     <div class="sec"><h2>${t('Exporta')}</h2></div>
     <div class="card menu" style="padding:2px 12px">
       <button data-a="exportJSON">${ic('download')}<span class="grow">Desa una còpia de seguretat</span>${ic('right','dim')}</button>
-      <button data-a="exportCSV">${ic('share')}<span class="grow">Exporta a CSV (Excel)</span>${ic('right','dim')}</button></div>`)}
+      <button data-a="exportCSV">${ic('share')}<span class="grow">Exporta a Excel (CSV)</span>${ic('right','dim')}</button></div>`)}
     ${panel('offline',`<div class="card" style="margin-bottom:12px"><div class="small muted" style="margin-bottom:8px">L'app ja funciona sense cobertura. Les imatges dels exercicis es guarden quan les veus; si vols, descarrega-les totes ara (uns 15 MB).</div>
       <button class="btn block" id="soff">📥 Descarrega totes les imatges</button><div class="tiny dim" id="soffst" style="margin-top:6px"></div></div>`)}
     ${panel('adv',`<button class="btn block" data-a="privacy">${ic('lock')} Privadesa i dades</button>

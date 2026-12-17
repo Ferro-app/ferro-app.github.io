@@ -39,8 +39,22 @@
                 <category android:name="android.intent.category.BROWSABLE" />
                 <data android:scheme="ferro" android:host="strava" />
             </intent-filter>
+            <!-- dreceres (mantenir premuda la icona) i widget: ferro://go/... -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:scheme="ferro" android:host="go" />
+            </intent-filter>
+            <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
 
         </activity>
+
+        <receiver android:name=".FerroWidget" android:exported="false" android:label="Ferro">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/ferro_widget_info" />
+        </receiver>
 
         <provider
             android:name="androidx.core.content.FileProvider"

@@ -1,8 +1,8 @@
 'use strict';
 /* ===== El teu any a Ferro (resum anual per compartir) ===== */
 function wrapYears(){const y=new Set(S.workouts.map(w=>new Date(w.start).getFullYear()));return [...y].sort((a,b)=>b-a)}
-function wrapStats(year){
-  const a=new Date(year,0,1).getTime(),b=new Date(year+1,0,1).getTime();
+function wrapStats(year,mo){const M=mo!=null&&mo>=0;
+  const a=M?new Date(year,mo,1).getTime():new Date(year,0,1).getTime(),b=M?new Date(year,mo+1,1).getTime():new Date(year+1,0,1).getTime();
   const W=S.workouts.filter(w=>w.start>=a&&w.start<b).sort((x,y)=>x.start-y.start);
   const st={year,W,n:W.length,dur:0,vol:0,sets:0,km:0,up:0,kcal:0,ex:{},mus:{},days:[0,0,0,0,0,0,0],hours:new Array(24).fill(0),months:new Array(12).fill(0),sports:{},prs:0,longest:null,heaviest:null};
   for(const w of W){const s=wkStats(w);const d=w.gps?(w.gps.moving||0):Math.max(0,(w.end-w.start)/1000);st.dur+=d;st.vol+=s.vol||0;st.sets+=s.sets||0;
@@ -20,13 +20,14 @@ function wrapStats(year){
   st.topMus=Object.entries(st.mus).filter(([m])=>!['cardio','full','other'].includes(m)).sort((x,y)=>y[1]-x[1]);
   const di=st.days.indexOf(Math.max(...st.days));st.favDay=di;
   const slot=[[5,12,'al matí','🌅'],[12,16,'al migdia','☀️'],[16,21,'a la tarda','🌇'],[21,29,'al vespre','🌙']].map(([f,to,l,e])=>{let n=0;for(let h=f;h<to;h++)n+=st.hours[h%24];return {n,l,e}}).sort((x,y)=>y.n-x.n)[0];
-  st.favSlot=slot;return st}
+  st.favSlot=slot;st.mo=M?mo:null;st.label=M?cap(monthName(mo))+' '+year:String(year);return st}
 const WR_DAYS=()=>LANG==='en'?['Mondays','Tuesdays','Wednesdays','Thursdays','Fridays','Saturdays','Sundays']:LANG==='es'?['los lunes','los martes','los miércoles','los jueves','los viernes','los sábados','los domingos']:['els dilluns','els dimarts','els dimecres','els dijous','els divendres','els dissabtes','els diumenges'];
 const WR_MON=()=>LANG==='en'?'JFMAMJJASOND'.split(''):'GFMAMJJASOND'.split('').map((c,i)=>LANG==='es'&&i===0?'E':c);
-async function wrCards(st){const cards=[];const Y=String(st.year);
+async function wrCards(st){const cards=[];const Y=st.label||String(st.year);const isM=st.mo!=null;
   // 1. portada
-  {const [cv,c]=shCanvas();shTxt(c,t('El meu any a Ferro'),SH_W/2,250,{size:50,w:600,align:'center',col:'rgba(255,255,255,.7)'});
-    shTxt(c,Y,SH_W/2,520,{size:260,w:900,align:'center',col:'#ff6b2c'});
+  {const [cv,c]=shCanvas();shTxt(c,t(isM?'El meu mes a Ferro':'El meu any a Ferro'),SH_W/2,250,{size:50,w:600,align:'center',col:'rgba(255,255,255,.7)'});
+    if(isM){shTxt(c,cap(monthName(st.mo)),SH_W/2,470,{size:150,w:900,align:'center',col:'#ff6b2c',max:SH_W-100});shTxt(c,String(st.year),SH_W/2,580,{size:70,w:700,align:'center',col:'rgba(255,255,255,.6)'})}
+    else shTxt(c,Y,SH_W/2,520,{size:260,w:900,align:'center',col:'#ff6b2c'});
     shStat(c,90,760,String(st.n),t('entrenaments'),110);shStat(c,560,760,fDurLong(st.dur),t('entrenant'),st.dur>=360000?64:76);
     shStat(c,90,980,String(st.weeks),t('setmanes actives'),80);shStat(c,560,980,String(st.bestStreak),t('setmanes seguides (rècord)'),80);
     await shFooter(c,SH_W,SH_H);cards.push({n:t('Portada'),cv})}
@@ -56,26 +57,30 @@ async function wrCards(st){const cards=[];const Y=String(st.year);
     if(st.heaviest)rows.push(['🏋️',`${t('Pes més alt')}: ${fW(st.heaviest.w)} · ${exOf(st.heaviest.id).name}`]);
     if(st.prs)rows.push(['🏆',`${st.prs} ${t('rècords personals')}`]);
     shRows(c,rows.slice(0,6),300);await shFooter(c,SH_W,SH_H);cards.push({n:t('Hàbits'),cv})}
-  // 6. mes a mes
-  {const [cv,c]=shCanvas();shHead(c,SH_W,t('Mes a mes'),Y);const mx=Math.max(1,...st.months);const L=WR_MON();const bw=62,gap=(SH_W-120-12*bw)/11;
+  // 6. mes a mes (només al resum de l'any)
+  if(!isM){const [cv,c]=shCanvas();shHead(c,SH_W,t('Mes a mes'),Y);const mx=Math.max(1,...st.months);const L=WR_MON();const bw=62,gap=(SH_W-120-12*bw)/11;
     st.months.forEach((n,i)=>{const h=Math.max(8,640*n/mx);const x=60+i*(bw+gap);shRound(c,x,1000-h,bw,h,14);c.fillStyle=n===mx?'#ff6b2c':'rgba(255,255,255,.18)';c.fill();
       if(n)shTxt(c,String(n),x+bw/2,1000-h-18,{size:30,w:700,align:'center'});shTxt(c,L[i],x+bw/2,1050,{size:30,w:600,align:'center',col:'rgba(255,255,255,.6)'})});
     const bm=st.months.indexOf(mx);shTxt(c,`${t('Millor mes')}: ${cap(monthName(bm))} (${mx})`,SH_W/2,1140,{size:40,w:700,align:'center'});
     await shFooter(c,SH_W,SH_H);cards.push({n:t('Mes a mes'),cv})}
   return cards}
 function monthName(i){return new Date(2000,i,15).toLocaleDateString(LOC,{month:'long'})}
-async function wrappedSheet(year){try{await loadJS('share.js')}catch(e){toast(errMsg(e));return}
+async function wrappedSheet(year,mo){try{await loadJS('share.js')}catch(e){toast(errMsg(e));return}
   const Ys=wrapYears();if(!Ys.length){toast(t('Encara no tens entrenaments'));return}
-  year=year||Ys[0];const st=wrapStats(year);
-  const L=openSheet({title:`🎁 ${t('El teu')} ${year}`,full:true,body:`${Ys.length>1?`<div class="seg" style="margin-bottom:10px">${Ys.slice(0,4).map(y=>`<button data-y="${y}" class="${y===year?'on':''}">${y}</button>`).join('')}</div>`:''}
+  const M=mo!=null&&mo>=0;
+  // resum mensual: els últims mesos amb entrenaments
+  const Ms=[];if(M){const d=new Date();d.setDate(1);for(let i=0;i<12&&Ms.length<4;i++){const y=d.getFullYear(),m=d.getMonth();if(S.workouts.some(w=>{const x=new Date(w.start);return x.getFullYear()===y&&x.getMonth()===m}))Ms.push([y,m]);d.setMonth(d.getMonth()-1)}}
+  year=year||Ys[0];const st=wrapStats(year,M?mo:null);
+  const L=openSheet({title:`🎁 ${t('El teu')} ${M?monthName(mo):year}`,full:true,body:`${M?(Ms.length>1?`<div class="seg" style="margin-bottom:10px">${Ms.map(([y,m])=>`<button data-ym="${y}-${m}" class="${y===year&&m===mo?'on':''}">${cap(monthName(m)).slice(0,3)}</button>`).join('')}</div>`:''):Ys.length>1?`<div class="seg" style="margin-bottom:10px">${Ys.slice(0,4).map(y=>`<button data-y="${y}" class="${y===year?'on':''}">${y}</button>`).join('')}</div>`:''}
     <div class="shcar" id="wrcar"><div class="small muted" style="padding:40px;text-align:center">${t('Preparant les imatges…')}</div></div><div class="shdots" id="wrdots"></div>
     <div class="col" style="margin-top:12px"><button class="btn pri block" id="wrgo">${ic('share')} Comparteix aquesta</button><button class="btn block" id="wrsave">Desa la imatge</button></div>`});
   $$('[data-y]',L.body).forEach(b=>b.onclick=()=>{closeSheet(L);setTimeout(()=>wrappedSheet(+b.dataset.y),300)});
+  $$('[data-ym]',L.body).forEach(b=>b.onclick=()=>{const [y,m]=b.dataset.ym.split('-').map(Number);closeSheet(L);setTimeout(()=>wrappedSheet(y,m),300)});
   const cards=await wrCards(st);
   const car=L.body.querySelector('#wrcar');car.innerHTML=cards.map(k=>`<div class="shc"><img src="${k.cv.toDataURL('image/png')}" alt=""><div class="small muted" style="text-align:center;margin-top:6px">${esc(k.n)}</div></div>`).join('');
   const dots=L.body.querySelector('#wrdots');dots.innerHTML=cards.map((_,i)=>`<i class="${i?'':'on'}"></i>`).join('');
   const cur=()=>Math.round(car.scrollLeft/car.clientWidth);car.onscroll=()=>{const i=cur();[...dots.children].forEach((d,j)=>d.classList.toggle('on',i===j))};
-  const blob=i=>new Promise(r=>cards[i].cv.toBlob(r,'image/png'));const fname=i=>`ferro-${year}-${i+1}.png`;
+  const blob=i=>new Promise(r=>cards[i].cv.toBlob(r,'image/png'));const fname=i=>`ferro-${year}${M?'-'+String(mo+1).padStart(2,'0'):''}-${i+1}.png`;
   L.body.querySelector('#wrgo').onclick=async()=>{const i=cur();shareImage(await blob(i),fname(i))};
   L.body.querySelector('#wrsave').onclick=async()=>{const i=cur();shareImage(await blob(i),fname(i),'',true)};
 }
@@ -84,3 +89,10 @@ function wrappedBanner(){const d=new Date();const m=d.getMonth(),day=d.getDate()
   const y=m===11?d.getFullYear():d.getFullYear()-1;if(!S.workouts.some(w=>new Date(w.start).getFullYear()===y))return '';
   if((S.settings.wrapSeen||0)===y)return '';
   return `<div class="card row" style="gap:10px;background:linear-gradient(135deg,rgba(255,107,44,.22),rgba(255,107,44,.05))"><span style="font-size:30px">🎁</span><div class="grow"><b>${t('El teu')} ${y} ${t('a Ferro')}</b><div class="small muted">${t('Mira el resum del teu any i comparteix-lo')}</div></div><button class="btn pri sm" data-a="wrapped" data-y="${y}">${t('Mira-ho')}</button></div>`}
+
+/* bàner del resum del mes, els primers 7 dies de cada mes */
+function monthBanner(){const d=new Date();if(d.getDate()>7)return '';const p=new Date(d.getFullYear(),d.getMonth()-1,15);const y=p.getFullYear(),m=p.getMonth();
+  if(typeof wrappedBanner==='function'&&wrappedBanner())return '';
+  if(S.settings.monthSeen===`${y}-${m}`)return '';
+  const n=S.workouts.filter(w=>{const x=new Date(w.start);return x.getFullYear()===y&&x.getMonth()===m}).length;if(n<2)return '';
+  return `<div class="card row" style="gap:10px"><span style="font-size:28px">📆</span><div class="grow"><b>${t('El teu')} ${monthName(m)}</b><div class="small muted">${n} ${t('entrenaments')} · ${t('mira el resum i comparteix-lo')}</div></div><button class="btn pri sm" data-a="monthly" data-y="${y}" data-m="${m}">${t('Mira-ho')}</button></div>`}

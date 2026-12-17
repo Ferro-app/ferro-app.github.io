@@ -147,7 +147,7 @@ VIEWS.home=()=>{
   const goal=S.settings.weekGoal||3;const pct=Math.min(1,thisW.length/goal);
   const C=2*Math.PI*33;
   const h=new Date().getHours();const hi=h<6?'Bona nit':h<13?'Bon dia':h<20?'Bona tarda':'Bona nit';
-  const sug=suggestRoutine();
+  const sug=(typeof calTodayRoutine==='function'&&calTodayRoutine())||suggestRoutine();
   const streak=weekStreak();
   const rec=recentPRs(30).slice(0,5);
   return `<div class="vhead"><div class="grow"><div class="muted small">${fDate(now)}</div><h1>${hi}${S.settings.name?', '+esc(String(S.settings.name).trim().split(/\s+/)[0]):''}</h1></div>
@@ -156,8 +156,10 @@ VIEWS.home=()=>{
   ${typeof remindBanner==='function'?remindBanner():''}
   ${typeof apkBanner==='function'?apkBanner():''}
   ${typeof wrappedBanner==='function'?wrappedBanner():''}
+  ${typeof monthBanner==='function'?monthBanner():''}
   ${S.active?'':`<div class="hero">${isBirthday()?`<h2 data-notr>${esc(t('Per molts anys'))}${S.settings.name?', '+esc(S.settings.name.split(' ')[0]):''}! 🎂</h2><p class="dq open" data-notr>${esc(t('Avui fas'))} ${userAge()} ${esc(t('anys'))}. ${esc(t('El millor regal: un bon entrenament 💪'))}</p>`:`<h2>${esc(t('SOM-HI!'))} 🔥</h2>`}<p style="margin:0 0 14px;opacity:.85">${sug?`Et toca <b>${esc(sug.name)}</b>`:'Comença un entrenament nou o crea la primera rutina.'}</p>
     <div class="row wrap">${sug?`<button class="btn" data-a="startRoutine" data-id="${sug.id}">${ic('play')} Comença</button>`:''}<button class="btn ${sug?'ghost':''}" style="${sug?'background:rgba(29,13,0,.12);color:#1d0d00':''}" data-a="startEmpty">${ic('plus')} Entrenament buit</button><button class="btn ghost" style="background:rgba(29,13,0,.12);color:#1d0d00" data-a="genWorkout">⚡ Genera</button><button class="btn ghost" style="background:rgba(29,13,0,.12);color:#1d0d00" data-a="gpsStart">📍 Activitat</button></div></div>`}
+  ${typeof todayCard==='function'?todayCard():''}
   ${onboardHTML()}
   <div class="card"><div class="row">
     <div class="ring"><svg width="78" height="78"><circle cx="39" cy="39" r="33" stroke="var(--card2)" stroke-width="8" fill="none"/><circle cx="39" cy="39" r="33" stroke="var(--ac)" stroke-width="8" fill="none" stroke-linecap="round" stroke-dasharray="${C}" stroke-dashoffset="${C*(1-pct)}"/></svg><b>${thisW.length}/${goal}</b></div>
@@ -481,6 +483,10 @@ VIEWS.profile=()=>{
     <button data-a="connectHub">${ic('download')}<span class="grow">${t('Connectivitat')}<span class="small muted" style="display:block">Strava, ${IS_APK?'Health Connect, ':''}Hevy, GPX, ${t('pulsòmetre, còpies')}</span></span>${ic('right','dim')}</button>
     <button data-a="friends">${ic('users')}<span class="grow">Social i sincronització</span>${ic('right','dim')}</button>
     <button data-a="wrapped">🎁<span class="grow">El teu any (resum per compartir)</span>${ic('right','dim')}</button>
+    <button data-a="monthly">📆<span class="grow">${t('El teu mes (resum per compartir)')}</span>${ic('right','dim')}</button>
+    <button data-a="heatMap">🔥<span class="grow">${t('Mapa de calor')}<span class="small muted" style="display:block">${t('Tots els teus recorreguts junts')}</span></span>${ic('right','dim')}</button>
+    <button data-a="calSheet">📅<span class="grow">${t('Calendari')}<span class="small muted" style="display:block">${t('Rutines programades i pla de cursa')}</span></span>${ic('right','dim')}</button>
+    <button data-a="racePlan">🏁<span class="grow">${t('Pla per a una cursa')}</span>${ic('right','dim')}</button>
     <button data-a="settings">${ic('gear')}<span class="grow">Configuració</span>${ic('right','dim')}</button></div>
   <p class="small muted center" style="margin-top:14px">${t('Les calculadores (discos, escalfament, 1RM) i els temporitzadors són al botó ⏱ de l\'entrenament.')}</p>
   <p class="center tiny dim" style="margin-top:20px">Ferro · sense anuncis ni límits. Les dades són teves.<br><span id="persist"></span></p>`;
@@ -494,6 +500,7 @@ VIEWS.profile=()=>{
   ${coachCard()}
   ${typeof loadCard==='function'?loadCard():''}
   ${typeof runPRCard==='function'?runPRCard():''}
+  ${typeof predCard==='function'?predCard():''}
   <div class="card">${calendarHTML()}</div>
   <div class="sec"><h2>Últimes 12 setmanes</h2></div>
   <div class="card">${weeklyBars(S.ui.homeMetric||'n')}

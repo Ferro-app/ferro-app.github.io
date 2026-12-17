@@ -20,6 +20,8 @@ await p.click('#tabs [data-tab=routines]'); await p.click('[data-a=routineTempla
 ok(await p.evaluate(() => S.routines.length >= 13), 'rutines fetes afegides');
 // entrenament + mode guiat
 await p.evaluate(() => startWorkout({ kind: 'routine', r: S.routines[0] })); await p.waitForTimeout(600);
+// abans de la rutina pregunta com et trobes: s'omet
+await p.click('#rds'); await p.waitForTimeout(500);
 await p.click('[data-a=guided]'); await p.waitForTimeout(400);
 ok(await p.evaluate(() => !!GD && GD.phase === 'prep'), 'mode guiat');
 await p.evaluate(() => closeSheet());

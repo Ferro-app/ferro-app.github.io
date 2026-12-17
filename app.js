@@ -30,6 +30,7 @@ const ACT={
       // les importades (rellotge, Strava) no han de tornar a entrar soles
       const ext=w.hc?'hc:'+w.hc:w.strava&&w.strava.imported?'s:'+w.strava.id:null;if(ext){S.settings.gone=[...(S.settings.gone||[]).filter(x=>x!==ext),ext].slice(-300);saveSettings()}
       history.back();toast('Activitat eliminada');if(typeof FB!=='undefined'&&FB.user&&FB.m)FB.m.deleteDoc(D('users',FB.user.uid,'workouts',w.id)).catch(()=>{})}}},
+  racePlan:()=>raceSheet(),raceGo:()=>raceGo(),calSheet:()=>calSheet(),wuAdd:()=>wuAdd(),wuNo:()=>wuNo(),hfToggle:()=>hfToggle(),heatMap:()=>heatSheet(),
   startRoutine:el=>{const r=S.routines.find(x=>x.id===el.dataset.id);if(r)startWorkout({kind:'routine',r})},
   repeatWorkout:el=>{const w=S.workouts.find(x=>x.id===el.dataset.id);if(w)startWorkout({kind:'workout',w})},
   openWorkout:el=>pushView({v:'workout',id:el.dataset.id}),
@@ -54,6 +55,7 @@ const ACT={
   mField:el=>{S.ui.mField=el.dataset.k;render(true)},
   addMeasure:()=>measureForm(null),
   photos:()=>photosSheet(),
+  monthly:el=>{let y=+el.dataset.y,m=el.dataset.m!=null?+el.dataset.m:NaN;if(y&&m>=0){S.settings.monthSeen=`${y}-${m}`;saveSettings();render(true)}else{const d=new Date();d.setDate(1);if(!S.workouts.some(w=>w.start>=d.getTime()))d.setMonth(d.getMonth()-1);y=d.getFullYear();m=d.getMonth()}wrappedSheet(y,m)},
   wrapped:el=>{const y=+el.dataset.y||0;if(y){S.settings.wrapSeen=y;saveSettings();render(true)}wrappedSheet(y)},
   editMeasure:el=>measureForm(S.measures.find(m=>m.id===el.dataset.id)),
   measures:()=>pushView({v:'measures'}),
@@ -85,10 +87,11 @@ const ACT={
       S.routines.filter(r=>r.folderId===f.id).forEach(r=>{r.folderId=null;DB.put('routines',r)});S.folders=S.folders.filter(x=>x!==f);await DB.del('folders',f.id);if(S.settings.program&&S.settings.program.folderId===f.id){S.settings.program=null;await saveSettings()}}
     render(true)},
   routineMenu:async el=>{const r=S.routines.find(x=>x.id===el.dataset.id);
-    const v=await menuSheet(esc(r.name),[{label:'Comença',icon:'play',v:'go'},{label:'Edita',icon:'edit',v:'edit'},{label:'Duplica',icon:'copy',v:'dup'},S.folders.length?{label:'Mou a una carpeta',icon:'folder',v:'move'}:null,
+    const v=await menuSheet(esc(r.name),[{label:'Comença',icon:'play',v:'go'},{label:'Edita',icon:'edit',v:'edit'},{label:'Duplica',icon:'copy',v:'dup'},{label:'Programa-la',icon:'clock',v:'cal'},S.folders.length?{label:'Mou a una carpeta',icon:'folder',v:'move'}:null,
       {label:'Mou amunt',icon:'up',v:'up'},{label:'Mou avall',icon:'down',v:'down'},{label:'Comparteix amb enllaç o QR',icon:'share',v:'share'},{label:'Elimina',icon:'trash',v:'del',bad:true}]);
     if(v==='go')startWorkout({kind:'routine',r});
     else if(v==='edit')openRoutineEditor(r);
+    else if(v==='cal')calAdd(r);
     else if(v==='dup'){const c={...clone(r),id:'r_'+uid(),name:r.name+' (còpia)'};S.routines.splice(S.routines.indexOf(r)+1,0,c);S.routines.forEach((x,k)=>x.order=k);await DB.putMany('routines',S.routines)}
     else if(v==='move'){const f=await menuSheet('Mou a…',[{label:'Sense carpeta',icon:'folder',v:'_'},...S.folders.map(f=>({label:esc(f.name),icon:'folder',v:f.id}))]);if(f){r.folderId=f==='_'?null:f;await DB.put('routines',r)}}
     else if(v==='up'||v==='down'){const same=S.routines.filter(x=>(x.folderId||null)===(r.folderId||null));const k=same.indexOf(r);const o=same[v==='up'?k-1:k+1];if(o){const a=S.routines.indexOf(r),b=S.routines.indexOf(o);S.routines[a]=o;S.routines[b]=r;S.routines.forEach((x,j)=>x.order=j);await DB.putMany('routines',S.routines)}}
@@ -110,7 +113,7 @@ const ACT={
   installApp:async()=>{if(!_installEvt){installHelp();return}_installEvt.prompt();try{await _installEvt.userChoice}catch(e){}_installEvt=null;render(true)},
   wkDiscard:()=>discardWorkout(),
   wkAddEx:()=>addExercisesLive(),
-  wkTimer:()=>menuSheet('Eines',[{label:'Temporitzadors',icon:'timer',v:'t'},{label:'Calculadora de discos',icon:'dumb',v:'p'},{label:'Calculadora d\'escalfament',icon:'fire',v:'w'},{label:'Calculadora de 1RM',icon:'calc',v:'r'}]).then(v=>{if(v==='t')timerTool();else if(v==='p')plateCalc(0);else if(v==='w')warmupCalc(0);else if(v==='r')calc1rm()}),
+  wkTimer:()=>menuSheet('Eines',[{label:'Temporitzadors',icon:'timer',v:'t'},{label:'Calculadora de discos',icon:'dumb',v:'p'},{label:'Calculadora d\'escalfament',icon:'fire',v:'w'},{label:'Calculadora de 1RM',icon:'calc',v:'r'},{label:(typeof HF!=='undefined'&&HF.on)?'Atura el mode mans lliures':'Mans lliures (digues «fet»)',icon:'bolt',v:'hf'}]).then(v=>{if(v==='hf'){hfToggle();return}if(v==='t')timerTool();else if(v==='p')plateCalc(0);else if(v==='w')warmupCalc(0);else if(v==='r')calc1rm()}),
   favEx:async el=>{const id=el.dataset.id,f=S.settings.favEx=(S.settings.favEx||[]).filter(x=>S.ex.has(x));const i=f.indexOf(id);i<0?f.push(id):f.splice(i,1);await saveSettings();toast(i<0?t('Afegit als preferits ★'):t('Tret dels preferits'));render(true)},
   profNag:()=>{S.ui.openPanel='me';settingsSheet()},
   noProfNag:async()=>{S.settings.noProfNag=true;await saveSettings();render(true)},

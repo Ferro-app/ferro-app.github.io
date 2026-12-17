@@ -233,12 +233,17 @@ function startWorkout(src){
     else{const h=new Date().getHours();w.name=h<12?'Entrenament de matí':h<17?'Entrenament de migdia':h<21?'Entrenament de tarda':'Entrenament de nit'}
     w.exercises.forEach(x=>x._prev=lastSets(x.exId));
     if(src&&src.kind==='routine')applyDeload(w,src.r);
+    if(src&&(src.kind==='routine'||src.kind==='workout')&&typeof returnAdjust==='function')returnAdjust(w);
+    if(src&&src.ready){w.ready=src.ready;if(src.ready.easy)readyEasy(w)}
     if(src&&src.gym)w.gym=src.gym;else if(typeof gymList==='function'&&gymList().length===1)w.gym=gymList()[0].id;
     S.active=w;prCache.clear();saveActive();openWorkout();
     if(!w.exercises.length)setTimeout(addExercisesLive,350);
   };
   // amb més d'un gimnàs, es tria on s'entrena (el generador ja ho porta)
-  const go2=()=>{if(!(src&&src.gym)&&typeof gymList==='function'&&gymList().length>1){gymPick().then(id=>{if(!id)return;src=Object.assign({},src||{},{gym:id});go()});return}go()};
+  // abans d'una rutina: com et trobes avui (pot proposar fer-la més suau)
+  const go3=()=>{if(src&&(src.kind==='routine'||src.kind==='workout')&&!src.ready&&typeof readyAsk==='function'){readyAsk().then(r=>{if(r===false)return;if(r)src=Object.assign({},src,{ready:r});go2b()});return}go2b()};
+  const go2b=()=>{if(!(src&&src.gym)&&typeof gymList==='function'&&gymList().length>1){gymPick().then(id=>{if(!id)return;src=Object.assign({},src||{},{gym:id});go()});return}go()};
+  const go2=go3;
   if(S.active){menuSheet('Ja tens un entrenament en curs',[{label:'Continua l\'actual',icon:'play',v:'c'},{label:'Descarta\'l i comença el nou',icon:'trash',v:'n',bad:true}]).then(v=>{if(v==='c')openWorkout();else if(v==='n'){const nd=S.active.exercises.reduce((a,x)=>a+x.sets.filter(z=>z.done).length,0);(nd?confirmSheet(window.t('Descartar l\'entrenament?'),`${nd} ${window.t(nd===1?'sèrie feta es perdrà.':'sèries fetes es perdran.')}`,window.t('Descarta'),true):Promise.resolve(true)).then(ok=>{if(ok){S.active=null;DB.del('kv','active');restEnd=0;swRest();go2()}})}});return}
   go2();
 }
@@ -265,7 +270,7 @@ function renderWorkout(){
   const w=S.active;if(!w)return;
   $('#wk').innerHTML=`<div class="wk-top"><button class="ibtn" data-a="wkMin">${ic('min')}</button>
     <div class="t" data-a="wkRename"><b class="ell">${esc(w.name||'Entrenament')}</b><span data-elapsed>0:00</span></div>
-    <button class="ibtn hrb" data-a="hrConnect" title="Pulsòmetre" aria-label="${t('Pulsòmetre')}">${HR.on&&HR.bpm?`❤<small>${HR.bpm}</small>`:'❤'}</button><button class="ibtn" data-a="wkTimer" title="Temporitzador">${ic('timer')}</button>${w.started===false?`<button class="btn pri sm" data-a="wkBegin">${ic('play')} Comença</button>`:`<button class="btn ok sm" data-a="wkFinish">Acaba</button>`}</div>
+    <button class="ibtn hrb" data-a="hrConnect" title="Pulsòmetre" aria-label="${t('Pulsòmetre')}">${HR.on&&HR.bpm?`❤<small>${HR.bpm}</small>`:'❤'}</button>${typeof HF!=='undefined'&&HF.on?`<button class="ibtn" data-a="hfToggle" title="${t('Mans lliures')}" aria-label="${t('Mans lliures')}" style="color:var(--ac)">🎙️</button>`:''}<button class="ibtn" data-a="wkTimer" title="Temporitzador">${ic('timer')}</button>${w.started===false?`<button class="btn pri sm" data-a="wkBegin">${ic('play')} Comença</button>`:`<button class="btn ok sm" data-a="wkFinish">Acaba</button>`}</div>
     <div id="wkbody"></div><div id="rest" class="hide"></div>`;
   renderWorkoutBody();renderRest();tick();
 }
@@ -273,6 +278,8 @@ function renderWorkoutBody(){
   const w=S.active,b=$('#wkbody');if(!w||!b)return;const st=b.scrollTop;
   b.innerHTML=`${w.started===false?`<div class="card row" style="gap:10px;align-items:center;background:rgba(255,200,61,.1);margin-bottom:12px"><span style="font-size:22px">⏸</span><div class="grow"><b>${t('Encara no has començat')}</b><div class="small muted">${t('El temps comença quan toques Comença o marques la primera sèrie.')}</div></div></div>`:''}<div class="wsum" id="wsum"></div>
     ${w.exercises.some(x=>!isCardio(x.exId)&&x.sets.some(z=>!z.done))?`<button class="btn block" data-a="guided" style="margin:0 0 12px">▶ Mode guiat <span class="small muted">· encadena sèries i descansos</span></button>`:''}
+    <div id="wkprog" class="wkprog"></div>
+    ${typeof wuCard==='function'?wuCard(w):''}
     ${w.routineNotes?`<div class="card small muted" style="margin:0 0 12px">📝 ${esc(w.routineNotes)}</div>`:''}
     <div id="wked">${editorHTML(w,'live')}</div>
     ${!w.exercises.length?`<div class="empty"><div class="big">🏋️</div>Afegeix el primer exercici per començar</div>`:''}
@@ -287,7 +294,11 @@ function updateWkSum(){const w=S.active,el=$('#wsum');if(!w||!el)return;let vol=
   // només cardio: durada, distància i pulsacions en comptes de kg i sèries
   const cardio=w.exercises.length&&w.exercises.every(x=>isCardio(x.exId));
   el.innerHTML=cardio?`<div><b data-elapsed></b>Durada</div><div><b>${dist?fDist(dist):'–'}</b>${t('Distància')}</div><div><b data-hrlive>${HR.on&&HR.bpm?HR.bpm:'–'}</b>${t('Pulsacions')}</div>`
-    :`<div><b data-elapsed></b>Durada</div><div><b>${fVol(vol)}</b>Volum</div><div><b>${n}/${tot}</b>Sèries</div>`;tick()}
+    :`<div><b data-elapsed></b>Durada</div><div><b>${fVol(vol)}</b>Volum</div><div><b>${n}/${tot}</b>Sèries</div>`;
+  // barra de progrés: un tram per exercici, de mida segons les sèries, que s'omple a mesura que les fas
+  const pg=$('#wkprog');if(pg){const xs=w.exercises.filter(x=>x.sets.length);const cur=xs.find(x=>x.sets.some(z=>!z.done));
+    pg.innerHTML=xs.length>1?xs.map(x=>{const d=x.sets.filter(z=>z.done).length;return `<i style="flex:${x.sets.length}" class="${x===cur?'cur':''}" title="${esc(exOf(x.exId).name)}"><b style="width:${d/x.sets.length*100}%"></b></i>`}).join(''):''}
+  tick()}
 async function addExercisesLive(){const ids=await pickExercises(true);if(!ids||!ids.length)return;
   ids.forEach(id=>{S.active.exercises.push({exId:id,notes:'',rest:null,ss:null,sets:defaultSets(id,'live'),_prev:lastSets(id)})});
   renderWorkoutBody();saveActive();setTimeout(()=>{const b=$('#wkbody');b.scrollTo({top:b.scrollHeight,behavior:'smooth'})},80)}
@@ -484,7 +495,16 @@ function selfCompare(w){let best=null;
 function lastSameCompare(w){const prev=S.workouts.find(o=>o.id!==w.id&&!o.gps&&o.exercises.length&&o.start<w.start&&(w.routineId?o.routineId===w.routineId:o.name===w.name));if(!prev)return'';
   const a=wkStats(w),b=wkStats(prev);const d=(x,y,f)=>{if(!y)return'';const p=Math.round((x-y)/y*100);return `<span style="color:${p>0?'var(--ok)':p<0?'var(--tx3)':'var(--tx2)'}">${p>0?'▲':p<0?'▼':'='}${p?Math.abs(p)+'%':''}</span>`};
   return `<div class="card small"><b>${t('Respecte de l\'última vegada')}</b> <span class="muted">(${relDay(prev.start)})</span>
-    <div class="row" style="gap:14px;margin-top:6px;flex-wrap:wrap"><span>${t('Durada')} ${fDurLong(a.dur)} ${d(a.dur,b.dur)}</span>${a.vol||b.vol?`<span>${t('Volum')} ${fVol(a.vol)} ${d(a.vol,b.vol)}</span>`:''}<span>${t('Sèries')} ${a.sets} ${d(a.sets,b.sets)}</span></div></div>`}
+    <div class="row" style="gap:14px;margin-top:6px;flex-wrap:wrap"><span>${t('Durada')} ${fDurLong(a.dur)} ${d(a.dur,b.dur)}</span>${a.vol||b.vol?`<span>${t('Volum')} ${fVol(a.vol)} ${d(a.vol,b.vol)}</span>`:''}<span>${t('Sèries')} ${a.sets} ${d(a.sets,b.sets)}</span></div>${exCompare(w,prev)}</div>`}
+/* exercici per exercici: la millor sèrie d'avui contra la de l'última vegada (pes o repeticions) */
+function exCompare(w,prev){const best=x=>{let b=null;(x.sets||[]).forEach(s=>{if(!isWork(s)||s.done===false)return;const w0=+s.w||0,r=+s.r||0;if(!r&&!w0)return;const e=w0?e1rm(w0,r||1):r;if(!b||e>b.e)b={e,w:w0,r}});return b};
+  const up=[],down=[];
+  w.exercises.forEach(x=>{if(isCardio(x.exId)||x.wu)return;const y=prev.exercises.find(z=>z.exId===x.exId);if(!y)return;const A=best(x),B=best(y);if(!A||!B)return;
+    const nm=esc(exOf(x.exId).name);let txt='';
+    if(A.w&&B.w&&A.w!==B.w)txt=`${fW(B.w)} → <b>${fW(A.w)}</b>`;else if(A.r!==B.r)txt=`${B.r} → <b>${A.r}</b> ${t('reps')}${A.w?' · '+fW(A.w):''}`;
+    if(!txt)return;(A.e>B.e*1.001?up:A.e<B.e*.999?down:[]).push(`<div class="row" style="gap:6px;margin-top:4px"><span style="color:${A.e>B.e?'var(--ok)':'var(--tx3)'}">${A.e>B.e?'▲':'▼'}</span><span class="grow ell">${nm}</span><span>${txt}</span></div>`)});
+  if(!up.length&&!down.length)return '';
+  return `<div style="margin-top:10px;border-top:1px solid var(--line);padding-top:6px">${up.length?`<div class="small"><b style="color:var(--ok)">${up.length} ${up.length===1?t('exercici millorat'):t('exercicis millorats')}</b></div>${up.slice(0,6).join('')}`:`<div class="small muted">${t('Avui no has superat cap exercici. Passa: el progrés no és cada dia.')}</div>`}${down.slice(0,3).join('')}</div>`}
 function summarySheet(w){
   const st=wkStats(w);const prs=workoutPRs(w);const n=S.workouts.length;
   const r=w.routineId&&S.routines.find(x=>x.id===w.routineId);

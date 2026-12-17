@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut android:shortcutId="routine" android:enabled="true" android:icon="@drawable/sc_dumb"
+        android:shortcutShortLabel="@string/sc_routine" android:shortcutLongLabel="@string/sc_routine_long">
+        <intent android:action="android.intent.action.VIEW" android:data="ferro://go/routine"
+            android:targetPackage="cat.ferro.app" android:targetClass="cat.ferro.app.MainActivity" />
+    </shortcut>
+    <shortcut android:shortcutId="run" android:enabled="true" android:icon="@drawable/sc_run"
+        android:shortcutShortLabel="@string/sc_run" android:shortcutLongLabel="@string/sc_run">
+        <intent android:action="android.intent.action.VIEW" android:data="ferro://go/run"
+            android:targetPackage="cat.ferro.app" android:targetClass="cat.ferro.app.MainActivity" />
+    </shortcut>
+    <shortcut android:shortcutId="empty" android:enabled="true" android:icon="@drawable/sc_add"
+        android:shortcutShortLabel="@string/sc_empty" android:shortcutLongLabel="@string/sc_empty">
+        <intent android:action="android.intent.action.VIEW" android:data="ferro://go/empty"
+            android:targetPackage="cat.ferro.app" android:targetClass="cat.ferro.app.MainActivity" />
+    </shortcut>
+</shortcuts>

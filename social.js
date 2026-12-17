@@ -58,7 +58,8 @@ async function fbSignOut(){if(!FB.ready)return;await FB.m.signOut(FB.auth);FB.us
 function genCode(){const a='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';let s='';for(let i=0;i<6;i++)s+=a[Math.random()*a.length|0];return s}
 let _stT=null;
 function saveStatsSoon(){clearTimeout(_stT);_stT=setTimeout(async()=>{if(!FB.user||!FB.profile)return;const st=myStats();const o=FB.profile.stats||{};
-  if(o.w===st.w&&o.streak===st.streak&&o.lvl===st.lvl&&o.wk===st.wk&&o.wks===st.wks&&o.goal===st.goal)return;const hit=st.wk>=st.goal&&!((o.wk||0)>=(o.goal||99)&&o.wks===st.wks);FB.profile.stats=st;try{await FB.m.setDoc(D('users',FB.user.uid),FB.profile);await dirSync();if(hit&&typeof ntSend==='function')ntSend('chal','')}catch(e){console.warn(e)}},3000)}
+  const lc=liftsSync();
+  if(!lc&&o.w===st.w&&o.streak===st.streak&&o.lvl===st.lvl&&o.wk===st.wk&&o.wks===st.wks&&o.goal===st.goal)return;const hit=st.wk>=st.goal&&!((o.wk||0)>=(o.goal||99)&&o.wks===st.wks);FB.profile.stats=st;try{await FB.m.setDoc(D('users',FB.user.uid),FB.profile);await dirSync();if(hit&&typeof ntSend==='function')ntSend('chal','')}catch(e){console.warn(e)}},3000)}
 async function saveProfile(){await FB.m.setDoc(D('users',FB.user.uid),FB.profile);await dirSync()}
 /* --- directori opcional per trobar gent pel nom (només qui ho activa) --- */
 const normName=s=>String(s||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9 ]/g,' ').replace(/\s+/g,' ').trim();
@@ -226,6 +227,7 @@ function friendsView(tab){
   const reqs=nReq?`<div class="sec"><h2>${t('Sol·licituds')}</h2></div><div class="card list">${SOC.requests.map(r=>`<div class="li">${uAvatar('',1)}<b class="grow">${esc(nm(r.fromName))}</b><button class="ibtn" data-a="reqMenu" data-id="${r.from}" aria-label="${t('Més opcions')}">${ic('dots')}</button><button class="btn sm" data-a="declineReq" data-id="${r.from}">No</button><button class="btn sm pri" data-a="acceptReq" data-id="${r.from}">Accepta</button></div>`).join('')}</div>`:'';
   if(sub==='feed')return head+seg+(nReq?`<button class="card row" data-a="socTab" data-t="friends" style="width:100%;text-align:left;gap:10px;border:1px solid var(--ac)"><span style="font-size:22px">🤝</span><b class="grow">${nReq===1?t('Tens 1 sol·licitud d\'amistat'):t('Tens')+' '+nReq+' '+t('sol·licituds d\'amistat')}</b>${ic('right','dim')}</button>`:'')+`
   ${weekChallenge()}
+  ${liftRankCard()}
   <div class="sec"><h2>Activitat</h2><button data-a="refreshSocial">Actualitza</button></div>
   ${!SOC.at&&!SOC.feed.length?'<div class="empty">Carregant…</div>':SOC.feed.length?SOC.feed.map(feedCard).join(''):`<div class="card empty small">${SOC.friends.length?'Els teus amics encara no han entrenat aquests dies.':`${t('Encara no tens amics.')} <a href="#" data-a="socTab" data-t="friends" style="color:var(--ac)">${t('Afegeix-ne')}</a>`}</div>`}`;
   const names=sentNames();const wait=!SOC.at&&!SOC.friends.length;
@@ -413,3 +415,24 @@ async function socialBoot(){
   if(m){history.replaceState(null,'',location.pathname);S.ui.pendingCode=m[1].toUpperCase();ACT.friends();toast('Toca "Afegeix" per afegir l\'amic')}
   if(FB_CONFIG&&localStorage.getItem('ferro-fb')){try{await fbInit();}catch(e){}}
 }
+
+/* --- rànquing de força entre amics (opcional): 1RM estimat dels exercicis que més fas, només per als amics --- */
+const cleanLifts=l=>{const o={};if(!l||typeof l!=='object'||Array.isArray(l))return o;let n=0;
+  for(const [k,v] of Object.entries(l)){if(n>=12)break;if(!/^x_[a-z0-9_]{1,60}$/.test(k))continue;const x=Math.floor(+v);if(x>0&&x<=10000){o[k]=x;n++}}return o};
+function myLifts(){const from=Date.now()-180*DAY;const best={},cnt={};
+  for(const w of S.workouts){if(w.start<from)continue;for(const x of w.exercises||[]){const e=exOf(x.exId);if(e.custom||e.cat==='mob'||!/^x_/.test(x.exId))continue;
+    let any=false;for(const s of x.sets){if(!isWork(s)||s.done===false||!(+s.w>0)||!(+s.r>0)||+s.r>12)continue;any=true;const v=e1rm(+s.w,+s.r);if(!best[x.exId]||v>best[x.exId])best[x.exId]=v}
+    if(any)cnt[x.exId]=(cnt[x.exId]||0)+1}}
+  const top=Object.keys(best).sort((a,b)=>cnt[b]-cnt[a]).slice(0,12);const o={};top.forEach(k=>o[k]=Math.round(best[k]*10));return o}
+function liftsSync(){if(!FB.profile)return false;const before=JSON.stringify(FB.profile.lifts||null);
+  if(S.settings.shareLifts)FB.profile.lifts=myLifts();else delete FB.profile.lifts;return JSON.stringify(FB.profile.lifts||null)!==before}
+function liftRankCard(){if(!SOC.friends.length)return '';const T=window.t;
+  if(!S.settings.shareLifts)return `<div class="card row" style="gap:10px"><span style="font-size:26px">🏋️</span><div class="grow"><b>${T('Rànquing de força')}</b><div class="small muted">${T('Compara el teu 1RM estimat amb els amics que també el comparteixen.')}</div></div><button class="btn sm pri" data-a="liftsOn">${T('Hi entro')}</button></div>`;
+  const ppl=[{uid:FB.user.uid,name:T('Tu'),photo:FB.profile&&FB.profile.photo,l:cleanLifts(FB.profile&&FB.profile.lifts)},...SOC.friends.map(f=>({uid:f.uid,name:nm(f.name),photo:f.photo,l:cleanLifts(f.lifts)}))];
+  const ex={};ppl.forEach(p=>Object.keys(p.l).forEach(k=>(ex[k]=ex[k]||[]).push(p)));
+  const top=Object.entries(ex).filter(([,a])=>a.length>1&&a.some(p=>p.uid===FB.user.uid)).sort((a,b)=>b[1].length-a[1].length).slice(0,4);
+  const off=`<div class="tiny dim" style="margin-top:6px">${T('1RM estimat amb la millor sèrie dels últims 6 mesos.')} <a href="#" data-a="liftsOff">${T('Deixa de compartir')}</a></div>`;
+  if(!top.length)return `<div class="sec"><h2>${T('Rànquing de força')}</h2></div><div class="card small muted">${T('Quan algun amic comparteixi les seves marques dels mateixos exercicis, sortirà aquí.')}${off}</div>`;
+  return `<div class="sec"><h2>${T('Rànquing de força')}</h2></div><div class="card">${top.map(([k,a])=>`<div style="margin-bottom:10px"><b>${esc(exOf(k).name)}</b>${a.sort((x,y)=>y.l[k]-x.l[k]).slice(0,5).map((p,i)=>`<div class="row small" style="gap:8px;margin-top:4px${p.uid===FB.user.uid?';color:var(--ac);font-weight:700':''}"><span style="width:22px">${['🥇','🥈','🥉'][i]||i+1}</span><span class="grow ell">${esc(p.name)}</span><span>${fW(p.l[k]/10,0)}</span></div>`).join('')}</div>`).join('')}${off}</div>`}
+ACT.liftsOn=async()=>{S.settings.shareLifts=true;await saveSettings();liftsSync();try{await saveProfile();toast(t('Ara els amics veuen les teves marques'))}catch(e){S.settings.shareLifts=false;await saveSettings();delete FB.profile.lifts;toast(t('No s\'ha pogut desar'))}render(true)};
+ACT.liftsOff=async()=>{S.settings.shareLifts=false;await saveSettings();liftsSync();try{await saveProfile()}catch(e2){}toast(t('Ja no comparteixes les marques'));render(true)};

@@ -1,7 +1,7 @@
 // Proves de l'entrenament en directe: descans després de recarregar i confirmació en esborrar
 const {chromium}=require('playwright');(async()=>{const b=await chromium.launch({args:['--disable-3d-apis']});const ctx=await b.newContext({viewport:{width:390,height:840}});let p=await ctx.newPage();const errs=[];const hook=p=>p.on('pageerror',e=>errs.push(e.message));hook(p);
 await p.addInitScript(()=>{localStorage.setItem('ferro-lang','en')});await p.goto(process.env.BASE||'http://localhost:8765/');await p.waitForTimeout(2500);
-const r1=await p.evaluate(async()=>{S.settings.onboarded=true;await saveSettings();document.querySelectorAll('.layer').forEach(()=>closeSheet());const id=[...S.ex.keys()].find(k=>exOf(k).type==='wr');
+const r1=await p.evaluate(async()=>{S.settings.onboarded=true;S.settings.ready=false;await saveSettings();document.querySelectorAll('.layer').forEach(()=>closeSheet());const id=[...S.ex.keys()].find(k=>exOf(k).type==='wr');
  startWorkout({kind:'routine',r:{id:null,name:'T',exercises:[{exId:id,rest:120,sets:[{type:'n',w:50,r:5},{type:'n',w:50,r:5}]}]}});await new Promise(r=>setTimeout(r,700));
  const el=document.querySelector('[data-elapsed]');const txt=el&&el.textContent;checkSet(0,0);await new Promise(r=>setTimeout(r,600));return {txt,rest:restEnd>Date.now(),saved:!!S.active.rest_}});
 await p.waitForTimeout(500);await p.reload();await p.waitForTimeout(2500);

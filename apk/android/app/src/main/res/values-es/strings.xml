@@ -1,0 +1,8 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="sc_routine">Rutina de hoy</string>
+    <string name="sc_routine_long">Empieza la rutina que toca</string>
+    <string name="sc_run">Correr</string>
+    <string name="sc_empty">Entreno vacío</string>
+    <string name="widget_desc">Entrenos de la semana, racha y qué toca hoy</string>
+</resources>

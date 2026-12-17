@@ -1,0 +1,8 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="sc_routine">Today\'s routine</string>
+    <string name="sc_routine_long">Start today\'s routine</string>
+    <string name="sc_run">Run</string>
+    <string name="sc_empty">Empty workout</string>
+    <string name="widget_desc">Workouts this week, streak and what\'s next</string>
+</resources>

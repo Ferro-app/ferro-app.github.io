@@ -23,6 +23,10 @@ for (const L of (process.env.LANGS || 'ca,es,en').split(',')) {
   ok(await p.evaluate(() => S.routines.some(r => r.name === 'Prova' && r.exercises.length === 2)), 'crea una rutina amb 2 exercicis');
   // 2. entrenament de la rutina
   await p.evaluate(() => startWorkout({ kind: 'routine', r: S.routines.find(r => r.name === 'Prova') })); await wait(600);
+  // com et trobes avui: 3 respostes baixes proposen la versió suau
+  for (const q of ['s','e','b']) await p.click(`[data-q=${q}] [data-v="2"]`);
+  ok(await p.evaluate(() => !document.querySelector('#rdez').hidden), 'com et trobes: proposa fer-la més suau');
+  await p.click('#rdo'); await wait(500);
   await p.evaluate(() => { const x = S.active.exercises[0]; x.sets[0].w = 60; x.sets[0].r = 8; }); await p.click('#wk [data-a=check]'); await wait(400);
   ok(await p.evaluate(() => S.active.exercises[0].sets[0].done && restEnd > Date.now()), 'marca una sèrie i comença el descans');
   await p.evaluate(() => { const x = S.active.exercises[0]; x.sets.push({ type: 'n', w: 60, r: 8 }); renderWorkoutBody() }); 

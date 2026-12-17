@@ -29,7 +29,8 @@ service cloud.firestore {
       allow get: if signed() && (me() == uid || isFriend(uid) || pending(uid, me()));
       allow list: if false;
       allow create, update: if signed() && me() == uid
-        && request.resource.data.keys().hasOnly(['name','photo','code','share','created','bio','stats','findable','alias'])
+        && request.resource.data.keys().hasOnly(['name','photo','code','share','created','bio','stats','findable','alias','lifts'])
+        && request.resource.data.get('lifts', {}) is map && request.resource.data.get('lifts', {}).size() <= 12
         && str(request.resource.data.name, 40) && photoOk(request.resource.data.get('photo', ''))
         && aliasMine(request.resource.data.get('alias', '')) && request.resource.data.get('findable', false) is bool
         && statsOk(request.resource.data.get('stats', {}))

@@ -6,4 +6,9 @@
     <string name="custom_url_scheme">cat.ferro.app</string>
     <string name="capacitor_background_geolocation_notification_channel_name">Activitat amb GPS</string>
     <string name="health_connect_privacy_policy_url">https://ferro-app.github.io/privacitat.html</string>
+    <string name="sc_routine">Rutina d\'avui</string>
+    <string name="sc_routine_long">Comença la rutina que toca</string>
+    <string name="sc_run">Córrer</string>
+    <string name="sc_empty">Entrenament buit</string>
+    <string name="widget_desc">Entrenaments de la setmana, ratxa i què toca avui</string>
 </resources>

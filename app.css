@@ -406,3 +406,4 @@ html:not(.light) .leaflet-tile-pane{filter:brightness(.75) contrast(1.1) saturat
 
 .fistb.bumped{animation:fistb .55s cubic-bezier(.3,1.6,.5,1);color:var(--ac)}@keyframes fistb{0%{transform:scale(1)}30%{transform:scale(1.25) rotate(-12deg)}60%{transform:scale(.92) rotate(6deg)}100%{transform:scale(1)}}
 html.apk .sheet{--safe-b:max(env(safe-area-inset-bottom,0px),40px)}
+.wkprog{display:flex;gap:3px;margin:0 0 12px}.wkprog:empty{display:none}.wkprog i{height:8px;border-radius:4px;background:var(--card2);overflow:hidden;display:block}.wkprog i.cur{outline:2px solid var(--ac);outline-offset:1px}.wkprog b{display:block;height:100%;background:var(--ac);transition:width .3s}

@@ -108,7 +108,13 @@ async function gpsPickSport(){
   const v=await menuSheet(kind==='gps'?'Esport amb GPS':'Esport sense GPS',list.map(s=>({label:`${s[2]}  ${s[1]}`,v:s[0]})));if(!v)return;
   let name=sportOf(v).name;if(v==='custom'){name=await promptSheet('Quin esport?','','Ex: Surf, Escacs, Rem...','Comença');if(!name)return}
   let plan=null;if(kind==='gps'&&sportOf(v).mode==='pace'){const pk=await menuSheet(window.t('Com vols córrer?'),[{label:'🏃  '+window.t('Lliure'),v:'free'},...RUN_PLANS.map((p,i)=>({label:'🔁  '+window.t(p.n),v:'p'+i}))]);if(!pk)return;if(pk!=='free')plan=JSON.parse(JSON.stringify(RUN_PLANS[+pk.slice(1)]))}
-  G={sport:v,start:Date.now(),tr:[],hr:[],paused:false,pausedMs:0,dist:0,lastFix:0,acc:null,name:plan?name+' · '+window.t(plan.n):name,nextAnn:1,nogps:kind!=='gps'};
+  gpsBegin(v,name,plan,kind!=='gps');
+}
+/* comença una activitat directament (també des del pla de cursa) */
+function gpsBegin(v,name,plan,nogps){
+  if(G){gpsOpen();return}
+  if(S.active){toast('Acaba primer l\'entrenament que tens en marxa');return}
+  G={sport:v,start:Date.now(),tr:[],hr:[],paused:false,pausedMs:0,dist:0,lastFix:0,acc:null,name:plan?name+' · '+window.t(plan.n):name,nextAnn:1,nogps:!!nogps};
   if(plan){G.plan={n:plan.n,steps:planSteps(plan),i:0,t0:0,d0:0}}
   gpsSave();gpsStartWatch();gpsOpen();hrAutoStart();
 }
@@ -233,12 +239,14 @@ function gpsDetail(w){const g=w.gps,sp=sportOf(g.sport);const best=g.splits&&g.s
   if(!g.tr||g.tr.length<2)return `<div class="vhead">${backBtn()}<div class="grow" style="min-width:0"><h1 style="font-size:21px" class="ell">${sp.emo} ${esc(w.name||sp.name)}</h1><div class="small muted">${fDate(w.start)} · ${fTime(w.start)}</div></div><button class="ibtn" data-a="gpsMenu" data-id="${w.id}">${ic('dots')}</button></div>
   <div class="stats" style="margin-bottom:12px"><div class="stat"><b>${fDur(g.moving)}</b><span>Durada</span></div>${g.dist>0?`<div class="stat"><b>${fKm(g.dist)}</b><span>Distància</span></div><div class="stat"><b>${fPace(g.dist,g.moving,pm)}</b><span>${paceLbl(pm)} mitjà</span></div>`:''}</div>${w.hr?`<div class="stats" style="margin-bottom:12px">`:''}${w.hr?`<div class="stat"><b>${w.hr.avg}</b><span>Pulsacions mitjanes</span></div><div class="stat"><b>${w.hr.max}</b><span>Pulsacions màximes</span></div></div>`:''}${kcalLine(w)}
   ${w.notes?`<div class="card small muted">📝 ${esc(w.notes)}</div>`:''}${hrCard(w)}${typeof gearRow==='function'?gearRow(w):''}${gpsActions(w)}`;
-  setTimeout(()=>{const el=document.getElementById('gdmap');if(el&&!el._m){el._m=1;makeMap(el,g.tr.map(p=>[p[0],p[1]])).catch(()=>{el.innerHTML=routeSVG(g.tr,320,200)})}},30);
+  setTimeout(()=>{if(typeof wxFetch==='function')wxFetch(w);const el=document.getElementById('gdmap');if(el&&!el._m){el._m=1;makeMap(el,g.tr.map(p=>[p[0],p[1]])).catch(()=>{el.innerHTML=routeSVG(g.tr,320,200)})}},30);
   return `<div class="vhead">${backBtn()}<div class="grow" style="min-width:0"><h1 style="font-size:21px" class="ell">${sp.emo} ${esc(w.name||sp.name)}</h1><div class="small muted">${fDate(w.start)} · ${fTime(w.start)}</div></div><button class="ibtn" data-a="gpsMenu" data-id="${w.id}">${ic('dots')}</button></div>
   <div id="gdmap" class="gmap" style="height:260px;margin-bottom:12px"></div>
   <div class="stats" style="margin-bottom:8px"><div class="stat"><b>${fKm(g.dist)}</b><span>Distància</span></div><div class="stat"><b>${fDur(g.moving)}</b><span>Temps en moviment</span></div><div class="stat"><b>${fPace(g.dist,g.moving,sp.mode)}</b><span>${paceLbl(sp.mode)} mitjà</span></div></div>
   <div class="stats" style="margin-bottom:12px"><div class="stat"><b>${fDur(g.elapsed||g.moving)}</b><span>Temps total</span></div><div class="stat"><b>${g.up||0} m</b><span>Desnivell +</span></div><div class="stat"><b>${g.down||0} m</b><span>Desnivell −</span></div></div>
   ${elevCard(g)}
+  ${typeof wxRow==="function"?wxRow(w):""}
+  ${typeof routeCard==="function"?routeCard(w):""}
   ${w.notes?`<div class="card small muted">📝 ${esc(w.notes)}</div>`:''}${typeof gearRow==='function'?gearRow(w):''}${hrCard(w)}
   ${g.laps&&g.laps.length?`<div class="card"><h3 style="margin-bottom:8px">${t('Voltes')}</h3><table class="tbl"><tr><th>#</th><th>${t('Temps')}</th><th>${t('Distància')}</th><th>${t('Ritme')}</th></tr>${g.laps.map((l,i)=>`<tr style="${l.k==='work'?'font-weight:700':l.k?'opacity:.65':''}"><td>${l.k?({wu:'🔥',work:'⚡',rest:'💤',cd:'🧊'})[l.k]:i+1}</td><td><b>${fDur(l.t)}</b></td><td>${fKm(l.d)}</td><td class="muted">${l.d>0?fPace(l.d,l.t,sp.mode):'–'}</td></tr>`).join('')}</table></div>`:''}
   ${g.splits&&g.splits.length?`<div class="card"><h3 style="margin-bottom:8px">Parcials per ${g.unit===100?'100 m':'km'}</h3>${g.splits.map((s,i)=>`<div class="row small" style="gap:10px;margin:5px 0"><span class="dim" style="width:28px">${g.unit===100?(i+1)*100:i+1}</span><div class="grow"><div style="height:8px;border-radius:4px;background:${s===best?'var(--ac)':'var(--card2)'};width:${Math.round(best/s*100)}%"></div></div><b style="width:70px;text-align:right">${sp.mode==='speed'?((g.unit/s)*3.6).toFixed(1).replace('.',DEC)+' km/h':fDur(s)}</b></div>`).join('')}</div>`:''}${gpsActions(w)}`}
