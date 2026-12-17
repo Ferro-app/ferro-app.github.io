@@ -27,7 +27,9 @@ function toTCX(w){
   const hrAt=s=>{if(!h.length)return null;let b=h[0];for(const x of h){if(Math.abs(x[0]-s)<Math.abs(b[0]-s))b=x}return Math.abs(b[0]-s)<60?b[1]:null};
   let pts='';
   if(g&&g.tr&&g.tr.length>1){let t=w.start,d=0,prev=null;
-    g.tr.forEach(p=>{t+=p[3]*1000;if(prev&&!p[4])d+=hav({lat:prev[0],lon:prev[1]},{lat:p[0],lon:p[1]});prev=p;const hr=hrAt((t-w.start)/1000);
+    // abans de la v108 els temps entre punts s'arrodonien a l'alça: si sumen més que el temps real, s'ajusten
+    const sum=g.tr.reduce((a,p)=>a+(+p[3]||0),0),real=+g.elapsed||(w.end-w.start)/1000,tk=sum>real*1.02&&real>0?real/sum:1,dk=+g.scale>0?+g.scale:1;
+    g.tr.forEach(p=>{t+=p[3]*1000*tk;if(prev&&!p[4])d+=hav({lat:prev[0],lon:prev[1]},{lat:p[0],lon:p[1]})*dk;prev=p;const hr=hrAt((t-w.start)/1000);
       pts+=`<Trackpoint><Time>${iso(t)}</Time><Position><LatitudeDegrees>${p[0]}</LatitudeDegrees><LongitudeDegrees>${p[1]}</LongitudeDegrees></Position>${p[2]!=null?`<AltitudeMeters>${p[2]}</AltitudeMeters>`:''}<DistanceMeters>${d.toFixed(1)}</DistanceMeters>${hr?`<HeartRateBpm><Value>${hr}</Value></HeartRateBpm>`:''}</Trackpoint>`})}
   else h.forEach(([s,b])=>{pts+=`<Trackpoint><Time>${iso(w.start+s*1000)}</Time><HeartRateBpm><Value>${b}</Value></HeartRateBpm></Trackpoint>`});
   const dur=Math.round((w.end-w.start)/1000);
@@ -64,6 +66,12 @@ async function stravaCheckReturn(url){const u=new URL(url||location.href);const 
   try{await stravaToken({code,grant_type:'authorization_code'});localStorage.removeItem('ferro-strava-state');ST.cfg={...ST.cfg,auto:ST.cfg.auto!==false};
     confirmSheet('✓ Strava connectat',`${ST.cfg.athlete?esc(ST.cfg.athlete)+': ':''}a partir d'ara els entrenaments es pengen sols en acabar-los (ho pots canviar a Configuració → Strava).<br><br><span class="small muted">Si aquesta pàgina s'ha obert al navegador i no a l'app, ja la pots tancar i tornar a Ferro.</span>`,'Entesos')}
   catch(e){logErr('Strava token: '+e.message);toast(t('No s\'ha pogut connectar Strava')+'. '+errMsg(e))}}
+/* tornar a pujar una activitat (corregida): Strava no deixa que les apps esborrin ni canviïn el recorregut, així que es puja de nou i l'antiga s'esborra a mà */
+async function stravaReupload(w){if(!w||!w.strava||!w.strava.id||!stravaReady())return;const old=w.strava.id;
+  if(!await confirmSheet(window.t('Tornar-la a pujar a Strava?'),window.t('Es pujarà de nou amb les dades corregides. Després hauràs d\'esborrar l\'antiga a Strava (Strava no deixa que cap app ho faci).'),window.t('Torna-la a pujar')))return;
+  const prev=w.strava;delete w.strava;w.stravaRe=Date.now().toString(36);await DB.put('workouts',w);await stravaUpload(w,true);
+  if(w.strava&&w.strava.id){render();if(await confirmSheet(window.t('Pujada de nou ✓'),window.t('Ara obre l\'activitat antiga a Strava i esborra-la (⋯ → Suprimeix).'),window.t('Obre l\'antiga')))window.open('https://www.strava.com/activities/'+old,'_blank')}
+  else{w.strava=prev;await DB.put('workouts',w);render()}}
 const _stUp=new Set(); // evita pujar el mateix entrenament dues vegades alhora (automàtic + botó)
 async function stravaUpload(w,quiet){
   if(w.strava&&w.strava.id){if(!quiet)window.open('https://www.strava.com/activities/'+w.strava.id,'_blank');return}
@@ -71,7 +79,7 @@ async function stravaUpload(w,quiet){
   if(_stUp.has(w.id)){if(!quiet)toast(window.t('Pujant a Strava…'));return}_stUp.add(w.id);
   try{const tok=await stravaAccess();const hasData=(w.gps&&w.gps.tr&&w.gps.tr.length>1)||(w.hr&&w.hr.s&&w.hr.s.length>2);let id=null;
     if(!quiet)toast('Pujant a Strava…');
-    if(hasData){const fd=new FormData();fd.append('file',new Blob([toTCX(w)],{type:'application/xml'}),'ferro.tcx');fd.append('data_type','tcx');fd.append('name',w.name||'Entrenament');fd.append('description',stravaDesc(w));fd.append('external_id','ferro-'+w.id);
+    if(hasData){const fd=new FormData();fd.append('file',new Blob([toTCX(w)],{type:'application/xml'}),'ferro.tcx');fd.append('data_type','tcx');fd.append('name',w.name||'Entrenament');fd.append('description',stravaDesc(w));fd.append('external_id','ferro-'+w.id+(w.stravaRe?'-'+w.stravaRe:''));
       let r=await fetch('https://www.strava.com/api/v3/uploads',{method:'POST',headers:{Authorization:'Bearer '+tok},body:fd});let j=await r.json();if(!r.ok)throw new Error(j.message||r.status);
       for(let i=0;i<20&&!j.activity_id&&!j.error;i++){await new Promise(z=>setTimeout(z,1500));r=await fetch('https://www.strava.com/api/v3/uploads/'+j.id,{headers:{Authorization:'Bearer '+tok}});j=await r.json()}
       if(j.error){const m=/duplicate of .*?(\d+)/i.exec(j.error);if(m)id=m[1];else throw new Error(j.error)}else id=j.activity_id;
@@ -90,7 +98,7 @@ function stravaSettingsHTML(){const c=ST.cfg;
   <div class="row"><div class="field grow"><label>Client ID</label><input class="inp" id="stid" inputmode="numeric" value="${esc(c.shared?'':c.id||'')}"></div><div class="field grow"><label>Client Secret</label><input class="inp" id="stsec" type="password" value="${c.secret?'••••••••':''}" autocomplete="off"></div></div>
   ${STRAVA_SHARED?'</details>':''}
   <div class="row" style="gap:8px"><button class="btn pri grow" id="stgo">${stravaReady()?'Torna a connectar':'Connecta Strava'}</button>${stravaReady()?'<button class="btn" id="stoff">Desconnecta</button>':''}</div>
-  ${stravaReady()?`<button class="btn block" style="margin-top:8px" data-a="stravaImport">${ic('download')} Importa activitats de Strava</button><p class="tiny dim" style="margin:4px 0 0">Porta a Ferro el que gravis amb el rellotge, Technogym o altres apps connectades a Strava.</p>`:''}
+  ${stravaReady()?`<button class="btn block" style="margin-top:8px" data-a="stravaImport">${ic('download')} Importa activitats de Strava</button><p class="tiny dim" style="margin:4px 0 0">Porta a Ferro el que gravis amb el rellotge, Technogym o altres apps connectades a Strava. Les noves entren soles en obrir Ferro.</p>`:''}
   <div class="li" style="padding:10px 0 0"><div class="grow"><b>Penja automàticament</b><div class="small muted">Quan acabis un entrenament o activitat</div></div><label class="switch"><input type="checkbox" id="stauto" ${c.auto?'checked':''}><span></span></label></div></div>`}
 function stravaSettingsBind(B){const q=s=>B.querySelector(s);if(!q('#stgo'))return;
   q('#stid').onchange=e=>{ST.cfg={...ST.cfg,id:e.target.value.trim()}};
@@ -119,15 +127,15 @@ function stravaToWorkout(a){
   if(+a.average_heartrate)w.hr={avg:Math.round(a.average_heartrate),max:Math.round(+a.max_heartrate||a.average_heartrate),min:null,s:[]};
   if(+a.kilojoules)w.kcal=Math.round(a.kilojoules/4.184/0.24);else if(+a.calories)w.kcal=Math.round(a.calories);
   return w}
-async function stravaImport(){
-  if(!stravaReady()){toast('Primer connecta Strava a Configuració → Strava');return}
-  const v=await menuSheet('Importar de Strava',[{label:'Últims 30 dies',v:30},{label:'Últims 3 mesos',v:90},{label:'Últim any',v:365},{label:'Tot',v:99999}]);if(!v)return;
+async function stravaImport(autoFrom){const auto=typeof autoFrom==='number';const say=m=>{if(!auto)toast(m)};
+  if(!stravaReady()){say('Primer connecta Strava a Configuració → Strava');return}
+  const v=auto?1:await menuSheet('Importar de Strava',[{label:'Últims 30 dies',v:30},{label:'Últims 3 mesos',v:90},{label:'Últim any',v:365},{label:'Tot',v:99999}]);if(!v)return;
   // «Tot»: sense data d'inici (abans sortia una data negativa i Strava la rebutjava)
-  const after=v>=99999?0:Math.floor((Date.now()-v*DAY)/1000);toast('Llegint Strava…');
+  const after=auto?Math.floor(autoFrom/1000):v>=99999?0:Math.floor((Date.now()-v*DAY)/1000);say('Llegint Strava…');
   try{const tok=await stravaAccess();const acts=[];
     for(let page=1;page<=60;page++){const r=await fetch(`https://www.strava.com/api/v3/athlete/activities?${after?'after='+after+'&':''}per_page=200&page=${page}`,{headers:{Authorization:'Bearer '+tok}});
       const j=await r.json().catch(()=>null);if(r.status===401||r.status===403)throw new Error(window.t('cal tornar a connectar Strava (permís de lectura)'));if(r.status===429)throw new Error(window.t('Strava limita les consultes: torna-ho a provar d\'aquí a 15 minuts'));if(!r.ok||!Array.isArray(j)){logErr('Strava import '+r.status+': '+((j&&j.message)||''));throw new Error(window.t('Strava no ha acceptat la consulta')+' ('+r.status+')')}
-      acts.push(...j);if(j.length<200)break;if(page%5===0)toast(window.t("Llegint Strava…")+" "+acts.length)}
+      acts.push(...j);if(j.length<200||auto)break;if(page%5===0)say(window.t("Llegint Strava…")+" "+acts.length)}
     const known=new Set(S.workouts.filter(w=>w.strava&&w.strava.id).map(w=>String(w.strava.id)));
     const nw=[];let skip=0;
     for(const a of acts){if(!a||!a.id){continue}
@@ -136,10 +144,17 @@ async function stravaImport(){
       // ja hi ha un entrenament que comença gairebé a la mateixa hora? (gravat a Ferro i també al rellotge)
       if(S.workouts.some(x=>Math.abs(x.start-w.start)<3*60000)){skip++;continue}
       nw.push(w)}
-    if(!nw.length){toast(`No hi ha activitats noves${skip?' ('+skip+' ja hi eren)':''}`);return}
+    if(!S.settings.stravaAuto){S.settings.stravaAuto=Date.now();saveSettings()}
+    if(!nw.length){say(`No hi ha activitats noves${skip?' ('+skip+' ja hi eren)':''}`);return}
     await DB.putMany('workouts',nw);S.workouts.push(...nw);S.workouts.sort((a,b)=>b.start-a.start);invalidate();render();if(typeof gearCheck==='function')gearCheck();
-    toast(`✓ ${nw.length} ${nw.length===1?'activitat importada':'activitats importades'}${skip?' · '+skip+' ja hi eren':''}`);
-  }catch(e){logErr('Strava import: '+e.message);toast('Strava: '+errMsg(e))}}
+    if(auto)toast(`🟧 ${nw.length} ${window.t(nw.length===1?'activitat nova de Strava':'activitats noves de Strava')}`);
+    else toast(`✓ ${nw.length} ${nw.length===1?'activitat importada':'activitats importades'}${skip?' · '+skip+' ja hi eren':''}`);
+  }catch(e){logErr('Strava import: '+e.message);say('Strava: '+errMsg(e))}}
+/* en obrir l'app (com a molt cada 2 hores) entren soles les activitats noves de Strava dels últims 14 dies */
+async function stravaAuto(){try{if(S.active||(typeof G!=='undefined'&&G)||!navigator.onLine||!stravaReady()||S.settings.stravaAutoOff)return;const last=+localStorage.getItem('ferro-strava-auto')||0;if(Date.now()-last<2*3600e3)return;
+  localStorage.setItem('ferro-strava-auto',String(Date.now()));await stravaImport(Date.now()-14*DAY)}catch(e){}}
+setTimeout(()=>{if(typeof S!=='undefined'&&S.settings)stravaAuto()},10000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&typeof S!=='undefined'&&S.settings&&!S.active)setTimeout(stravaAuto,3000)});
 
 /* Strava no deixa que les apps hi pugin fotos: oferim la imatge per afegir-la a mà */
 function stravaAddImage(w){

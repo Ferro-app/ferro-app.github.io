@@ -15,10 +15,16 @@ const ACT={
   shareCards:el=>{const w=S.workouts.find(x=>x.id===el.dataset.id);if(w)shareCards(w)},
   strava:el=>{const w=S.workouts.find(x=>x.id===el.dataset.id);if(w)stravaUpload(w)},
   gpsMenu:async el=>{const w=S.workouts.find(x=>x.id===el.dataset.id);if(!w)return;
-    const v=await menuSheet(esc(w.name),[{label:'Canvia el nom',icon:'edit',v:'name'},{label:'Notes',icon:'edit',v:'notes'},...(w.gps.tr&&w.gps.tr.length>1?[{label:'Exporta GPX',icon:'share',v:'gpx'}]:[]),...(Array.isArray(w.gps.raw)&&w.gps.raw.length>1?[{label:'Exporta els punts GPS originals',icon:'share',v:'raw'}]:[]),{label:'Elimina',icon:'trash',v:'del',bad:true}]);
+    const v=await menuSheet(esc(w.name),[{label:'Canvia el nom',icon:'edit',v:'name'},{label:'Notes',icon:'edit',v:'notes'},...(['run','trail','walk','hike','bike','mtb'].includes(w.gps.sport)||w.gps.dist>0?[{label:'Corregeix la distància',icon:'edit',v:'dist'}]:[]),...(w.strava&&w.strava.id&&!w.strava.imported&&typeof stravaReady==='function'&&stravaReady()?[{label:'Torna-la a pujar a Strava',icon:'share',v:'restrava'}]:[]),...(w.gps.tr&&w.gps.tr.length>1?[{label:'Exporta GPX',icon:'share',v:'gpx'}]:[]),...(Array.isArray(w.gps.raw)&&w.gps.raw.length>1?[{label:'Exporta els punts GPS originals',icon:'share',v:'raw'}]:[]),{label:'Elimina',icon:'trash',v:'del',bad:true}]);
     if(v==='name'){const n=await promptSheet('Nom de l\'activitat',w.name);if(n){w.name=n;await DB.put('workouts',w);render();if(typeof socialAfterSave==='function')socialAfterSave(w)}}
     else if(v==='notes'){const n=await promptSheet('Notes',w.notes||'','Com ha anat?');if(n!=null){w.notes=n;await DB.put('workouts',w);render()}}
     else if(v==='raw')await saveFile(`ferro-gps-original-${new Date(w.start).toISOString().slice(0,10)}.json`,JSON.stringify({app:'ferro',v:APP_VERSION,sport:w.gps.sport,start:w.start,dist:w.gps.dist,moving:w.gps.moving,cols:['lat','lon','alt','acc','t','spd'],raw:w.gps.raw}),'application/json');
+    else if(v==='dist'){const g=w.gps;const a=await promptSheet(window.t('Distància real (km)'),g.dist?String(Math.round(g.dist/10)/100).replace('.',','):'',window.t('Ex: 7,58'),window.t('Desa'));if(a==null||a==='')return;
+      const km=num(String(a).replace(',','.'));if(!(km>0&&km<1000)){toast(window.t('Distància no vàlida'));return}
+      const raw=g.tr&&g.tr.length>1?trackStats(g.tr,g.sport).dist:0;
+      if(raw>0){g.scale=km*1000/raw;const st=trackStats(g.tr,g.sport,g.scale);g.splits=st.splits;g.unit=st.unit}else{delete g.splits}
+      g.dist=Math.round(km*1000);await DB.put('workouts',w);invalidate();render();toast(window.t('Distància corregida ✓'));if(typeof socialAfterSave==='function')socialAfterSave(w);if(typeof gearCheck==='function')gearCheck()}
+    else if(v==='restrava')stravaReupload(w);
     else if(v==='gpx')await saveFile(`ferro-${w.gps.sport}-${new Date(w.start).toISOString().slice(0,10)}.gpx`,toGPX(w),'application/gpx+xml');
     else if(v==='del'){if(await confirmSheet('Eliminar l\'activitat?','No es pot desfer.','Elimina',true)){S.workouts=S.workouts.filter(x=>x!==w);invalidate();await DB.del('workouts',w.id);
       // les importades (rellotge, Strava) no han de tornar a entrar soles
@@ -61,6 +67,7 @@ const ACT={
   soreSheet:()=>soreSheet(),
   soreTog:async el=>{const s=soreSet();const k=el.dataset.k;if(!MUSCLES[k])return;s.has(k)?s.delete(k):s.add(k);S.settings.sore=[...s];S.settings.soreAt=Date.now();if(!s.has(k)&&S.settings.soreSide&&S.settings.soreSide[k]){const o={...S.settings.soreSide};delete o[k];S.settings.soreSide=o}await saveSettings();render(true)},
   exportJSON:()=>exportJSON(),
+  bkSnooze:()=>{localStorage.setItem('ferro-bk-snooze',String(Date.now()+7*DAY));render(true)},
   importJSON:()=>importJSON(),
   exportCSV:()=>exportCSV(),
   /* rutines */

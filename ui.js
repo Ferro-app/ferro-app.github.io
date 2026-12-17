@@ -492,6 +492,8 @@ VIEWS.profile=()=>{
     <div class="row small" style="gap:16px;flex-wrap:wrap"><span>${ic('dumb','dim')} ${fVol(vT)}${vL?` <span style="color:${vT>=vL?'var(--ok)':'var(--tx3)'}">(${vT>=vL?'+':''}${Math.round((vT-vL)/vL*100)}% ${t('vs setmana passada')})</span>`:''}</span><span>${ic('fire','dim')} ${streak} ${streak===1?t('setmana seguida'):t('setmanes seguides')}</span></div></div>
   <div class="stats" style="margin-bottom:12px"><div class="stat"><b>${tot}</b><span>Entrenaments</span></div><div class="stat"><b>${fVol(vol)}</b><span>Volum total</span></div><div class="stat"><b>${Math.round(dur/3600)} h</b><span>Temps total</span></div></div>
   ${coachCard()}
+  ${typeof loadCard==='function'?loadCard():''}
+  ${typeof runPRCard==='function'?runPRCard():''}
   <div class="card">${calendarHTML()}</div>
   <div class="sec"><h2>Últimes 12 setmanes</h2></div>
   <div class="card">${weeklyBars(S.ui.homeMetric||'n')}
@@ -538,7 +540,11 @@ function onboardHTML(){
   // la benvinguda ja no pregunta el cos ni els avisos: ho demanem després del primer entrenament
   const prof=!fresh&&S.workouts.length>=1&&!S.settings.birth&&!S.settings.heightCm&&!S.settings.noProfNag?`<div class="card row" style="gap:12px"><div style="font-size:30px">⚖️</div><div class="grow"><b>${t('Completa el perfil')}</b><div class="small muted">${t('Edat, pes i sexe serveixen per a les calories, les zones de pulsacions i el nivell de força. També pots activar els avisos.')}</div>
     <div class="row" style="gap:8px;margin-top:8px"><button class="btn pri sm" data-a="profNag">${t('Configura')}</button><button class="btn ghost sm" data-a="noProfNag">${t('Ara no')}</button></div></div></div>`:'';
-  if(!fresh&&!(inst&&_installEvt))return prof+nag;
+  // còpia setmanal: un toc i va al menú de compartir (Drive, correu…) o es descarrega
+  const bk=+S.settings.lastBackup||0,bkSn=+localStorage.getItem('ferro-bk-snooze')||0;
+  const bkNag=S.workouts.length>=3&&Date.now()-bk>7*DAY&&Date.now()>bkSn?`<div class="card row" style="gap:12px"><div style="font-size:30px">📦</div><div class="grow"><b>${t('Còpia de seguretat setmanal')}</b><div class="small muted">${t(bk?'Fa més d\'una setmana de l\'última.':'Encara no n\'has fet cap.')} ${t(IS_APK?'Desa-la al teu Google Drive en un toc.':'Es descarrega en un fitxer: guarda\'l al Drive o on vulguis.')}</div>
+    <div class="row" style="gap:8px;margin-top:8px"><button class="btn pri sm" data-a="exportJSON">${t('Desa la còpia')}</button><button class="btn ghost sm" data-a="bkSnooze">${t('Ara no')}</button></div></div></div>`:'';
+  if(!fresh&&!(inst&&_installEvt))return bkNag+prof+nag;
   if(!fresh)return `<div class="card row" style="gap:12px"><div style="font-size:34px">📲</div><div class="grow"><b>Instal·la Ferro</b><div class="small muted">Té icona pròpia, s'obre més ràpid i protegeix les dades.</div></div><button class="btn pri sm" data-a="installApp">Instal·la</button></div>`;
   const step=(n,t,sub,btn)=>`<div class="li" style="gap:12px"><div class="av" style="background:var(--ac);color:#fff">${n}</div><div class="grow"><b>${t}</b><div class="small muted">${sub}</div></div>${btn}</div>`;
   const signedIn=typeof FB!=='undefined'&&FB.user;

@@ -124,3 +124,28 @@ function ntBoot(){
     if(FM&&FM.addListener){FM.addListener('notificationActionPerformed',e=>{try{const u=e.notification&&e.notification.data&&e.notification.data.v;if(u==='social'&&typeof goTab==='function')goTab('social')}catch(x){}});
       FM.addListener('tokenReceived',()=>ntSync(true))}}
   setTimeout(()=>ntSync(false),6000)}
+
+/* --- APK: avís fix durant l'entrenament ---
+   Quan surts de l'app amb un entrenament en marxa, a la pantalla de bloqueig hi ha l'exercici i la sèrie següent
+   (o quan acaba el descans) i el botó «Fet ✓». En tornar a l'app, desapareix. */
+const NT_LIVE=1092;
+function ntLiveNext(){const w=S.active;if(!w)return null;
+  for(let xi=0;xi<w.exercises.length;xi++){const x=w.exercises[xi];const work=x.sets.filter(s=>!s._drop);
+    for(let si=0;si<x.sets.length;si++){const s=x.sets[si];if(s.done||s._drop)continue;
+      const p=(x._prev||[])[si]||{};const v={...s};['w','r','t','d'].forEach(f=>{if(v[f]==null&&p[f]!=null)v[f]=p[f]});if(v.r==null&&s.rr)v.r=s.rr;
+      return {xi,si,name:exOf(x.exId).name,k:work.indexOf(s)+1,n:work.length,txt:fmtSet({...v,rpe:null},xType(x))}}}
+  return null}
+async function ntLiveShow(){const L=IS_APK&&window.Capacitor.Plugins&&window.Capacitor.Plugins.LocalNotifications;
+  if(!L||!S.active||S.active.started===false||S.settings.liveNotif===false||!S.settings.notify)return;
+  const nx=ntLiveNext();const rest=typeof restEnd!=='undefined'&&restEnd>Date.now()?restEnd:0;
+  const hm=t=>new Date(t).toLocaleTimeString(LOC,{hour:'2-digit',minute:'2-digit',second:'2-digit'});
+  const title=nx?`${nx.name} · ${t('Sèrie')} ${nx.k}/${nx.n}`:t('Totes les sèries fetes');
+  const body=(rest?`⏱ ${t('Descans fins a les')} ${hm(rest)}`+(nx?' · ':''):'')+(nx?nx.txt||'':t('Torna a Ferro per acabar l\'entrenament'));
+  try{if(!ntLiveShow._ok){ntLiveShow._ok=1;
+      try{await L.createChannel({id:'ferro-live',name:t('Entrenament en curs'),importance:2,vibration:false})}catch(e){}
+      try{await L.registerActionTypes({types:[{id:'ferro-set',actions:[{id:'done',title:t('Fet ✓')}]}]})}catch(e){}
+      try{await L.addListener('localNotificationActionPerformed',a=>{if(a&&a.notification&&a.notification.id===NT_LIVE&&a.actionId==='done')ntLiveDone()})}catch(e){}}
+    await L.schedule({notifications:[{id:NT_LIVE,channelId:'ferro-live',title,body,ongoing:true,autoCancel:false,silent:true,...(nx?{actionTypeId:'ferro-set'}:{}),schedule:{at:new Date(Date.now()+300),allowWhileIdle:true}}]})}catch(e){}}
+function ntLiveHide(){const L=IS_APK&&window.Capacitor.Plugins&&window.Capacitor.Plugins.LocalNotifications;if(!L)return;L.cancel({notifications:[{id:NT_LIVE}]}).catch(()=>{})}
+function ntLiveDone(){const nx=ntLiveNext();if(!nx)return;try{checkSet(nx.xi,nx.si)}catch(e){}if(document.hidden)setTimeout(ntLiveShow,400)}
+window.addEventListener('DOMContentLoaded',()=>{if(IS_APK)document.addEventListener('visibilitychange',()=>{if(document.hidden)ntLiveShow();else ntLiveHide()});});
