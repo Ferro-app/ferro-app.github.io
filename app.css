@@ -456,3 +456,7 @@ body:has(#gpsMini) .tpill{margin-bottom:46px}
 #wkbody{overflow-anchor:none}
 .wkmus{padding:10px 14px;margin-bottom:12px}.wkmus summary{cursor:pointer;display:flex;align-items:center;gap:8px;list-style:none}.wkmus summary::-webkit-details-marker{display:none}.wkmus summary:after{content:'▾';margin-left:auto;color:var(--tx3)}.wkmus[open] summary:after{content:'▴'}
 .wsum{flex-wrap:wrap}
+/* supersèries: els exercicis del grup queden enganxats en un sol bloc */
+.exb.ssn{margin-bottom:0;border-bottom-left-radius:0;border-bottom-right-radius:0}
+.exb.ssp{border-top-left-radius:0;border-top-right-radius:0;border-top:1px dashed var(--line)}
+.exb.ssn:after{content:"⇅";position:absolute;left:-9px;bottom:-10px;z-index:2;width:20px;height:20px;border-radius:50%;background:var(--sscol,var(--ac));color:#fff;font-size:12px;display:grid;place-items:center}

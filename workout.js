@@ -37,7 +37,8 @@ function editorHTML(obj,mode){
     const e=exOf(x.exId),t=xType(x);const C=colsFor(t,mode,x.uni);
     const prev=mode==='live'?(x._prev||[]):[];
     const rest=restFor(x);
-    return `<div class="exb ${cols[xi]?'ss':''}" style="${cols[xi]?`--sscol:${cols[xi]}`:''}" data-xi="${xi}">
+    const X=obj.exercises,sp=cols[xi]&&xi>0&&X[xi-1].ss===x.ss,sn=cols[xi]&&X[xi+1]&&X[xi+1].ss===x.ss;
+    return `<div class="exb ${cols[xi]?'ss':''}${sp?' ssp':''}${sn?' ssn':''}" style="${cols[xi]?`--sscol:${cols[xi]}`:''}" data-xi="${xi}">
       <div class="exh">${avatar(e)}<div class="nm" data-a="exInfo" data-xi="${xi}">${esc(e.name)}<small>${cols[xi]?'Supersèrie · ':''}${MUSCLES[e.muscle]}</small></div>${obj.exercises.length>1?`<button class="ibtn exdrag" data-drag="${xi}" aria-label="${window.t('Arrossega per canviar l\'ordre')}">⠿</button>`:''}<button class="ibtn" data-a="exMenu" data-xi="${xi}">${ic('dots')}</button></div>
       ${(()=>{const h=soreHit(e);return h.length?`<div class="sorew">⚠️ ${window.t('Treballa')} <b>${h.map(m=>typeof soreLbl==='function'?soreLbl(m):esc(t(MUSCLES[m]||m))).join(', ')}</b>: ${window.t('hi tens molèsties, vés amb compte')}</div>`:''})()}
       ${mode==='live'&&!x.sets.some(s=>s.done)&&!x._noCoach?(()=>{const c=coachFor(x.exId,x.sets);return c?`<div class="coach"><span class="grow">💡 ${c.txt}</span><button class="btn sm" data-a="applyCoach" data-xi="${xi}">Aplica</button><button class="ibtn" data-a="hideCoach" data-xi="${xi}" style="width:30px;height:30px">${ic('x')}</button></div>`:''})():''}
