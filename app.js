@@ -125,7 +125,7 @@ const ACT={
   check:el=>checkSet(+el.dataset.xi,+el.dataset.si),
   usePrev:el=>{const x=S.active.exercises[+el.dataset.xi],si=+el.dataset.si,p=(x._prev||[])[si];if(!p)return;const s=x.sets[si];['w','r','t','d'].forEach(f=>{if(p[f]!=null)s[f]=p[f]});renderWorkoutBody();saveActiveSoon()},
   restAdj:el=>{restEnd+=(+el.dataset.d)*1000;restTotal=Math.max(1,restTotal+ +el.dataset.d);if(restEnd<=Date.now())restDone();else{scheduleRestNotif();tick()}},
-  restSkip:()=>{restEnd=0;restKeep();swRest();renderRest();renderMini()},
+  restSkip:()=>{restNotifClear();restEnd=0;restKeep();swRest();renderRest();renderMini()},
   mini:()=>openWorkout(),
   programMenu:async()=>{const p=S.settings.program;const v=await menuSheet(esc(p.name),[{label:'Edita el programa',icon:'edit',v:'e'},{label:'Reinicia (setmana 1)',icon:'replay',v:'r'},{label:'Acaba el programa',icon:'x',v:'x',bad:true}]);
     if(v==='e')programForm(p.folderId);else if(v==='r'){p.start=Date.now();await saveSettings();render(true)}else if(v==='x'){S.settings.program=null;await saveSettings();render(true)}},

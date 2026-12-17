@@ -266,6 +266,7 @@ function setOrder(w){const X=w.exercises,q=[];
     const n=Math.max(...X.slice(i,j).map(x=>x.sets.length));for(let si=0;si<n;si++)for(let xi=i;xi<j;xi++)if(si<X[xi].sets.length)q.push([xi,si]);i=j}
   return q}
 function renderMini(){
+  if(S.active&&!$('.tsheet')&&!$('.tpill.stk')&&stGet())stResumePill();
   const m=$('#mini');if(!m)return;
   const H=document.documentElement;if(!S.active||wkOpen()){m.classList.add('hide');H.classList.remove('hasmini');return}
   m.classList.remove('hide');H.classList.add('hasmini');H.classList.remove('resting');
@@ -279,13 +280,14 @@ function renderWorkout(){
     <div class="t" data-a="wkRename"><b class="ell">${esc(w.name||'Entrenament')}</b><span data-elapsed>0:00</span></div>
     <button class="ibtn hrb" data-a="hrConnect" title="Pulsòmetre" aria-label="${t('Pulsòmetre')}">${HR.on&&HR.bpm?`❤<small>${HR.bpm}</small>`:'❤'}</button>${typeof HF!=='undefined'&&HF.on?`<button class="ibtn" data-a="hfToggle" title="${t('Mans lliures')}" aria-label="${t('Mans lliures')}" style="color:var(--ac)">🎙️</button>`:''}<button class="ibtn" data-a="wkTimer" title="Temporitzador">${ic('timer')}</button>${w.started===false?`<button class="btn pri sm" data-a="wkBegin">${ic('play')} Comença</button>`:`<button class="btn ok sm" data-a="wkFinish">Acaba</button>`}</div>
     <div id="wkbody"></div><div id="rest" class="hide"></div>`;
-  renderWorkoutBody();renderRest();tick();
+  renderWorkoutBody();renderRest();tick();if(!$('.tsheet')&&stGet())stResumePill();
 }
 function renderWorkoutBody(){
   const w=S.active,b=$('#wkbody');if(!w||!b)return;const st=b.scrollTop;
   b.innerHTML=`${w.started===false?`<div class="card row" style="gap:10px;align-items:center;background:rgba(255,200,61,.1);margin-bottom:12px"><span style="font-size:22px">⏸</span><div class="grow"><b>${t('Encara no has començat')}</b><div class="small muted">${t('El temps comença quan toques Comença o marques la primera sèrie.')}</div></div></div>`:''}<div class="wsum" id="wsum"></div>
     ${w.exercises.some(x=>!isCardio(x.exId)&&x.sets.some(z=>!z.done))?`<button class="btn block" data-a="guided" style="margin:0 0 12px">▶ Mode guiat <span class="small muted">· encadena sèries i descansos</span></button>`:''}
     <div id="wkprog" class="wkprog"></div>
+    <details class="card wkmus" id="wkmus" ${S.ui.wkMus?'open':''}><summary>${ic('user')} <b>${t('Músculs treballats')}</b></summary><div id="wkmusb"></div></details>
     ${typeof wuCard==='function'?wuCard(w):''}
     ${w.routineNotes?`<div class="card small muted" style="margin:0 0 12px">📝 ${esc(w.routineNotes)}</div>`:''}
     <div id="wked">${editorHTML(w,'live')}</div>
@@ -295,6 +297,13 @@ function renderWorkoutBody(){
   b.scrollTop=st;
   const ctx=liveCtx();bindEditor($('#wked'),w,'live',(soft)=>{saveActiveSoon();updateWkSum()});updateWkSum();
 }
+/* calories fins ara (amb pulsòmetre si n'hi ha) i ninot amb els músculs de les sèries ja fetes */
+function wkLiveKcal(){const w=S.active;if(!w||w.started===false)return '–';const c=wkCalories({...w,end:Date.now(),hr:Array.isArray(w.hr)?hrSummary(w.hr):w.hr});return c&&c.kcal?c.kcal:0}
+function wkMusDraw(){const d=$('#wkmus'),b=$('#wkmusb'),w=S.active;if(!d||!b||!w)return;
+  if(!d._b){d._b=1;d.addEventListener('toggle',()=>{S.ui.wkMus=d.open;wkMusDraw()})}
+  if(!d.open)return;const m={};let n=0;
+  w.exercises.forEach(x=>{const e=exOf(x.exId);const k=x.sets.filter(s=>s.done&&isWork(s)).length;if(!k||e.cat==='mob')return;n+=k;m[e.muscle]=(m[e.muscle]||0)+k;(e.sec||[]).forEach(z=>m[z]=(m[z]||0)+k*.5)});
+  b.innerHTML=n?heatBody(m):`<p class="small muted" style="margin:8px 0 0">${t('Quan marquis sèries, aquí veuràs els músculs que has treballat.')}</p>`}
 function updateWkSum(){const w=S.active,el=$('#wsum');if(!w||!el)return;let vol=0,n=0,dist=0;
   w.exercises.forEach(x=>{const t=exOf(x.exId).type;x.sets.forEach(s=>{if(s.done){n++;if(s.type!=='w')vol+=setVol(s,t);if(s.d)dist+=+s.d||0}})});
   const tot=w.exercises.reduce((a,x)=>a+x.sets.length,0);
@@ -302,6 +311,8 @@ function updateWkSum(){const w=S.active,el=$('#wsum');if(!w||!el)return;let vol=
   const cardio=w.exercises.length&&w.exercises.every(x=>isCardio(x.exId));
   el.innerHTML=cardio?`<div><b data-elapsed></b>Durada</div><div><b>${dist?fDist(dist):'–'}</b>${t('Distància')}</div><div><b data-hrlive>${HR.on&&HR.bpm?HR.bpm:'–'}</b>${t('Pulsacions')}</div>`
     :`<div><b data-elapsed></b>Durada</div><div><b>${fVol(vol)}</b>Volum</div><div><b>${n}/${tot}</b>Sèries</div>`;
+  if(bodyOn()&&w.started!==false)el.insertAdjacentHTML('beforeend',`<div><b data-kcal>${wkLiveKcal()}</b>kcal</div>`);
+  wkMusDraw();
   // barra de progrés: un tram per exercici, de mida segons les sèries, que s'omple a mesura que les fas
   const pg=$('#wkprog');if(pg){const xs=w.exercises.filter(x=>x.sets.length);const nx=setOrder(w).find(([a,b])=>!w.exercises[a].sets[b].done);const cur=nx?w.exercises[nx[0]]:null;
     pg.innerHTML=xs.length>1?xs.map(x=>{const d=x.sets.filter(z=>z.done).length;return `<i style="flex:${x.sets.length}" class="${x===cur?'cur':''}" title="${esc(exOf(x.exId).name)}"><b style="width:${d/x.sets.length*100}%"></b></i>`}).join(''):''}
@@ -339,7 +350,7 @@ function checkSet(xi,si){
   else if(S.settings.vibrate&&navigator.vibrate)navigator.vibrate(25);
   // descans (en supersèries, només després de l'últim exercici del grup)
   const nx=w.exercises[xi+1];const inSSnotLast=x.ss!=null&&nx&&nx.ss===x.ss;
-  if(restEnd)ACT.restSkip(); // marcar una sèrie vol dir que el descans anterior ja s'ha acabat
+  restNotifClear();if(restEnd)ACT.restSkip(); // marcar una sèrie vol dir que el descans anterior ja s'ha acabat
   const rest=restFor(x);if(rest>0&&!inSSnotLast){startRest(rest,exOf(x.exId).name);restXi=xi}
   const row=$(`#wked tr[data-si="${si}"]`,$(`#wked .exb[data-xi="${xi}"]`)?$(`#wked .exb[data-xi="${xi}"]`).parentNode:document);
   renderWorkoutBody();saveActive();
@@ -358,6 +369,7 @@ function startTick(){clearInterval(tickT);tickT=setInterval(tick,1000);tick()}
 function tick(){
   if(!S.active){clearInterval(tickT);return}
   const e=S.active.started===false?'Sense començar':fDur((Date.now()-S.active.start)/1000);$$('[data-elapsed]').forEach(el=>el.textContent=e);
+  if(Date.now()-(tick._k||0)>15000){tick._k=Date.now();const k=$('[data-kcal]');if(k)k.textContent=wkLiveKcal()}
   if(restEnd){const left=Math.ceil((restEnd-Date.now())/1000);
     if(left<=0){restDone();return}
     $$('[data-restmini]').forEach(el=>el.textContent='⏱ '+fDur(left));
@@ -367,16 +379,22 @@ function tick(){
 }
 let restEnd=0,restTotal=0,restName='',restXi=null;
 let restQ='';
-function startRest(sec,name){restQ=typeof restQuote==='function'?restQuote():'';restTotal=sec;restEnd=Date.now()+sec*1000;restName=name||'';renderRest();scheduleRestNotif();tick()}
+function startRest(sec,name){restNotifClear();restQ=typeof restQuote==='function'?restQuote():'';restTotal=sec;restEnd=Date.now()+sec*1000;restName=name||'';renderRest();scheduleRestNotif();tick()}
 function renderRest(){const r=$('#rest');const H=document.documentElement;if(!r){H.classList.remove('resting');return}if(!restEnd){r.classList.add('hide');H.classList.remove('resting');H.style.removeProperty('--resth');return}
   r.classList.remove('hide');r.innerHTML=`<div class="prog" style="width:0"></div><div class="tm"><b>${fDur(Math.max(0,Math.ceil((restEnd-Date.now())/1000)))}</b><small>Descans${restName?' · '+esc(restName):''}</small></div>
   <button class="btn sm" data-a="restAdj" data-d="-15">−15</button><button class="btn sm" data-a="restAdj" data-d="15">+15</button><button class="btn sm pri" data-a="restSkip">Salta</button>${!S.settings.notify&&'Notification' in window&&Notification.permission!=='denied'?`<button class="ibtn" data-a="enableNotif" title="Avisa'm amb el mòbil bloquejat">🔔</button>`:''}${restQ?`<div class="restq" data-notr>${esc(restQ)}</div>`:''}`;H.classList.add('resting');H.style.setProperty('--resth',r.offsetHeight+'px')}
-function restDone(){const wasHidden=document.hidden;restEnd=0;restKeep();clearTimeout(restT);renderRest();renderMini();if(!wasHidden)swRest();
+function restDone(){const wasHidden=document.hidden;restEnd=0;clearTimeout(restClrT);restClrT=setTimeout(restNotifClear,15000);restKeep();clearTimeout(restT);renderRest();renderMini();if(!wasHidden)swRest();
   if(S.settings.vibrate&&navigator.vibrate)navigator.vibrate([300,120,300]);
   if(S.settings.sound){beep(880,.18);setTimeout(()=>beep(1175,.25),220)}
   if(document.hidden&&S.settings.notify&&!IS_APK&&!(navigator.serviceWorker&&navigator.serviceWorker.controller))notify('Descans acabat ⏱',t('Torna-hi! Següent sèrie de')+' '+(restName||t('l\'exercici')));
   toast('⏱ Descans acabat · som-hi!')}
 function restKeep(){if(!S.active)return;if(restEnd)S.active.rest_={e:restEnd,t:restTotal,n:restName};else delete S.active.rest_;saveActiveSoon()}
+/* treu l'avís de «Descans acabat» quan ja no cal (comences la sèrie, saltes el descans o passa una estona) */
+let restClrT=0;
+function restNotifClear(){clearTimeout(restClrT);
+  if(IS_APK){const L=window.Capacitor&&window.Capacitor.Plugins.LocalNotifications;if(L&&L.removeDeliveredNotifications)L.removeDeliveredNotifications({notifications:[{id:1090},{id:1091}]}).catch(()=>{});return}
+  try{navigator.serviceWorker&&navigator.serviceWorker.ready.then(r=>r.getNotifications({tag:'rest'})).then(a=>(a||[]).forEach(n=>n.close())).catch(()=>{});
+    navigator.serviceWorker&&navigator.serviceWorker.ready.then(r=>r.getNotifications({tag:'ferro-timer'})).then(a=>(a||[]).forEach(n=>n.close())).catch(()=>{})}catch(e){}}
 function scheduleRestNotif(){restKeep();clearTimeout(restT);restT=setTimeout(()=>{if(restEnd&&Date.now()>=restEnd-300)tick()},restEnd-Date.now()+50);swRest()}
 // Amb la pantalla apagada Chrome congela la pàgina: el service worker s'encarrega de l'avís (descansos de fins a 5 min)
 function swRest(){if(IS_APK){if(typeof ntApkRest==='function')ntApkRest(restEnd&&S.settings.notify?restEnd:0,t('Descans acabat ⏱'),t('Torna-hi! Següent sèrie de')+' '+(restName||t('l\'exercici')));return}try{const sw=navigator.serviceWorker&&navigator.serviceWorker.controller;if(!sw)return;
@@ -392,9 +410,11 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden&&S.active)
 
 /* ===== temporitzadors amb avisos ===== */
 // phases: [{label,secs,kind:'lead'|'work'|'rest'}]; up=true → cronòmetre
-function runTimer({title='Temporitzador',phases=[],up=false,sub=''}){
+function runTimer({title='Temporitzador',phases=[],up=false,sub='',st=null,onState=null}){
   return new Promise(res=>{unlockAudio();
-    let pi=0,phStart=Date.now(),paused=false,pauseAt=0,iv=null,to=null,finished=false,lastBeep=-1;
+    let pi=0,phStart=Date.now(),paused=false,pauseAt=0,iv=null,to=null,finished=false,lastBeep=-1,explicit=false;
+    if(st){pi=st.pi||0;phStart=st.phStart;paused=!!st.paused;pauseAt=st.pauseAt||0;if(st.phases)phases=st.phases}
+    const save=()=>{if(onState&&!finished)onState({pi,phStart,paused,pauseAt,phases,up,title,sub})};
     const total=()=>phases[pi]?phases[pi].secs:0;
     const elapsed=()=>((paused?pauseAt:Date.now())-phStart)/1000;
     const C=2*Math.PI*96;
@@ -404,7 +424,10 @@ function runTimer({title='Temporitzador',phases=[],up=false,sub=''}){
       <div class="tin"><b id="tnum">0:00</b><span id="tph"></span></div></div>
       <div class="row" style="justify-content:center;gap:8px;margin:6px 0 16px">${up?'':'<button class="btn sm" data-d="-10">−10 s</button><button class="btn sm" data-d="10">+10 s</button>'}</div>
       <div class="row"><button class="btn grow" id="tpause">Pausa</button><button class="btn ${up?'pri':'ok'} grow" id="tstop">${up?'Atura i desa':'Fet'}</button></div></div>`,
-      onClose:()=>{pill&&pill.remove();clearInterval(iv);clearTimeout(to);if(!finished){finished=true;res(up?Math.round(elapsed()):null)}}});
+      onClose:()=>{pill&&pill.remove();clearInterval(iv);clearTimeout(to);if(!finished){finished=true;
+        // amb el botó enrere d'Android (o si l'app es tanca) el temps continua: es pot recuperar
+        if(onState&&!explicit){res({kept:true});return}res(up?Math.round(elapsed()):null)}}});
+    L.sheet.querySelector('[data-close]').addEventListener('click',()=>{explicit=true},true);
     const B=L.body,num=B.querySelector('#tnum'),ph=B.querySelector('#tph'),arc=B.querySelector('#tarc');
     // amaga el full en una píndola que continua comptant (per mirar l'entrenament mentre corre el temps)
     let pill=null;
@@ -422,7 +445,7 @@ function runTimer({title='Temporitzador',phases=[],up=false,sub=''}){
       while(phases[pi]&&e>=total()){const last=pi===phases.length-1;if(phases[pi].kind!=='lead'||last)alertEnd(last);else{beep(1046,.25);navigator.vibrate&&S.settings.vibrate&&navigator.vibrate(150)}
         if(last){finished=true;clearInterval(iv);num.textContent='0:00';arc.style.strokeDashoffset=C;ph.textContent='Fet!';
           setTimeout(()=>{if(pill)restore();closeSheet(L)},900);res(phases.filter(p=>p.kind!=='lead').reduce((a,p)=>a+p.secs,0));return}
-        phStart+=total()*1000;pi++;e=elapsed();lastBeep=-1;schedule()}
+        phStart+=total()*1000;pi++;e=elapsed();lastBeep=-1;schedule();save()}
       const P=phases[pi];const left=Math.max(0,Math.ceil(total()-e));
       num.textContent=P.kind==='lead'?left:fDur(left);
       ph.textContent=(paused?'En pausa · ':'')+P.label;
@@ -430,10 +453,10 @@ function runTimer({title='Temporitzador',phases=[],up=false,sub=''}){
       arc.style.strokeDashoffset=C*(1-(e/total()));
       if(!paused&&left<=3&&left>0&&left!==lastBeep&&!document.hidden){lastBeep=left;if(S.settings.sound)beep(660,.08)}
     }
-    B.querySelector('#tpause').onclick=e=>{if(paused){phStart+=Date.now()-pauseAt;paused=false;e.target.textContent='Pausa'}else{pauseAt=Date.now();paused=true;e.target.textContent='Continua'}schedule();draw()};
+    B.querySelector('#tpause').onclick=e=>{if(paused){phStart+=Date.now()-pauseAt;paused=false;e.target.textContent='Pausa'}else{pauseAt=Date.now();paused=true;e.target.textContent='Continua'}schedule();draw();save()};
     B.querySelector('#tstop').onclick=()=>{finished=true;const v=up?Math.round(elapsed()):phases.filter((p,i)=>i<pi&&p.kind!=='lead').reduce((a,p)=>a+p.secs,0)+(phases[pi]&&phases[pi].kind!=='lead'?Math.round(Math.min(elapsed(),total())):0);closeSheet(L);res(v)};
-    B.onclick=e=>{const d=e.target.closest('[data-d]');if(!d||up)return;const k=+d.dataset.d;phases[pi].secs=Math.max(1,total()+k);schedule();draw()};
-    iv=setInterval(draw,200);draw();schedule();
+    B.onclick=e=>{const d=e.target.closest('[data-d]');if(!d||up)return;const k=+d.dataset.d;phases[pi].secs=Math.max(1,total()+k);schedule();draw();save()};
+    iv=setInterval(draw,200);draw();schedule();save();
   });
 }
 function notify(title,body){
@@ -444,12 +467,29 @@ function notify(title,body){
   if(!('Notification' in window)||Notification.permission!=='granted')return;
   navigator.serviceWorker&&navigator.serviceWorker.ready.then(r=>r.showNotification(t(title),{body:t(body),tag:'ferro-timer',renotify:true,vibrate:[300,120,300],icon:'icon2-192.png',badge:'badge.png'})).catch(()=>{})}
 /* temporitzador de sèrie (planxes, cadireta…): compte enrere amb 3-2-1 o cronòmetre */
-async function setTimer(xi,si){
+const STIMER='ferro-stimer';
+function stGet(){try{const o=JSON.parse(localStorage.getItem(STIMER)||'null');return o&&S.active&&o.wid===S.active.id&&Date.now()-o.phStart<3*3600e3?o:null}catch(e){return null}}
+function stClear(){localStorage.removeItem(STIMER);$$('.tpill.stk').forEach(e=>e.remove());if(IS_APK){const L=window.Capacitor.Plugins.LocalNotifications;L&&L.cancel({notifications:[{id:1093}]}).catch(()=>{})}}
+// avís a l'APK quan acaba el compte enrere encara que l'app estigui en segon pla
+function stAlarm(o){if(!IS_APK||o.up||o.paused)return;const L=window.Capacitor.Plugins.LocalNotifications;if(!L)return;
+  let end=o.phStart;o.phases.forEach((p,i)=>{if(i>=o.pi)end+=p.secs*1000;else{}});
+  (async()=>{try{try{await L.createChannel({id:'ferro-rest',name:t('Descans'),importance:5,vibration:true})}catch(e){}
+    await L.cancel({notifications:[{id:1093}]}).catch(()=>{});if(end>Date.now()+1500)await L.schedule({notifications:[{id:1093,channelId:'ferro-rest',title:'⏱ '+t('Temps!'),body:o.title,schedule:{at:new Date(end),allowWhileIdle:true}}]})}catch(e){}})()}
+// si el temporitzador d'una sèrie s'ha quedat en marxa (enrere, app tancada), una píndola el torna a obrir
+function stResumePill(){const o=stGet();$$('.tpill.stk').forEach(e=>e.remove());if(!o)return;
+  const p=document.createElement('button');p.className='tpill stk';p.innerHTML=`${ic('timer')}<b>${esc(t('Continua'))}</b><span>${esc(o.title)}</span>`;
+  p.onclick=()=>{p.remove();setTimer(o.xi,o.si,o)};document.body.appendChild(p)}
+async function setTimer(xi,si,resume){
   const x=S.active.exercises[xi],s=x.sets[si],e=exOf(x.exId);const p=(x._prev||[])[si];
   // amb distància (bici, cinta, rem…) sempre cronòmetre; amb només temps, compte enrere si hi ha objectiu
   const target=['dist','wd','wt'].includes(e.type)?null:(s.t||(p&&p.t)||null);
-  const v=target?await runTimer({title:e.name,sub:`Sèrie ${setLabel(x.sets,si)} · ${fDur(target)}`,phases:[{label:'Prepara\'t',secs:3,kind:'lead'},{label:'Aguanta!',secs:target,kind:'work'}]})
-                :await runTimer({title:e.name,sub:`Sèrie ${setLabel(x.sets,si)}`,up:true});
+  const wid=S.active.id;const onState=o=>{const v={...o,xi,si,wid};localStorage.setItem(STIMER,JSON.stringify(v));stAlarm(v)};
+  const st=resume&&resume.phStart?resume:null;
+  const v=(st?!st.up:target)?await runTimer({title:e.name,sub:`Sèrie ${setLabel(x.sets,si)} · ${fDur(target||0)}`,phases:[{label:'Prepara\'t',secs:3,kind:'lead'},{label:'Aguanta!',secs:target||30,kind:'work'}],st,onState})
+                :await runTimer({title:e.name,sub:`Sèrie ${setLabel(x.sets,si)}`,up:true,st,onState});
+  if(v&&v.kept){stResumePill();return}
+  stClear();
+  if(!S.active||S.active.id!==wid)return;
   if(v){s.t=v;
     // caminar, cinta, bici…: el cronòmetre només sap el temps, així que es pregunta la distància (es pot ometre)
     if(xType(x)==='dist'&&s.d==null){const pd=p&&p.d?String(p.d/1000).replace('.',DEC):'';
@@ -664,3 +704,5 @@ function timerFill(x,n,secs){
   let left=n;for(const s of x.sets){if(!left)break;if(s.done||s.type==='w')continue;s.t=secs;s.r=null;s.done=true;left--}
   while(left-->0)x.sets.push({type:'n',w:null,r:null,t:secs,d:null,done:true});
   renderWorkoutBody();saveActive();toast(`✓ ${n} ${n===1?t('sèrie desada'):t('sèries desades')}`)}
+// en tornar a l'app amb el descans ja acabat, l'avís sobra
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!restEnd)setTimeout(()=>{if(!restEnd)restNotifClear()},1500)});

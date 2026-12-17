@@ -249,7 +249,8 @@ table.tbl th{font-size:12px;color:var(--tx3);font-weight:700}
 .tin b{font-size:54px;font-weight:800;font-variant-numeric:tabular-nums;letter-spacing:-.02em}
 .tin span{color:var(--tx2);font-weight:650;font-size:14px;margin-top:2px}
 .sn{position:relative}
-.prb{position:absolute;right:-7px;top:-6px;font-size:12px}
+.prb{font-size:11px;line-height:1}
+.sn:has(.prb){width:auto;min-width:34px;padding:0 3px;display:flex;align-items:center;justify-content:center;gap:1px}
 .sets input::placeholder{opacity:.55}
 
 .av.img{background:#fff;overflow:hidden;padding:0}
@@ -453,3 +454,5 @@ html.apk{--navb:40px}
 .hasmini .hrpill,.hasmini .tpill,.hasmini .gpsmini{bottom:calc(122px + var(--safe-b))}
 body:has(#gpsMini) .tpill{margin-bottom:46px}
 #wkbody{overflow-anchor:none}
+.wkmus{padding:10px 14px;margin-bottom:12px}.wkmus summary{cursor:pointer;display:flex;align-items:center;gap:8px;list-style:none}.wkmus summary::-webkit-details-marker{display:none}.wkmus summary:after{content:'▾';margin-left:auto;color:var(--tx3)}.wkmus[open] summary:after{content:'▴'}
+.wsum{flex-wrap:wrap}
