@@ -448,3 +448,8 @@ html.apk{--navb:40px}
 .resting .hrpill{bottom:calc(var(--resth,0px) + 22px + max(var(--safe-b),var(--navb,0px)))}
 .trenc #rest{background:var(--card);border:1px solid var(--line)}
 .trenc #rest .prog{top:auto;height:4px;background:var(--ac)}
+/* píndoles flotants: s'apilen sobre la barra de descans o la de l'entrenament minimitzat, mai una sobre l'altra */
+.resting .tpill{bottom:calc(var(--resth,0px) + 22px + max(var(--safe-b),var(--navb,0px)))}
+.hasmini .hrpill,.hasmini .tpill,.hasmini .gpsmini{bottom:calc(122px + var(--safe-b))}
+body:has(#gpsMini) .tpill{margin-bottom:46px}
+#wkbody{overflow-anchor:none}

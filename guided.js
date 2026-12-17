@@ -2,11 +2,7 @@
 /* ===== Mode guiat: encadena sèries i descansos sense tocar el mòbil (ideal per a escalfaments, mobilitat i estiraments) ===== */
 let GD=null;
 function gdSay(t){speak(window.t?window.t(t):t,true,1.05)}
-function gdQueue(){const w=S.active;const q=[];if(!w)return q;const X=w.exercises;const add=(xi,si)=>{const x=X[xi];if(si<x.sets.length&&!x.sets[si].done&&!(GD&&GD.skip&&GD.skip.has(xi+':'+si)))q.push([xi,si])};
-  // supersèries: alterna els exercicis del grup sèrie a sèrie (A1, B1, A2, B2…)
-  for(let i=0;i<X.length;){let j=i+1;if(X[i].ss!=null)while(j<X.length&&X[j].ss===X[i].ss)j++;
-    const n=Math.max(...X.slice(i,j).map(x=>x.sets.length));for(let si=0;si<n;si++)for(let xi=i;xi<j;xi++)add(xi,si);i=j}
-  return q}
+function gdQueue(){const w=S.active;if(!w)return [];return setOrder(w).filter(([xi,si])=>!w.exercises[xi].sets[si].done&&!(GD&&GD.skip&&GD.skip.has(xi+':'+si)))}
 function gdSecs(x,s){const p=(x._prev||[])[x.sets.indexOf(s)];return s.t||(p&&p.t)||30}
 function guidedStart(){
   if(!S.active)return;if(!gdQueue().length){toast('Ja has fet totes les sèries 💪');return}

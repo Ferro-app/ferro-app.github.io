@@ -258,10 +258,15 @@ function minimizeWorkout(fromBack){
   renderMini();
 }
 const wkOpen=()=>$('#wk').classList.contains('open');
+// ordre real de les sèries: les supersèries s'alternen (A1, B1, A2, B2…)
+function setOrder(w){const X=w.exercises,q=[];
+  for(let i=0;i<X.length;){let j=i+1;if(X[i].ss!=null)while(j<X.length&&X[j].ss===X[i].ss)j++;
+    const n=Math.max(...X.slice(i,j).map(x=>x.sets.length));for(let si=0;si<n;si++)for(let xi=i;xi<j;xi++)if(si<X[xi].sets.length)q.push([xi,si]);i=j}
+  return q}
 function renderMini(){
   const m=$('#mini');if(!m)return;
-  if(!S.active||wkOpen()){m.classList.add('hide');return}
-  m.classList.remove('hide');
+  const H=document.documentElement;if(!S.active||wkOpen()){m.classList.add('hide');H.classList.remove('hasmini');return}
+  m.classList.remove('hide');H.classList.add('hasmini');H.classList.remove('resting');
   m.innerHTML=`${ic('bolt')}<b class="ell">${esc(S.active.name||'Entrenament')}</b><span data-elapsed></span>${restEnd?`<span class="pill" style="background:rgba(255,255,255,.2);color:#fff" data-restmini></span>`:''}${ic('up')}`;
   tick();
 }
@@ -296,7 +301,7 @@ function updateWkSum(){const w=S.active,el=$('#wsum');if(!w||!el)return;let vol=
   el.innerHTML=cardio?`<div><b data-elapsed></b>Durada</div><div><b>${dist?fDist(dist):'–'}</b>${t('Distància')}</div><div><b data-hrlive>${HR.on&&HR.bpm?HR.bpm:'–'}</b>${t('Pulsacions')}</div>`
     :`<div><b data-elapsed></b>Durada</div><div><b>${fVol(vol)}</b>Volum</div><div><b>${n}/${tot}</b>Sèries</div>`;
   // barra de progrés: un tram per exercici, de mida segons les sèries, que s'omple a mesura que les fas
-  const pg=$('#wkprog');if(pg){const xs=w.exercises.filter(x=>x.sets.length);const cur=xs.find(x=>x.sets.some(z=>!z.done));
+  const pg=$('#wkprog');if(pg){const xs=w.exercises.filter(x=>x.sets.length);const nx=setOrder(w).find(([a,b])=>!w.exercises[a].sets[b].done);const cur=nx?w.exercises[nx[0]]:null;
     pg.innerHTML=xs.length>1?xs.map(x=>{const d=x.sets.filter(z=>z.done).length;return `<i style="flex:${x.sets.length}" class="${x===cur?'cur':''}" title="${esc(exOf(x.exId).name)}"><b style="width:${d/x.sets.length*100}%"></b></i>`}).join(''):''}
   tick()}
 async function addExercisesLive(){const ids=await pickExercises(true);if(!ids||!ids.length)return;
@@ -336,7 +341,13 @@ function checkSet(xi,si){
   const row=$(`#wked tr[data-si="${si}"]`,$(`#wked .exb[data-xi="${xi}"]`)?$(`#wked .exb[data-xi="${xi}"]`).parentNode:document);
   renderWorkoutBody();saveActive();
   const b=$(`#wked .exb[data-xi="${xi}"] tr[data-si="${si}"] .chk`);if(b)b.classList.add('pop');
+  wkScrollNext();
 }
+// després de marcar una sèrie, baixa la pantalla fins a la següent si queda tapada o massa avall
+function wkScrollNext(){const w=S.active,sc=$('#wkbody');if(!w||!sc)return;const nx=setOrder(w).find(([a,c])=>!w.exercises[a].sets[c].done);if(!nx)return;
+  const row=$(`#wked .exb[data-xi="${nx[0]}"] tr[data-si="${nx[1]}"]`);if(!row)return;
+  requestAnimationFrame(()=>{const r=row.getBoundingClientRect(),B=sc.getBoundingClientRect();const rest=$('#rest');const cover=rest&&!rest.classList.contains('hide')?rest.getBoundingClientRect().height+20:0;
+    const limit=B.bottom-cover-20;const mid=B.top+(B.height-cover)*0.45;if(r.bottom>limit||r.top<B.top||r.top>mid)sc.scrollBy({top:r.top-(B.top+(B.height-cover)*0.4),behavior:'smooth'})})}
 function betterOrEq(a,b,t){if(['wr','wbw'].includes(t))return e1rm(a.w,a.r)>=e1rm(b.w,b.r)&&(a.w||0)>=(b.w||0)?true:e1rm(a.w,a.r)>=e1rm(b.w,b.r);if(usesR(t))return (a.r||0)>=(b.r||0);if(t==='dur')return (a.t||0)>=(b.t||0);return (a.d||0)>=(b.d||0)}
 
 /* temporitzadors */

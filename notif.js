@@ -130,8 +130,8 @@ function ntBoot(){
    (o quan acaba el descans) i el botó «Fet ✓». En tornar a l'app, desapareix. */
 const NT_LIVE=1092;
 function ntLiveNext(){const w=S.active;if(!w)return null;
-  for(let xi=0;xi<w.exercises.length;xi++){const x=w.exercises[xi];const work=x.sets.filter(s=>!s._drop);
-    for(let si=0;si<x.sets.length;si++){const s=x.sets[si];if(s.done||s._drop)continue;
+  for(const [xi,si] of setOrder(w)){const x=w.exercises[xi];const work=x.sets.filter(s=>!s._drop);
+    {const s=x.sets[si];if(s.done||s._drop)continue;
       const p=(x._prev||[])[si]||{};const v={...s};['w','r','t','d'].forEach(f=>{if(v[f]==null&&p[f]!=null)v[f]=p[f]});if(v.r==null&&s.rr)v.r=s.rr;
       return {xi,si,name:exOf(x.exId).name,k:work.indexOf(s)+1,n:work.length,txt:fmtSet({...v,rpe:null},xType(x))}}}
   return null}
