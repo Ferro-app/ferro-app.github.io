@@ -407,3 +407,37 @@ html:not(.light) .leaflet-tile-pane{filter:brightness(.75) contrast(1.1) saturat
 .fistb.bumped{animation:fistb .55s cubic-bezier(.3,1.6,.5,1);color:var(--ac)}@keyframes fistb{0%{transform:scale(1)}30%{transform:scale(1.25) rotate(-12deg)}60%{transform:scale(.92) rotate(6deg)}100%{transform:scale(1)}}
 html.apk .sheet{--safe-b:max(env(safe-area-inset-bottom,0px),40px)}
 .wkprog{display:flex;gap:3px;margin:0 0 12px}.wkprog:empty{display:none}.wkprog i{height:8px;border-radius:4px;background:var(--card2);overflow:hidden;display:block}.wkprog i.cur{outline:2px solid var(--ac);outline-offset:1px}.wkprog b{display:block;height:100%;background:var(--ac);transition:width .3s}
+
+/* ===== Tema Trencadís: crema, mosaic de ceràmica i títols de revista ===== */
+@font-face{font-family:'Fraunces';font-style:normal;font-weight:700 900;font-display:swap;src:url(fonts/fraunces-bold.woff2) format('woff2')}
+@font-face{font-family:'Fraunces';font-style:italic;font-weight:400;font-display:swap;src:url(fonts/fraunces-italic.woff2) format('woff2')}
+:root.trenc{--bg:#f4ede1;--bg2:#fbf7ef;--card:#fffdf8;--card2:#efe6d6;--line:#e2d6c3;--tx:#2a2118;--tx2:#6e604f;--tx3:#8a7b69;
+  --acfg:#fff;--r:20px;--r2:14px;--sh:0 10px 30px rgba(60,40,20,.14);--body:#d8cbb6;--body2:#ece2d2;--ok:#2f8a55;--bad:#c8402f;--gold:#b07a1f;--warm:#b07a1f}
+.trenc h1,.trenc h2,.trenc .sec h2,.trenc .stat b,.trenc .ring b,.trenc .hero h2,.trenc .sheet .sh-title,.trenc .rcard h3{font-family:Fraunces,Georgia,serif;font-weight:800;letter-spacing:-.005em}
+.trenc h1{font-size:30px}
+.trenc .vhead .muted.small{font-family:Fraunces,Georgia,serif;font-style:italic;font-size:14px}
+.trenc .card{border-radius:22px 7px 22px 7px;box-shadow:0 2px 0 var(--line);border:1px solid #efe5d4}
+.trenc .stat{border-radius:14px 5px 14px 5px}
+.trenc .stat b{font-size:20px;color:var(--ac)}
+.trenc .btn{border-radius:999px}
+.trenc .btn.pri{box-shadow:0 2px 0 rgba(0,0,0,.18)}
+.trenc .chip{border:1.5px solid var(--line);background:var(--card)}
+.trenc .chip.on{background:var(--ac);color:#fff;border-color:var(--ac)}
+.trenc .pill{background:transparent;border:1.5px solid var(--tx);color:var(--tx)}
+.trenc .pill.ac{border-color:var(--ac);color:var(--ac);background:transparent}
+.trenc .seg{border-radius:999px}.trenc .seg button{border-radius:999px}
+.trenc .inp{border-radius:14px;background:#fff}
+.trenc #tabs{background:color-mix(in srgb,var(--bg2) 94%,transparent)}
+.trenc #view>.vhead:first-child{position:relative}
+/* capçalera de l'inici: franja de mosaic */
+.trenc .hero{background:var(--card);color:var(--tx);border:1px solid #efe5d4;border-radius:22px 7px 22px 7px;padding:0 18px 18px;box-shadow:0 2px 0 var(--line)}
+.trenc .hero:before{content:"";display:block;height:92px;margin:0 -18px 14px;background:var(--mosaic) center/cover;border-radius:21px 6px 0 0}
+.trenc .hero:after{display:none}
+.trenc .hero h2{font-size:28px;color:var(--ac)}
+.trenc .hero .btn{background:var(--ac);color:#fff}
+.trenc .hero .btn.ghost{background:var(--card2)!important;color:var(--tx)!important}
+.trenc .ico-duo .hero .ie,.trenc .hero .ie{color:inherit}
+.trenc #mini{border-radius:999px}
+.trenc .sheet{border-radius:26px 26px 0 0}
+.trenc .sheet:before{content:"";position:absolute;left:0;right:0;top:0;height:6px;border-radius:26px 26px 0 0;background:var(--mosaic) center/cover;opacity:.9}
+.trenc .wkprog i{border-radius:3px 1px 3px 1px}

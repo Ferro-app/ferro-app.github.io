@@ -179,7 +179,7 @@ function settingsSheet(){
     <button class="btn ghost sm" data-sback id="sbackb" hidden style="margin:-4px 0 4px;padding-left:0">${ic('back')} Configuració</button>
     ${panel('app',`<div class="card list" style="padding:0 12px;margin-bottom:12px"><div class="li"><div class="grow"><b>${t('Lletra gran i botons grossos')}</b><div class="small muted">${t('Més fàcil de llegir i tocar mentre entrenes')}</div></div><label class="switch"><input type="checkbox" id="sbig" ${s.bigUi?'checked':''}><span></span></label></div></div><div class="field"><label data-notr>Idioma · Language</label><div class="seg" id="slang" data-notr>${Object.entries(LANGS).map(([k,v])=>`<button data-l="${k}" class="${LANG===k?'on':''}">${v}</button>`).join('')}</div></div>
     <div class="field"><label>Unitats de pes</label><div class="seg" id="su"><button data-u="kg" class="${s.unit==='kg'?'on':''}">Quilos (kg)</button><button data-u="lb" class="${s.unit==='lb'?'on':''}">Lliures (lb)</button></div></div>
-    <div class="field"><label>Tema</label><div class="seg" id="sth"><button data-t="dark" class="${s.theme==='dark'?'on':''}">Fosc</button><button data-t="light" class="${s.theme==='light'?'on':''}">Clar</button><button data-t="auto" class="${s.theme==='auto'?'on':''}">Automàtic</button></div></div>
+    <div class="field"><label>Tema</label><div class="seg" id="sth"><button data-t="dark" class="${s.theme==='dark'?'on':''}">Fosc</button><button data-t="light" class="${s.theme==='light'?'on':''}">Clar</button><button data-t="auto" class="${s.theme==='auto'?'on':''}">Automàtic</button><button data-t="trenc" class="${s.theme==='trenc'?'on':''}">Trencadís</button></div></div>
     <div class="field"><label>Icones</label><div class="seg" id="sico">${[['line','Línia'],['duo','Farcides'],['tile','Rajola'],['emoji','Emojis']].map(([k,l])=>`<button data-ico="${k}" class="${(s.icons||'line')===k?'on':''}">${l}</button>`).join('')}</div></div>
     <div class="field"><label>Color</label><div class="acrow" id="sacc"><button class="chip ${(s.accent||'daily')==='daily'?'on':''}" data-acc="daily">🎨 Canvia cada dia</button>${Object.entries(ACCENTS).map(([k,v])=>`<button class="acsw ${s.accent===k?'on':''}" data-acc="${k}" style="background:${v[0]}" aria-label="${v[3]}" title="${v[3]}"></button>`).join('')}</div></div>`)}
     ${panel('profile',`<div class="field"><label>El teu nom</label><input class="inp" id="sn" value="${esc(s.name||'')}" placeholder="Per saludar-te"></div>
@@ -259,12 +259,22 @@ function settingsSheet(){
 const ACCENTS={orange:['#ff6b2c','#ff9a3d','#ffc03d','Taronja'],blue:['#3d8bff','#5fb0ff','#8fd3ff','Blau'],green:['#22c55e','#5ad98a','#b5e86b','Verd'],
   yellow:['#f5b82e','#ffd45c','#fff09a','Groc'],red:['#f04848','#ff7a59','#ffb15c','Vermell'],teal:['#14b8a6','#3fd0c0','#8ee8d8','Turquesa'],
   purple:['#9f7aea','#b794f6','#e3a8ff','Lila'],pink:['#ec4899','#ff6fae','#ffb0c8','Rosa']};
-function accentKey(){const a=S.settings.accent||'daily';if(a!=='daily'&&ACCENTS[a])return a;const d=new Date();const doy=Math.floor((Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())-Date.UTC(d.getFullYear(),0,1))/864e5);const K=Object.keys(ACCENTS);return K[doy%K.length]}
-function applyAccent(){const ic=S.settings.icons||'line';const D=document.documentElement;['line','duo','tile','emoji'].forEach(k=>D.classList.toggle('ico-'+k,k===ic));const [a,b,c]=ACCENTS[accentKey()];const r=document.documentElement.style;const rgb=[1,3,5].map(i=>parseInt(a.slice(i,i+2),16)).join(',');
+/* tema Trencadís: colors del mosaic de la icona (prou foscos per a text blanc a sobre) */
+const TRENC_AC={tblue:['#1f6f8b','#3f8ea8','#8bb8c9','Blau trencadís'],tred:['#c8553d','#d9775f','#e9b44c','Vermell trencadís'],tgreen:['#3d8b5f','#5aa57a','#a9cf8f','Verd trencadís'],tochre:['#b07a1f','#c9963d','#e9b44c','Ocre trencadís']};
+const isTrenc=()=>S.settings.theme==='trenc';
+function accentKey(){const a=S.settings.accent||'daily';if(a!=='daily'&&ACCENTS[a])return a;
+  if(isTrenc()){const d=new Date();const doy=Math.floor((Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())-Date.UTC(d.getFullYear(),0,1))/864e5);const K=Object.keys(TRENC_AC);return K[doy%K.length]}const d=new Date();const doy=Math.floor((Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())-Date.UTC(d.getFullYear(),0,1))/864e5);const K=Object.keys(ACCENTS);return K[doy%K.length]}
+function applyAccent(){const ic=S.settings.icons||'line';const D=document.documentElement;['line','duo','tile','emoji'].forEach(k=>D.classList.toggle('ico-'+k,k===ic));const [a,b,c]=ACCENTS[accentKey()]||TRENC_AC[accentKey()];const r=document.documentElement.style;const rgb=[1,3,5].map(i=>parseInt(a.slice(i,i+2),16)).join(',');
   r.setProperty('--ac',a);r.setProperty('--ac2',b);r.setProperty('--acrgb',rgb);r.setProperty('--hero1',a);r.setProperty('--hero2',b);r.setProperty('--hero3',c)}
-const acc=()=>ACCENTS[accentKey()][0];const accRGB=()=>getComputedStyle(document.documentElement).getPropertyValue('--acrgb').trim()||'255,107,44';
-function applyTheme(){applyAccent();document.documentElement.classList.toggle('bigui',!!S.settings.bigUi);const t=S.settings.theme;const light=t==='light'||(t==='auto'&&matchMedia('(prefers-color-scheme: light)').matches);
-  document.documentElement.classList.toggle('light',light);const m=$('meta[name=theme-color]');if(m)m.content=light?'#f3f4f7':'#0e0f12'}
+const acc=()=>(ACCENTS[accentKey()]||TRENC_AC[accentKey()])[0];const accRGB=()=>getComputedStyle(document.documentElement).getPropertyValue('--acrgb').trim()||'255,107,44';
+function applyTheme(){applyAccent();const D=document.documentElement;D.classList.toggle('bigui',!!S.settings.bigUi);const t=S.settings.theme;const tr=t==='trenc';const light=tr||t==='light'||(t==='auto'&&matchMedia('(prefers-color-scheme: light)').matches);
+  D.classList.toggle('light',light);D.classList.toggle('trenc',tr);if(tr&&!D.style.getPropertyValue('--mosaic'))D.style.setProperty('--mosaic',`url("${mosaicSVG()}")`);
+  const m=$('meta[name=theme-color]');if(m)m.content=tr?'#f4ede1':light?'#f3f4f7':'#0e0f12'}
+/* mosaic de trencadís: peces de ceràmica irregulars (sempre el mateix dibuix) */
+function mosaicSVG(){let sd=11;const r=()=>{sd=(sd*9301+49297)%233280;return sd/233280};const C=['#1f6f8b','#e9b44c','#c8553d','#3d8b5f','#f4ede1','#8bb8c9','#2a4d6e','#d98c5f'];
+  let g='';for(let i=0;i<150;i++){const x=r()*420-10,y=r()*150-10,n=4+Math.floor(r()*3),R=9+r()*18,a0=r()*6.28;let pts=[];for(let k=0;k<n;k++){const a=a0+k*6.28/n+(r()-.5)*.6,rr=R*(.7+r()*.5);pts.push(`${(x+Math.cos(a)*rr).toFixed(1)},${(y+Math.sin(a)*rr).toFixed(1)}`)}
+    g+=`<polygon points='${pts.join(' ')}' fill='${C[Math.floor(r()*C.length)]}' stroke='%23f4ede1' stroke-width='2.5' stroke-linejoin='round'/>`}
+  return "data:image/svg+xml;utf8,"+`<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 130' preserveAspectRatio='xMidYMid slice'><rect width='400' height='130' fill='%231f6f8b'/>${g}</svg>`.replace(/#/g,'%23').replace(/%23f4ede1'/g,"%23f4ede1'")}
 
 /* ===== imatges sense connexió ===== */
 function allImageUrls(){const set=new Set();S.ex.forEach(e=>{if(e.img&&/^[\w\-]+$/.test(e.img)){set.add(`img/${e.img}_0.jpg`);set.add(`img/${e.img}_1.jpg`)}});return [...set]}
