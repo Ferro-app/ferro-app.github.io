@@ -1,4 +1,4 @@
-const APP_VERSION='v128';
+const APP_VERSION='v129';
 // a l'APK d'Android (Capacitor) hi ha connectors natius: GPS en segon pla, inici de sessió amb Google
 const IS_APK=!!(window.Capacitor&&window.Capacitor.isNativePlatform&&window.Capacitor.isNativePlatform());
 /* veu: el WebView d'Android no parla (speechSynthesis no fa res), a l'APK es fa servir la veu del sistema */
@@ -362,7 +362,12 @@ const todayISO=()=>new Date(Date.now()-new Date().getTimezoneOffset()*60000).toI
 function wkCalories(w){const dur=wkDurS(w);if(!dur)return null;if(+w.kcal>0)return {kcal:Math.round(+w.kcal),how:'hr'};const kg=bodyKg(),age=userAge()||35,sex=S.settings.sex;const min=dur/60;
   const h=w.hr;if(h&&h.avg&&h.s&&h.s.length>2){
     const M=(-55.0969+0.6309*h.avg+0.1988*kg+0.2017*age)/4.184,F=(-20.4022+0.4472*h.avg-0.1263*kg+0.074*age)/4.184;
-    const perMin=sex==='m'?M:sex==='f'?F:(M+F)/2;if(perMin>0)return {kcal:Math.round(perMin*min),how:'hr'}}
+    let perMin=sex==='m'?M:sex==='f'?F:(M+F)/2;
+    // Keytel es va fer amb exercici aeròbic: en força el pols puja per l'esforç i les pauses i infla molt el resultat.
+    // En entrenaments de força es limita entre 3,5 i 6 MET (Compendium: força moderada/intensa).
+    const gym=!w.gps&&!(w.exercises&&w.exercises.length&&typeof isCardio==='function'&&w.exercises.every(x=>isCardio(x.exId)));
+    if(gym)perMin=Math.min(Math.max(perMin,3.5*kg/60),6*kg/60);
+    if(perMin>0)return {kcal:Math.round(perMin*min),how:'hr'}}
   if(w.gps&&['run','trail','treadmill'].includes(w.gps.sport)&&w.gps.dist)return {kcal:Math.round(w.gps.dist/1000*kg*1.03),how:'est'};
   const met=w.gps?(SPORT_MET[w.gps.sport]||5):5;return {kcal:Math.round(met*kg*dur/3600),how:'est'}}
 /* calories i IMC: opcionals (a qui compta calories li poden fer mal; per defecte apagats als usuaris nous) */
