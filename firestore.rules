@@ -126,6 +126,17 @@ service cloud.firestore {
         && request.resource.data.why in ['spam','abus','fals','inap','menor','altre']
         && str(request.resource.data.note, 300) && str(request.resource.data.ctx, 200) && recent(request.resource.data.at);
     }
+    // Ubicació en directe: la clau és aleatòria (22 caràcters) i qui té l'enllaç la pot llegir sense compte (get, mai list)
+    match /live/{k} {
+      allow get: if true;
+      allow list: if false;
+      allow delete: if signed() && resource.data.uid == me();
+      allow create, update: if signed() && k.size() >= 20 && k.size() <= 40 && request.resource.data.uid == me()
+        && (resource == null || resource.data.uid == me())
+        && request.resource.data.keys().hasOnly(['uid','name','sport','pts','at','start','dist','end'])
+        && request.resource.data.pts is list && request.resource.data.pts.size() <= 300
+        && str(request.resource.data.name, 40) && request.resource.data.end is bool;
+    }
     match /requests/{rid} {
       allow read: if signed() && (resource.data.from == me() || resource.data.to == me());
       allow create: if signed() && request.resource.data.from == me() && rid == me() + '_' + request.resource.data.to

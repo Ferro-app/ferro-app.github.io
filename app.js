@@ -30,7 +30,7 @@ const ACT={
       // les importades (rellotge, Strava) no han de tornar a entrar soles
       const ext=w.hc?'hc:'+w.hc:w.strava&&w.strava.imported?'s:'+w.strava.id:null;if(ext){S.settings.gone=[...(S.settings.gone||[]).filter(x=>x!==ext),ext].slice(-300);saveSettings()}
       history.back();toast('Activitat eliminada');if(typeof FB!=='undefined'&&FB.user&&FB.m)FB.m.deleteDoc(D('users',FB.user.uid,'workouts',w.id)).catch(()=>{})}}},
-  racePlan:()=>raceSheet(),raceGo:()=>raceGo(),calSheet:()=>calSheet(),wuAdd:()=>wuAdd(),wuNo:()=>wuNo(),hfToggle:()=>hfToggle(),heatMap:()=>heatSheet(),
+  racePlan:()=>raceSheet(),raceGo:()=>raceGo(),calSheet:()=>calSheet(),wuAdd:()=>wuAdd(),wuNo:()=>wuNo(),hfToggle:()=>hfToggle(),heatMap:()=>heatSheet(),routes:()=>routesSheet(),
   startRoutine:el=>{const r=S.routines.find(x=>x.id===el.dataset.id);if(r)startWorkout({kind:'routine',r})},
   repeatWorkout:el=>{const w=S.workouts.find(x=>x.id===el.dataset.id);if(w)startWorkout({kind:'workout',w})},
   openWorkout:el=>pushView({v:'workout',id:el.dataset.id}),

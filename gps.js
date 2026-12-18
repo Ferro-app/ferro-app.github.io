@@ -159,7 +159,7 @@ function gpsCurPace(){if(!G||G.tr.length<2||G.paused)return null;if(G._lt&&Date.
   let d=0,t=0;for(let i=G.tr.length-1;i>0&&t<30;i--){const a=G.tr[i-1],b=G.tr[i];if(b[4])break;d+=hav({lat:a[0],lon:a[1]},{lat:b[0],lon:b[1]});t+=b[3]}return t?{d,t}:null}
 function gpsOpen(){
   if(!G)return;const sp=sportOf(G.sport);
-  const L0=openSheet({title:`${sp.emo} ${esc(G.name||sp.name)}`,full:true,cls:'gpssheet'+(S.settings.gpsBig?' gbigmode':''),body:`<div class="row" style="gap:8px;margin-bottom:8px"><button class="btn sm grow" id="gBigB">🔍 ${t('Números grans')}</button><button class="btn sm grow" id="gLockB">🔒 ${t('Bloqueja')}</button></div>${G.nogps?'':'<div id="gmap" class="gmap"></div>'}
+  const L0=openSheet({title:`${sp.emo} ${esc(G.name||sp.name)}`,full:true,cls:'gpssheet'+(S.settings.gpsBig?' gbigmode':''),body:`<div class="row" style="gap:8px;margin-bottom:8px"><button class="btn sm grow" id="gBigB">🔍 ${t('Números grans')}</button><button class="btn sm grow" id="gLockB">🔒 ${t('Bloqueja')}</button></div>${G.nogps?'':'<button class="btn sm block" id="gLive" style="margin-bottom:8px"></button>'}${G.nogps?'':'<div id="gmap" class="gmap"></div>'}
     <div class="gstats">${G.nogps?`<div class="gbig" style="grid-column:1/3"><b id="gT" style="font-size:56px">0:00</b><span>Temps</span></div>`:`<div class="gbig"><b id="gT">0:00</b><span>Temps</span></div><div class="gbig"><b id="gD">0,00 km</b><span>Distància</span></div>
     <div class="gsm"><b id="gP">–</b><span id="gPl">${paceLbl(sp.mode)} actual</span></div><div class="gsm"><b id="gA">–</b><span>${paceLbl(sp.mode)} mitjà</span></div>`}
     <div class="gsm" style="grid-column:1/3"><b id="gH">–</b><span>Pulsacions <button class="lnk" data-a="hrConnect">${typeof HR!=='undefined'&&HR.on?'':'Connecta la banda'}</button></span></div></div>
@@ -168,7 +168,7 @@ function gpsOpen(){
     <div class="row" style="gap:10px"><button class="btn block" id="gPause"></button>${G.nogps?'':`<button class="btn block" id="gLap">⏱ ${t('Volta')}${G.laps&&G.laps.length?' '+(G.laps.length+1):''}</button>`}<button class="btn pri block" id="gEnd">${ic('check')} Finalitza</button></div>
     <p class="small dim" style="text-align:center;margin-top:10px">${G.nogps?'El temps compta encara que tanquis l\'app.':(IS_APK?'Pots bloquejar el mòbil: el GPS continua gravant.':'Deixa la pantalla encesa i l\'app oberta: el navegador atura el GPS si bloqueges el mòbil.')}</p>`});
   gpsMap=null;if(!G.nogps)makeMap(L0.body.querySelector('#gmap'),G.tr.map(p=>[p[0],p[1]])).then(o=>{gpsMap=o;gpsMap.me=L.circleMarker([0,0],{radius:7,color:'#fff',weight:3,fillColor:acc(),fillOpacity:1});gpsRender(true)}).catch(()=>{L0.body.querySelector('#gmap').innerHTML='<div class="small muted" style="padding:30px;text-align:center">Mapa no disponible sense connexió. El recorregut es grava igualment.</div>'});
-  L0.body.querySelector('#gPause').onclick=gpsTogglePause;L0.body.querySelector('#gEnd').onclick=gpsFinish;
+  L0.body.querySelector('#gPause').onclick=gpsTogglePause;if(L0.body.querySelector('#gLive')){L0.body.querySelector('#gLive').onclick=()=>liveToggle();liveBtn()}L0.body.querySelector('#gEnd').onclick=gpsFinish;
   // números grans i alt contrast (per veure-ho al sol) i bloqueig contra tocs sense voler (mantén premut per desbloquejar)
   L0.body.querySelector('#gBigB').onclick=async()=>{S.settings.gpsBig=!S.settings.gpsBig;await saveSettings();L0.sheet.classList.toggle('gbigmode',!!S.settings.gpsBig);if(gpsMap&&gpsMap.m)setTimeout(()=>gpsMap.m.invalidateSize(),100)};
   L0.body.querySelector('#gLockB').onclick=()=>{const ov=document.createElement('div');ov.className='glock';ov.innerHTML=`<div>🔒<br><span class="small">${t('Mantén premut per desbloquejar')}</span><i></i></div>`;L0.sheet.appendChild(ov);
@@ -213,11 +213,11 @@ async function gpsFinish(){if(!G)return;
   if(typeof gearCheck==='function')gearCheck();
   stravaAfterSave(w);
 }
-function gpsStop(){FerroGeo.stop();clearInterval(gpsT);G=null;gpsMap=null;DB.del('kv','gps').catch(()=>{});try{gpsWake&&gpsWake.release()}catch(e){}gpsWake=null;renderGpsMini()}
+function gpsStop(){if(G&&G.live&&typeof livePush==='function')livePush(true);if(typeof LIVE!=='undefined'){clearInterval(LIVE.t);LIVE.t=null}FerroGeo.stop();clearInterval(gpsT);G=null;gpsMap=null;DB.del('kv','gps').catch(()=>{});try{gpsWake&&gpsWake.release()}catch(e){}gpsWake=null;renderGpsMini()}
 function renderGpsMini(){let m=document.getElementById('gpsMini');if(!G){m&&m.remove();return}
   if(!m){m=document.createElement('button');m.id='gpsMini';m.className='gpsmini';m.onclick=gpsOpen;document.body.appendChild(m)}
   m.innerHTML=`${sportOf(G.sport).emo} <b></b> <span>Obre</span>`;gpsRender()}
-async function gpsBoot(){try{const r=await DB.get('kv','gps');if(r&&r.g){G=r.g;if(G.wait)G.wait=1;gpsStartWatch();toast(G.nogps?'Continuem l\'activitat':'Continuem l\'activitat amb GPS')}}catch(e){}}
+async function gpsBoot(){try{const r=await DB.get('kv','gps');if(r&&r.g){G=r.g;if(G.wait)G.wait=1;if(G.live&&typeof liveTimer==='function')setTimeout(liveTimer,8000);gpsStartWatch();toast(G.nogps?'Continuem l\'activitat':'Continuem l\'activitat amb GPS')}}catch(e){}}
 /* ---------- vista d'una activitat desada ---------- */
 function gpsCard(w){const g=w.gps,sp=sportOf(g.sport);
   return `<div class="card tap" data-a="openWorkout" data-id="${w.id}"><div class="row" style="gap:12px"><div class="grow" style="min-width:0"><h3 class="ell">${sp.emo} ${esc(w.name||sp.name)}</h3><div class="small muted">${fDate(w.start)} · ${fTime(w.start)}</div>

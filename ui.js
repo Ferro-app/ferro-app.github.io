@@ -489,6 +489,7 @@ VIEWS.profile=()=>{
     <button data-a="friends">${ic('users')}<span class="grow">Social i sincronització</span>${ic('right','dim')}</button>
     <button data-a="wrapped">🎁<span class="grow">El teu any (resum per compartir)</span>${ic('right','dim')}</button>
     <button data-a="monthly">📆<span class="grow">${t('El teu mes (resum per compartir)')}</span>${ic('right','dim')}</button>
+    <button data-a="routes">🗺️<span class="grow">${t('Les meves rutes')}<span class="small muted" style="display:block">${t('Crea rutes i envia-les al rellotge')}</span></span>${ic('right','dim')}</button>
     <button data-a="heatMap">🔥<span class="grow">${t('Mapa de calor')}<span class="small muted" style="display:block">${t('Tots els teus recorreguts junts')}</span></span>${ic('right','dim')}</button>
     <button data-a="calSheet">📅<span class="grow">${t('Calendari')}<span class="small muted" style="display:block">${t('Rutines programades i pla de cursa')}</span></span>${ic('right','dim')}</button>
     <button data-a="racePlan">🏁<span class="grow">${t('Pla per a una cursa')}</span>${ic('right','dim')}</button>
