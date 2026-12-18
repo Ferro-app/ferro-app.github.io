@@ -69,7 +69,7 @@ const HR={dev:null,ch:null,bpm:0,on:false,lastT:0,
   disconnect(){this._manual=true;try{if(this.dev&&this.dev.native)BLE().disconnect({deviceId:this.dev.id}).catch(()=>{});else this.dev&&this.dev.gatt.disconnect()}catch(e){}this.dev=null;this.on=false;this.bpm=0;this._manual=false;hrPill()}
 };
 function hrRecord(bpm){
-  if(typeof G!=='undefined'&&G){if(!G.paused){(G.hr=G.hr||[]).push([Math.round(gpsElapsed()),bpm]);gpsSave()}return}
+  if(typeof G!=='undefined'&&G){if(!G.paused&&!G.wait){(G.hr=G.hr||[]).push([Math.round(gpsElapsed()),bpm]);gpsSave()}return}
   if(S.active){(S.active.hr=S.active.hr||[]).push([Math.round((Date.now()-S.active.start)/1000),bpm]);saveActiveSoon()}}
 function hrSummary(arr){if(!arr||!arr.length)return null;const v=arr.map(x=>x[1]);
   const step=Math.max(1,Math.ceil(arr.length/400));return {avg:Math.round(v.reduce((a,b)=>a+b,0)/v.length),max:Math.max(...v),min:Math.min(...v),s:arr.filter((_,i)=>i%step===0)}}

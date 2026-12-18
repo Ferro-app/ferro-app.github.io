@@ -232,7 +232,7 @@ let tickT=null,wakeLock=null,audioCtx=null,restT=null;const prCache=new Map();
 function startWorkout(src){
   setTimeout(()=>{if(typeof hrAutoStart==='function')hrAutoStart()},600);
   const go=()=>{
-    const w={id:'w_'+uid(),name:'',start:Date.now(),started:false,routineId:null,notes:'',exercises:[],rest:null};
+    const w={id:'w_'+uid(),name:'',start:Date.now(),started:true,routineId:null,notes:'',exercises:[],rest:null};
     if(src&&src.kind==='routine'){const r=src.r;w.name=r.name;w.routineId=r.id;w.routineNotes=r.notes||'';
       w.exercises=r.exercises.map(x=>({exId:x.exId,notes:x.notes||'',rest:x.rest,ss:x.ss??null,timer:x.timer||null,tmode:x.tmode||null,tempo:x.tempo||null,uni:!!x.uni,sets:x.sets.map(s=>({type:s.type||'n',w:s.w??(s.pct?pctW(x.exId,s.pct):null),r:s.r2?null:(s.r??null),rr:s.r2?`${s.r}-${s.r2}`:null,t:s.t??null,d:s.d??null,done:false}))}));}
     else if(src&&src.kind==='workout'){const o=src.w;w.name=o.name;w.routineId=o.routineId||null;
