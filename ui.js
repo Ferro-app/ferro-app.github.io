@@ -439,7 +439,7 @@ VIEWS.workout=({id})=>{
   const st=wkStats(w);const prs=workoutPRs(w);const prSet=new Set(prs.map(p=>p.exId));
   const groups=ssColors(w.exercises);
   return `<div class="vhead">${backBtn()}<div class="grow" style="min-width:0"><h1 style="font-size:21px" class="ell">${esc(w.name||'Entrenament')}</h1><div class="small muted">${fDate(w.start)} · ${fTime(w.start)}</div></div><button class="btn sm" data-a="editWorkout" data-id="${w.id}">${ic('edit')} ${t('Edita')}</button><button class="ibtn" data-a="workoutMenu" data-id="${w.id}">${ic('dots')}</button></div>
-  <div class="stats" style="margin-bottom:12px"><div class="stat"><b>${fDurLong(st.dur)}</b><span>Durada</span></div><div class="stat"><b>${fVol(st.vol)}</b><span>Volum</span></div><div class="stat"><b>${st.sets}</b><span>Sèries</span></div></div>${kcalLine(w)}
+  <div class="stats" style="margin-bottom:12px"><div class="stat"><b>${fDurLong(st.dur)}</b><span>Durada</span></div><div class="stat"><b>${fVol(st.vol)}</b><span>Volum</span></div><div class="stat"><b>${st.sets}</b><span>Sèries</span></div></div>${kcalLine(w)}${typeof effortLine==='function'?effortLine(w):''}
   ${w.notes?`<div class="card small muted">📝 ${esc(w.notes)}</div>`:''}
   ${w.pain&&w.pain.lvl!=null?`<div class="card small">Molèsties: <b style="color:${painCol(w.pain.lvl)}">${w.pain.lvl}/10</b>${w.pain.zone?' · '+esc(w.pain.zone):''}${w.pain.side?' · '+sideTxt(w.pain.side):''}</div>`:''}
   ${prs.length?`<div class="card" style="background:rgba(255,200,61,.1)"><b style="color:var(--gold)">${ic('trophy')} ${prs.length} ${prs.length===1?'rècord':'rècords'}</b>${prs.map(p=>`<div class="small" style="margin-top:4px">${esc(exOf(p.exId).name)}: ${p.txt}</div>`).join('')}</div>`:''}
@@ -503,7 +503,7 @@ VIEWS.profile=()=>{
     <div class="row small" style="gap:16px;flex-wrap:wrap"><span>${ic('dumb','dim')} ${fVol(vT)}${vL?` <span style="color:${vT>=vL?'var(--ok)':'var(--tx3)'}">(${vT>=vL?'+':''}${Math.round((vT-vL)/vL*100)}% ${t('vs setmana passada')})</span>`:''}</span><span>${ic('fire','dim')} ${streak} ${streak===1?t('setmana seguida'):t('setmanes seguides')}</span></div></div>
   <div class="stats" style="margin-bottom:12px"><div class="stat"><b>${tot}</b><span>Entrenaments</span></div><div class="stat"><b>${fVol(vol)}</b><span>Volum total</span></div><div class="stat"><b>${Math.round(dur/3600)} h</b><span>Temps total</span></div></div>
   ${coachCard()}
-  ${typeof loadCard==='function'?loadCard():''}
+  ${typeof loadCard==='function'?loadCard():''}${typeof fitnessCard==='function'?fitnessCard():''}
   ${typeof runPRCard==='function'?runPRCard():''}
   ${typeof predCard==='function'?predCard():''}
   <div class="card">${calendarHTML()}</div>

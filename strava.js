@@ -137,15 +137,23 @@ async function stravaImport(autoFrom){const auto=typeof autoFrom==='number';cons
       const j=await r.json().catch(()=>null);if(r.status===401||r.status===403)throw new Error(window.t('cal tornar a connectar Strava (permís de lectura)'));if(r.status===429)throw new Error(window.t('Strava limita les consultes: torna-ho a provar d\'aquí a 15 minuts'));if(!r.ok||!Array.isArray(j)){logErr('Strava import '+r.status+': '+((j&&j.message)||''));throw new Error(window.t('Strava no ha acceptat la consulta')+' ('+r.status+')')}
       acts.push(...j);if(j.length<200||auto)break;if(page%5===0)say(window.t("Llegint Strava…")+" "+acts.length)}
     const known=new Set(S.workouts.filter(w=>w.strava&&w.strava.id).map(w=>String(w.strava.id)));
-    const nw=[];let skip=0;
+    const nw=[],rep=[];let skip=0;
     for(const a of acts){if(!a||!a.id){continue}
       if(known.has(String(a.id))||/^ferro-/.test(a.external_id||'')||(S.settings.gone||[]).includes('s:'+a.id)){skip++;continue} // les que vas esborrar no tornen
       const w=stravaToWorkout(a);if(!w){skip++;continue}if(typeof gearAuto==='function')gearAuto(w);
       // ja hi ha un entrenament que comença gairebé a la mateixa hora? (gravat a Ferro i també al rellotge)
-      if(S.workouts.some(x=>Math.abs(x.start-w.start)<3*60000)){skip++;continue}
+      const tw=S.workouts.find(x=>Math.abs(x.start-w.start)<3*60000);
+      // si és una activitat amb GPS que també vas gravar amb Ferro, la del rellotge la substitueix (té millor distància; Arnau, 18/12)
+      if(tw&&tw.gps&&w.gps&&w.gps.dist>0&&tw.src!=='strava'&&!tw.gps.nogps&&!(tw.exercises||[]).length){
+        const nw2={...w,id:tw.id,notes:tw.notes||'',src:'strava',strava:{...w.strava,ferroUp:tw.strava&&tw.strava.id||null}};
+        for(const k of ['mood','gear','priv','pain','weather','rpe'])if(tw[k]!=null)nw2[k]=tw[k];
+        if(tw.hr&&(!w.hr||(tw.hr.s&&tw.hr.s.length)))nw2.hr=tw.hr;
+        Object.keys(tw).forEach(k=>delete tw[k]);Object.assign(tw,nw2);rep.push(tw);continue}
+      if(tw){skip++;continue}
       nw.push(w)}
     if(!S.settings.stravaAuto){S.settings.stravaAuto=Date.now();saveSettings()}
-    if(!nw.length){say(`No hi ha activitats noves${skip?' ('+skip+' ja hi eren)':''}`);return}
+    if(rep.length){await DB.putMany('workouts',rep);if(typeof _demTried!=='undefined')rep.forEach(x=>_demTried.delete(x.id));toast(`⌚ ${rep.length} ${window.t(rep.length===1?'activitat substituïda per la del rellotge':'activitats substituïdes per les del rellotge')}`);if(!nw.length){invalidate();render()}}
+    if(!nw.length){if(!rep.length)say(`No hi ha activitats noves${skip?' ('+skip+' ja hi eren)':''}`);return}
     await DB.putMany('workouts',nw);S.workouts.push(...nw);S.workouts.sort((a,b)=>b.start-a.start);invalidate();render();if(typeof gearCheck==='function')gearCheck();
     if(auto)toast(`🟧 ${nw.length} ${window.t(nw.length===1?'activitat nova de Strava':'activitats noves de Strava')}`);
     else toast(`✓ ${nw.length} ${nw.length===1?'activitat importada':'activitats importades'}${skip?' · '+skip+' ja hi eren':''}`);
