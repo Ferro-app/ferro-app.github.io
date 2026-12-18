@@ -116,12 +116,17 @@ function chartTouch(e){
 /* ===== navegació ===== */
 const TABS=[['home','Inici','home'],['routines','Rutines','list'],['social','Social','users'],['history','Historial','clock'],['profile','Progrés','chart']];
 function renderTabs(){$('#tabs').innerHTML=TABS.map(([k,l,i])=>`<button data-tab="${k}" class="${S.ui.tab===k?'on':''}"${S.ui.tab===k?' aria-current="page"':''}>${ic(i)}<span>${l}</span></button>`).join('')}
+// anima l'entrada sense forçar un càlcul de pàgina (alterna dues classes)
+function vinAnim(v){const a=v.classList.contains('vin');v.classList.toggle('vin',!a);v.classList.toggle('vin2',a)}
 function goTab(t){
   // treu les vistes apilades
   while(layers.length&&layers[layers.length-1].kind==='view')layers.pop();
-  S.ui.stack=[];S.ui.tab=t;render();$('#view').scrollTop=0;
+  // cada pestanya recorda on eres; tocar la mateixa pestanya torna a dalt
+  const v=$('#view'),sc=S.ui.scr||(S.ui.scr={});const same=S.ui.tab===t&&!S.ui.stack.length;if(v&&!S.ui.stack.length)sc[S.ui.tab]=v.scrollTop;
+  S.ui.stack=[];S.ui.tab=t;render();if(!v)return;
+  if(same)v.scrollTo({top:0,behavior:'smooth'});else{v.scrollTop=sc[t]||0;vinAnim(v)}
 }
-function pushView(v){S.ui.stack.push(v);pushLayer({kind:'view'});render();$('#view').scrollTop=0}
+function pushView(v){S.ui.stack.push(v);pushLayer({kind:'view'});render();const e=$('#view');e.scrollTop=0;vinAnim(e)}
 function popView(){const i=layers.map(l=>l.kind).lastIndexOf('view');if(i>=0)layers.splice(i,1);S.ui.stack.pop();render()}
 let _scrollKeep=null;
 function render(keepScroll=false){

@@ -55,16 +55,19 @@ function editorHTML(obj,mode){
 }
 function bindEditor(root,obj,mode,onChange){
   // arrossega la nansa ⠿ per reordenar exercicis
+  // cal mantenir-la premuda un moment: si el dit es mou abans, és un desplaçament normal (el polze la toca sense voler)
   root.onpointerdown=e=>{const h=e.target.closest('[data-drag]');if(!h)return;e.preventDefault();const from=+h.dataset.drag;
-    const blocks=[...root.querySelectorAll('.exb')];const el=blocks[from];if(!el)return;el.classList.add('dragging');let to=from;const y0=e.clientY;
+    const blocks=[...root.querySelectorAll('.exb')];const el=blocks[from];if(!el)return;let to=from;const y0=e.clientY;let on=false,lastY=e.clientY;
     const scroller=root.closest('#wkbody')||root.closest('.sh-body')||document.scrollingElement;
-    const mv=ev=>{const dy=ev.clientY-y0;el.style.transform=`translateY(${dy}px)`;const mid=el.getBoundingClientRect().top+el.offsetHeight/2;
+    const hold=setTimeout(()=>{on=true;el.classList.add('dragging');h.classList.add('grab');navigator.vibrate&&navigator.vibrate(20)},300);
+    const mv=ev=>{if(!on){if(Math.abs(ev.clientY-y0)>6)clearTimeout(hold);scroller.scrollTop-=ev.clientY-lastY;lastY=ev.clientY;return}
+      const dy=ev.clientY-y0;el.style.transform=`translateY(${dy}px)`;const mid=el.getBoundingClientRect().top+el.offsetHeight/2;
       to=blocks.filter((b,i)=>i!==from&&b.getBoundingClientRect().top+b.offsetHeight/2<mid).length;
       blocks.forEach((b,i)=>b.classList.toggle('dropafter',i!==from&&i===(to>=from?to:to-1)&&to!==from));
       const r=scroller.getBoundingClientRect?scroller.getBoundingClientRect():{top:0,bottom:innerHeight};if(ev.clientY<r.top+60)scroller.scrollTop-=12;else if(ev.clientY>r.bottom-60)scroller.scrollTop+=12};
-    const up=()=>{removeEventListener('pointermove',mv);removeEventListener('pointerup',up);removeEventListener('pointercancel',up);
+    const up=()=>{clearTimeout(hold);h.classList.remove('grab');removeEventListener('pointermove',mv);removeEventListener('pointerup',up);removeEventListener('pointercancel',up);
       blocks.forEach(b=>{b.classList.remove('dropafter','dragging');b.style.transform=''});
-      if(to!==from){obj.exercises.splice(to,0,obj.exercises.splice(from,1)[0]);fixSS(obj);root.innerHTML=editorHTML(obj,mode);onChange()}};
+      if(on&&to!==from){obj.exercises.splice(to,0,obj.exercises.splice(from,1)[0]);fixSS(obj);root.innerHTML=editorHTML(obj,mode);onChange()}};
     addEventListener('pointermove',mv);addEventListener('pointerup',up);addEventListener('pointercancel',up)};
   root.oninput=e=>{
     const n=e.target.closest('[data-note]');if(n){obj.exercises[+n.dataset.note].notes=n.value;autoGrow(n);onChange();return}
@@ -85,7 +88,8 @@ function bindEditor(root,obj,mode,onChange){
   root.onfocusin=e=>{const i=e.target.closest('input[data-f]');if(i)setTimeout(()=>i.select(),0)};
   $$('.exnote',root).forEach(autoGrow);
 }
-function autoGrow(t){t.style.height='auto';t.style.height=Math.max(24,t.scrollHeight)+'px'}
+const FIELD_SIZING=typeof CSS!=='undefined'&&CSS.supports&&CSS.supports('field-sizing','content');
+function autoGrow(t){if(FIELD_SIZING)return;t.style.height='auto';t.style.height=Math.max(24,t.scrollHeight)+'px'}
 function newSetLike(x,mode){const last=x.sets[x.sets.length-1];const s={type:'n',w:last?last.w:null,r:last?last.r:null,t:last?last.t:null,d:last?last.d:null};if(last&&last.r2)s.r2=last.r2;if(mode==='live'){s.done=false;s.w=last?last.w:null}return s}
 function defaultSets(exId,mode){
   const t=exOf(exId).type;const last=lastSets(exId);
@@ -283,6 +287,14 @@ function renderWorkout(){
     <div id="wkbody"></div><div id="rest" class="hide"></div>`;
   renderWorkoutBody();renderRest();tick();if(!$('.tsheet')&&stGet())stResumePill();
 }
+/* redibuixa només un exercici (marcar sèries ha de ser instantani); si canvia alguna cosa de fora, ho redibuixa tot */
+function wkPatch(xi){const w=S.active,ed=$('#wked');const first=w&&w.exercises.reduce((a,x)=>a+x.sets.filter(z=>z.done).length,0)<=1;
+  const all=w&&w.exercises.every(x=>x.sets.every(z=>z.done));
+  if(!w||!ed||first||all||wkPatch.allDone){wkPatch.allDone=all;renderWorkoutBody();return}
+  const tpl=document.createElement('template');tpl.innerHTML=editorHTML(w,'live');
+  const nw=tpl.content.querySelector(`.exb[data-xi="${xi}"]`),old=ed.querySelector(`.exb[data-xi="${xi}"]`);
+  if(!nw||!old){renderWorkoutBody();return}
+  old.replaceWith(nw);nw.querySelectorAll('.exnote').forEach(autoGrow);updateWkSum()}
 function renderWorkoutBody(){
   const w=S.active,b=$('#wkbody');if(!w||!b)return;const st=b.scrollTop;
   b.innerHTML=`${w.started===false?`<div class="card row" style="gap:10px;align-items:center;background:rgba(255,200,61,.1);margin-bottom:12px"><span style="font-size:22px">⏸</span><div class="grow"><b>${t('Encara no has començat')}</b><div class="small muted">${t('El temps comença quan toques Comença o marques la primera sèrie.')}</div></div></div>`:''}<div class="wsum" id="wsum"></div>
@@ -328,7 +340,7 @@ function wkBegin(){const w=S.active;if(!w||w.started!==false)return;const old=w.
 function checkSet(xi,si){
   if(S.active&&S.active.started===false)wkBegin();
   const w=S.active,x=w.exercises[xi],s=x.sets[si],t=xType(x);
-  if(s.done){s.done=false;s.pr=null;renderWorkoutBody();saveActive();return}
+  if(s.done){s.done=false;s.pr=null;wkPatch(xi);saveActive();return}
   // omple buits amb la sèrie anterior
   // omple buits: primer amb l'últim entrenament; si no n'hi ha, amb la sèrie anterior d'avui (com fa Hevy)
   const p=(x._prev||[])[si];const q=si>0?x.sets[si-1]:null;
@@ -353,8 +365,7 @@ function checkSet(xi,si){
   const nx=w.exercises[xi+1];const inSSnotLast=x.ss!=null&&nx&&nx.ss===x.ss;
   restNotifClear();if(restEnd)ACT.restSkip(); // marcar una sèrie vol dir que el descans anterior ja s'ha acabat
   const rest=restFor(x);if(rest>0&&!inSSnotLast){startRest(rest,exOf(x.exId).name);restXi=xi}
-  const row=$(`#wked tr[data-si="${si}"]`,$(`#wked .exb[data-xi="${xi}"]`)?$(`#wked .exb[data-xi="${xi}"]`).parentNode:document);
-  renderWorkoutBody();saveActive();
+  wkPatch(xi);saveActive();
   const b=$(`#wked .exb[data-xi="${xi}"] tr[data-si="${si}"] .chk`);if(b)b.classList.add('pop');
   wkScrollNext();
 }
@@ -383,7 +394,7 @@ let restQ='';
 function startRest(sec,name){restNotifClear();restQ=typeof restQuote==='function'?restQuote():'';restTotal=sec;restEnd=Date.now()+sec*1000;restName=name||'';renderRest();scheduleRestNotif();tick()}
 function renderRest(){const r=$('#rest');const H=document.documentElement;if(!r){H.classList.remove('resting');return}if(!restEnd){r.classList.add('hide');H.classList.remove('resting');H.style.removeProperty('--resth');return}
   r.classList.remove('hide');r.innerHTML=`<div class="prog" style="width:0"></div><div class="tm"><b>${fDur(Math.max(0,Math.ceil((restEnd-Date.now())/1000)))}</b><small>Descans${restName?' · '+esc(restName):''}</small></div>
-  <button class="btn sm" data-a="restAdj" data-d="-15">−15</button><button class="btn sm" data-a="restAdj" data-d="15">+15</button><button class="btn sm pri" data-a="restSkip">Salta</button>${!S.settings.notify&&'Notification' in window&&Notification.permission!=='denied'?`<button class="ibtn" data-a="enableNotif" title="Avisa'm amb el mòbil bloquejat">🔔</button>`:''}${restQ?`<div class="restq" data-notr>${esc(restQ)}</div>`:''}`;H.classList.add('resting');H.style.setProperty('--resth',r.offsetHeight+'px')}
+  <button class="btn sm" data-a="restAdj" data-d="-15">−15</button><button class="btn sm" data-a="restAdj" data-d="15">+15</button><button class="btn sm pri" data-a="restSkip">Salta</button>${!S.settings.notify&&'Notification' in window&&Notification.permission!=='denied'?`<button class="ibtn" data-a="enableNotif" title="Avisa'm amb el mòbil bloquejat">🔔</button>`:''}${restQ?`<div class="restq" data-notr>${esc(restQ)}</div>`:''}`;H.classList.add('resting');requestAnimationFrame(()=>H.style.setProperty('--resth',r.offsetHeight+'px'))}
 function restDone(){const wasHidden=document.hidden;restEnd=0;clearTimeout(restClrT);restClrT=setTimeout(restNotifClear,15000);restKeep();clearTimeout(restT);renderRest();renderMini();if(!wasHidden)swRest();
   if(S.settings.vibrate&&navigator.vibrate)navigator.vibrate([300,120,300]);
   if(S.settings.sound){beep(880,.18);setTimeout(()=>beep(1175,.25),220)}

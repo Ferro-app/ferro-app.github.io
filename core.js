@@ -1,4 +1,4 @@
-const APP_VERSION='v131';
+const APP_VERSION='v132';
 // a l'APK d'Android (Capacitor) hi ha connectors natius: GPS en segon pla, inici de sessió amb Google
 const IS_APK=!!(window.Capacitor&&window.Capacitor.isNativePlatform&&window.Capacitor.isNativePlatform());
 /* veu: el WebView d'Android no parla (speechSynthesis no fa res), a l'APK es fa servir la veu del sistema */
@@ -33,7 +33,7 @@ const norm=s=>String(s||'').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,''
 const num=v=>{if(v===''||v==null)return null;const n=parseFloat(String(v).replace(',','.'));return isFinite(n)?n:null};
 const round=(n,d=1)=>{const p=10**d;return Math.round(n*p)/p};
 const DEC=LANG==='en'?'.':',';
-const fmtN=(n,d=1)=>n==null?'':(Math.round(n*10**d)/10**d).toLocaleString(LOC,{maximumFractionDigits:d});
+const _NF={};const fmtN=(n,d=1)=>n==null?'':(_NF[d]||(_NF[d]=new Intl.NumberFormat(LOC,{maximumFractionDigits:d}))).format(Math.round(n*10**d)/10**d);
 const DAY=864e5;
 
 /* ===== icones (traç) ===== */
@@ -180,9 +180,11 @@ const MESC=['gen','febr','març','abr','maig','juny','jul','ag','set','oct','nov
 const DIES=['diumenge','dilluns','dimarts','dimecres','dijous','divendres','dissabte'];
 const deMes=m=>(/^[aeiou]/.test(MES[m])?"d'":'de ')+MES[m];
 const cap=s=>s.charAt(0).toUpperCase()+s.slice(1);
-const fDate=t=>{const d=new Date(t);if(LANG!=='ca')return cap(d.toLocaleDateString(LOC,{weekday:'long',day:'numeric',month:'long',...(d.getFullYear()!==new Date().getFullYear()?{year:'numeric'}:{})}));return cap(`${DIES[d.getDay()]} ${d.getDate()} ${deMes(d.getMonth())}${d.getFullYear()!==new Date().getFullYear()?' '+d.getFullYear():''}`)};
-const fDateS=t=>{const d=new Date(t);if(LANG!=='ca')return d.toLocaleDateString(LOC,{day:'numeric',month:'short',...(d.getFullYear()!==new Date().getFullYear()?{year:'2-digit'}:{})});return `${d.getDate()} ${MESC[d.getMonth()]}${d.getFullYear()!==new Date().getFullYear()?' '+String(d.getFullYear()).slice(2):''}`};
-const fTime=t=>new Date(t).toLocaleTimeString(LOC,{hour:'2-digit',minute:'2-digit'});
+const fDate=t=>{const d=new Date(t);if(LANG!=='ca'){const y=d.getFullYear()!==new Date().getFullYear();return cap(dtf('dl'+y,{weekday:'long',day:'numeric',month:'long',...(y?{year:'numeric'}:{})}).format(d))}return cap(`${DIES[d.getDay()]} ${d.getDate()} ${deMes(d.getMonth())}${d.getFullYear()!==new Date().getFullYear()?' '+d.getFullYear():''}`)};
+const fDateS=t=>{const d=new Date(t);if(LANG!=='ca'){const y=d.getFullYear()!==new Date().getFullYear();return dtf('ds'+y,{day:'numeric',month:'short',...(y?{year:'2-digit'}:{})}).format(d)}return `${d.getDate()} ${MESC[d.getMonth()]}${d.getFullYear()!==new Date().getFullYear()?' '+String(d.getFullYear()).slice(2):''}`};
+// formats de data reutilitzats: crear-ne un de nou a cada fila alentia molt les llistes
+const _DF={};const dtf=(k,o)=>_DF[k]||(_DF[k]=new Intl.DateTimeFormat(LOC,o));
+const fTime=t=>dtf('t',{hour:'2-digit',minute:'2-digit'}).format(t);
 const weekStart=t=>{const d=new Date(t);d.setHours(0,0,0,0);d.setDate(d.getDate()-(d.getDay()+6)%7);return d.getTime()}; // amb setDate: els canvis d'hora (març/octubre) no parteixen la setmana
 /* inici de la setmana de fa n setmanes (n negatiu = setmanes endavant), sense desquadrar-se amb el canvi d'hora */
 const weekAgo=(ws,n)=>{const d=new Date(ws);d.setDate(d.getDate()-7*n);return d.getTime()};
