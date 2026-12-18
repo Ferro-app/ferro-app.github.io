@@ -95,6 +95,8 @@ function hrCard(w){const h=w.hr;if(!h||!h.s||!h.s.length)return'';
 // en començar un entrenament o activitat: connecta sol si es pot; si no, deixa un botó d'un sol toc
 async function hrAutoStart(){if(!S.settings.hrAuto||HR.on||!HR.supported())return;if(await HR.auto())return;HR.offer=true;hrPill()}
 function hrPill(){let p=document.getElementById('hrPill');
+  // la píndola només té sentit amb un entrenament o activitat en marxa
+  if(!S.active&&!(typeof G!=='undefined'&&G)){p&&p.remove();return}
   if(!HR.on&&HR.offer&&(S.active||(typeof G!=='undefined'&&G))){if(!p){p=document.createElement('button');p.id='hrPill';document.body.appendChild(p)}p.className='hrpill off';
     p.innerHTML=`❤ Connecta ${esc(S.settings.hrName||'la banda')}`;p.onclick=async()=>{if(await HR.connect()){HR.offer=false;p.remove();hrPill()}};return}
   if(!HR.on){p&&p.remove();return}

@@ -271,6 +271,7 @@ function setOrder(w){const X=w.exercises,q=[];
     const n=Math.max(...X.slice(i,j).map(x=>x.sets.length));for(let si=0;si<n;si++)for(let xi=i;xi<j;xi++)if(si<X[xi].sets.length)q.push([xi,si]);i=j}
   return q}
 function renderMini(){
+  if(typeof hrPill==='function'&&document.getElementById('hrPill')&&!S.active&&!(typeof G!=='undefined'&&G))hrPill();
   if(S.active&&!$('.tsheet')&&!$('.tpill.stk')&&stGet())stResumePill();
   const m=$('#mini');if(!m)return;
   const H=document.documentElement;if(!S.active||wkOpen()){m.classList.add('hide');H.classList.remove('hasmini');return}

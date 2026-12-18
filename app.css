@@ -469,3 +469,11 @@ button,.btn,.chip,.ibtn,.li,a{touch-action:manipulation}
 .chip:active,.li:active,#tabs button:active,.seg button:active{transform:scale(.96);transition:transform .06s}
 #view,#wkbody,.sh-body{-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
 @media (prefers-reduced-motion:reduce){#view.vin>*,#view.vin2>*{animation:none}}
+/* avisos curts a baix (com a Android), per no tapar el títol; s'apilen sobre les barres flotants */
+#toast{top:auto;bottom:calc(84px + var(--safe-b));transform:translate(-50%,24px)}
+#toast.show{transform:translate(-50%,0)}
+.resting #toast{bottom:calc(var(--resth,0px) + 64px + max(var(--safe-b),var(--navb,0px)))}
+.hasmini #toast{bottom:calc(170px + var(--safe-b))}
+/* amb un full obert (botons a baix), l'avís torna a dalt */
+html:has(.layer.open:not(.tmini)) #toast{top:calc(var(--safe-t) + 14px);bottom:auto;transform:translate(-50%,calc(-100% - var(--safe-t) - 30px))}
+html:has(.layer.open:not(.tmini)) #toast.show{transform:translate(-50%,0)}
