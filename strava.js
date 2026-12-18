@@ -150,8 +150,8 @@ async function stravaImport(autoFrom){const auto=typeof autoFrom==='number';cons
     if(auto)toast(`🟧 ${nw.length} ${window.t(nw.length===1?'activitat nova de Strava':'activitats noves de Strava')}`);
     else toast(`✓ ${nw.length} ${nw.length===1?'activitat importada':'activitats importades'}${skip?' · '+skip+' ja hi eren':''}`);
   }catch(e){logErr('Strava import: '+e.message);say('Strava: '+errMsg(e))}}
-/* en obrir l'app (com a molt cada 2 hores) entren soles les activitats noves de Strava dels últims 14 dies */
-async function stravaAuto(){try{if(S.active||(typeof G!=='undefined'&&G)||!navigator.onLine||!stravaReady()||S.settings.stravaAutoOff)return;const last=+localStorage.getItem('ferro-strava-auto')||0;if(Date.now()-last<2*3600e3)return;
+/* en obrir l'app (com a molt cada 20 minuts) entren soles les activitats noves de Strava dels últims 14 dies */
+async function stravaAuto(){try{if(S.active||(typeof G!=='undefined'&&G)||!navigator.onLine||!stravaReady()||S.settings.stravaAutoOff)return;const last=+localStorage.getItem('ferro-strava-auto')||0;if(Date.now()-last<20*60e3)return;
   localStorage.setItem('ferro-strava-auto',String(Date.now()));await stravaImport(Date.now()-14*DAY)}catch(e){}}
 setTimeout(()=>{if(typeof S!=='undefined'&&S.settings)stravaAuto()},10000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&typeof S!=='undefined'&&S.settings&&!S.active)setTimeout(stravaAuto,3000)});
