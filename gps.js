@@ -19,7 +19,7 @@ const FerroGeo={
   _id:null,_nid:null,_gen:0,
   start(onPos,onErr){const gen=++this._gen;
     const BG=IS_APK&&window.Capacitor.Plugins&&window.Capacitor.Plugins.BackgroundGeolocation;
-    if(BG){Promise.resolve(BG.addWatcher({backgroundTitle:'Ferro',backgroundMessage:window.t('Gravant l\'activitat amb GPS'),requestPermissions:true,stale:false,distanceFilter:0},(l,e)=>{
+    if(BG){Promise.resolve(BG.addWatcher({backgroundTitle:'Ferro',backgroundMessage:window.t('Gravant l\'activitat amb GPS'),requestPermissions:true,stale:false,distanceFilter:S.settings.gpsRaw===false?0:-1},(l,e)=>{
         if(e){if(e.code==='NOT_AUTHORIZED'){onErr&&onErr({code:1,quiet:1});
             // dos casos diferents: la ubicació del mòbil apagada, o el permís de Ferro sense «ubicació precisa»
             const off=/disabled/i.test(e.message||'');const BL=window.Capacitor.Plugins.BluetoothLe;
@@ -121,7 +121,7 @@ function gpsBegin(v,name,plan,nogps){
 /* Filtre de Kalman senzill per suavitzar el recorregut: cada punt pesa segons la seva precisió (accuracy)
    i el soroll del procés depèn de la velocitat màxima de l'esport. Treu el "zig-zag" i la distància falsa. */
 function gpsKalman(p){const sp=sportOf(G.sport);const Q=Math.max(1.5,(sp.max||6)/2);const acc=Math.max(3,p.acc||10);let k=G._kf;
-  if(!k||G._resumed||p.t-k.t>30000){G._kf={lat:p.lat,lon:p.lon,v:acc*acc,t:p.t};return {...p}}
+  if(!k||G._resumed||p.t-k.t>30000||acc<=5){G._kf={lat:p.lat,lon:p.lon,v:acc*acc,t:p.t};return {...p}}
   const dt=Math.max(0,p.t-k.t);k.v+=dt*Q*Q/1000;const K=k.v/(k.v+acc*acc);
   k.lat+=K*(p.lat-k.lat);k.lon+=K*(p.lon-k.lon);k.v=(1-K)*k.v;k.t=p.t;return {...p,lat:k.lat,lon:k.lon}}
 function gpsStartWatch(){
@@ -133,13 +133,13 @@ function gpsStartWatch(){
       else{gpsRender();return}}
     if(G.paused){gpsRender();return}
     // punts tal com arriben del GPS, abans de cap filtre: per comparar amb un rellotge i ajustar el filtre (Arnau, 15/12)
-    if(!G.raw)G.raw=[];if(G.raw.length<7200&&p.lat!=null)G.raw.push([+(+p.lat).toFixed(6),+(+p.lon).toFixed(6),p.alt!=null?Math.round(p.alt*10)/10:null,p.acc!=null?Math.round(p.acc*10)/10:null,Math.round((p.t-G.start)/100)/10,p.spd!=null?Math.round(p.spd*100)/100:null]);
+    if(!G.raw)G.raw=[];if(G.raw.length<20000&&p.lat!=null&&!(G.raw.length&&p.t-G.start-G.raw[G.raw.length-1][4]*1000<900))G.raw.push([+(+p.lat).toFixed(6),+(+p.lon).toFixed(6),p.alt!=null?Math.round(p.alt*10)/10:null,p.acc!=null?Math.round(p.acc*10)/10:null,Math.round((p.t-G.start)/100)/10,p.spd!=null?Math.round(p.spd*100)/100:null]);
     // descarta punts poc precisos; si ja tenim bon senyal, sigues més exigent
     const good=G._accOk||40;if(p.acc>Math.min(40,Math.max(20,good*2.5))){gpsRender();return}
     G._accOk=G._accOk?G._accOk*0.9+p.acc*0.1:p.acc;
     p=gpsKalman(p);
     const last=G.tr[G.tr.length-1];const lt=G._lt||G.start;const dt=Math.max(0,Math.round((p.t-lt)/100)/10);
-    if(last){const d=hav({lat:last[0],lon:last[1]},p);if(d<Math.max(3,p.acc*0.5))return;if(p.spd!=null&&p.spd<0.4&&d<p.acc*1.5)return;if(dt>0&&d/dt>sportOf(G.sport).max)return;G.dist+=d}
+    if(last){const d=hav({lat:last[0],lon:last[1]},p);if(d<Math.max(2,p.acc*0.3))return;if(p.spd!=null&&p.spd<0.4&&d<p.acc*1.5)return;if(dt>0&&d/dt>sportOf(G.sport).max)return;G.dist+=d}
     G.tr.push([+p.lat.toFixed(6),+p.lon.toFixed(6),p.alt!=null?Math.round(p.alt):null,last?dt:0,G._resumed?1:0]);G._resumed=0;G._lt=p.t;
     gpsAnnounce();gpsSave();gpsRender(true)},
   e=>{if(e.code===1&&!e.quiet)toast('Cal permís d\'ubicació per fer servir el GPS');else if(e.code===2&&!G._warned){G._warned=1;toast('GPS sense senyal. Surt a l\'exterior.')}gpsRender()});

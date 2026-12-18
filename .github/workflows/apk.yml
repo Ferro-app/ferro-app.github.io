@@ -28,6 +28,7 @@ jobs:
         working-directory: apk
         run: |
           npm ci --no-audit --no-fund
+          python3 patches/bg-gps.py node_modules/@capacitor-community/background-geolocation/android/src/main/java/com/equimaps/capacitor_background_geolocation/BackgroundGeolocationService.java
           # sense la configuració de Firebase per a Android, l'inici de sessió natiu faria petar l'app: el traiem
           if [ ! -f android/app/google-services.json ]; then npm uninstall --no-audit --no-fund @capacitor-firebase/authentication; fi
           npx cap sync android

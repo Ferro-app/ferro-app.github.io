@@ -1,4 +1,4 @@
-const APP_VERSION='v133';
+const APP_VERSION='v134';
 // a l'APK d'Android (Capacitor) hi ha connectors natius: GPS en segon pla, inici de sessió amb Google
 const IS_APK=!!(window.Capacitor&&window.Capacitor.isNativePlatform&&window.Capacitor.isNativePlatform());
 /* veu: el WebView d'Android no parla (speechSynthesis no fa res), a l'APK es fa servir la veu del sistema */
@@ -97,7 +97,7 @@ const DB={
 };
 
 /* ===== estat ===== */
-const DEF_SETTINGS={id:'settings',unit:'kg',rest:90,sound:true,vibrate:true,wake:true,autoPause:true,liveNotif:true,weather:true,dem:true,ready:true,notify:false,weekGoal:3,theme:'dark',rpe:false,bar:20,plates:[25,20,15,10,5,2.5,1.25],lastBackup:0,name:'',heightCm:null,inc:2.5};
+const DEF_SETTINGS={id:'settings',unit:'kg',rest:90,sound:true,vibrate:true,wake:true,autoPause:true,liveNotif:true,weather:true,dem:true,gpsRaw:true,ready:true,notify:false,weekGoal:3,theme:'dark',rpe:false,bar:20,plates:[25,20,15,10,5,2.5,1.25],lastBackup:0,name:'',heightCm:null,inc:2.5};
 const S={ex:new Map(),routines:[],folders:[],workouts:[],measures:[],settings:{...DEF_SETTINGS},active:null,ui:{tab:'home',stack:[]}};
 
 const exName=(ca,en,es)=>LANG==='en'?en:LANG==='es'?(es||en):ca;
