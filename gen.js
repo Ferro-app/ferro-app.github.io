@@ -81,12 +81,20 @@ function genWorkout(o,seed=Math.random()){
     if(r){used.add(r.id);out.push(r)}}
   const restF=int==='low'?1.3:int==='high'?.65:1;
   const note=int==='low'?t('Còmode: deixa 3-4 repeticions a la recambra'):int==='high'?t('Intens: acaba a 1-2 repeticions del fallo'):'';
-  const ex=out.map(({id,slot})=>{const e=exOf(id);const dur=e.type==='dur';const core=['abs','obliques'].includes(e.muscle)||dur;const comp=GEN_COMPOUND.has(slot);
+  const mk=({id,slot})=>{const e=exOf(id);const dur=e.type==='dur';const core=['abs','obliques'].includes(e.muscle)||dur;const comp=GEN_COMPOUND.has(slot);
     let [r1,r2]=core?[10,15]:comp?(lvl==='exp'?[6,10]:lvl==='nov'?[10,12]:[8,12]):[10,15];
     if(int==='low'&&!core){r1+=2;r2+=2}
     // els bàsics pesats mantenen el descans; la intensitat només escurça el dels accessoris
     const rest=dur?45:Math.round((comp?(lvl==='exp'?120:90)*Math.max(1,restF):60*restF)/5)*5;
-    return {exId:id,notes:note,rest,ss:null,timer:null,sets:Array.from({length:sets},()=>({type:'n',w:null,r:dur?null:r1,r2:dur?null:r2,t:dur?(int==='high'?45:30):null,d:null}))}});
+    return {exId:id,notes:note,rest,ss:null,timer:null,sets:Array.from({length:sets},()=>({type:'n',w:null,r:dur?null:r1,r2:dur?null:r2,t:dur?(int==='high'?45:30):null,d:null}))}};
+  const ex=out.map(mk);
+  // omple el temps que has triat: les sèries curtes (planxes, abdominals) duren molt menys que els 2 minuts estimats.
+  // Temps d'una sèrie = treball (o ~3,5 s per repetició) + descans, i ~40 s per canviar d'exercici (Arnau, 19/12: 15 min en sortien 5)
+  const est=()=>ex.reduce((a,x)=>a+40+x.sets.reduce((b,z)=>b+(z.t||((z.r||10)+(z.r2||z.r||10))/2*3.5)+x.rest,0),0);
+  const target=work*60*0.9;let guard=0;
+  while(est()<target&&guard++<30){let added=false;
+    if(ex.length<9)for(const slot of plan.s){const r=pickFrom(slot);if(r){used.add(r.id);out.push(r);ex.push(mk(r));added=true;break}}
+    if(!added){const x=ex.filter(x=>x.sets.length<4).sort((a,b)=>a.sets.length-b.sets.length)[0];if(!x)break;x.sets.push({...x.sets[0]})}}
   if(o.min>=30){const wu=['Jumping Jacks (Warm Up)',"World's Greatest Stretch"].map(tplExId).filter(Boolean);
     wu.reverse().forEach(id=>{const e=exOf(id);ex.unshift({exId:id,notes:'',rest:0,ss:null,timer:null,sets:[{type:'w',w:null,r:e.type==='dur'?null:5,t:e.type==='dur'?60:null,d:null}]})})}
   if(cardio==='end'){const C=(o.eq==='gym'?['Treadmill','Indoor Cycling','Rowing Machine','Elliptical Trainer','Stair Machine (Steps)']:['Run Interval','Brisk Walk','Jump Rope']).map(tplExId).filter(Boolean)
