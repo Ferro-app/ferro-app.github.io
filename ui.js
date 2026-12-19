@@ -181,6 +181,11 @@ VIEWS.home=()=>{
 function suggestRoutine(){
   if(!S.routines.length)return null;
   const last=id=>{const w=S.workouts.find(w=>w.routineId===id);return w?w.start:0};
+  // si l'última rutina feta és dins d'una carpeta (un programa: A, B, C…), toca la següent de la mateixa carpeta
+  const lw=S.workouts.find(w=>w.routineId&&S.routines.some(r=>r.id===w.routineId));
+  if(lw&&lw.start>Date.now()-35*DAY){const lr=S.routines.find(r=>r.id===lw.routineId);
+    if(lr.folderId&&S.folders.some(f=>f.id===lr.folderId)){const grp=S.routines.filter(r=>r.folderId===lr.folderId);
+      if(grp.length>=2)return grp[(grp.indexOf(lr)+1)%grp.length]}}
   const recent=S.routines.filter(r=>last(r.id)>Date.now()-35*DAY);
   const pool=recent.length>=2?recent:S.routines;
   return pool.slice().sort((a,b)=>last(a.id)-last(b.id))[0];
