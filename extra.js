@@ -57,7 +57,10 @@ function heatBody(map){
 let _instr=null;
 async function loadInstr(){if(_instr)return _instr;try{_instr=await (await fetch('instr.json')).json()}catch(e){_instr={}}return _instr}
 function exMediaCard(e){
-  return `<div class="card media">${exAnim(e)}${exBody(e)}${tipsHTML(e)}${e.img?`<details class="howto" data-img="${e.img}"><summary>Pas a pas detallat (en anglès)</summary><ol class="small muted" id="howto"></ol></details>`:''}</div>`;
+  // vídeo: cerca a YouTube amb el nom de l'exercici (no copiem cap vídeo); en català hi ha poc contingut, s'usa el nom castellà
+  const L=(S.settings.lang||'ca'),q=L==='en'?(e.en||e.name)+' exercise form':((e.es||e.en||e.name)+' técnica ejercicio');
+  const yt=`<a class="btn sm block" style="margin:8px 0" href="https://www.youtube.com/results?search_query=${encodeURIComponent(q)}" target="_blank" rel="noopener">▶ ${t('Mira un vídeo')}</a>`;
+  return `<div class="card media">${exAnim(e)}${yt}${exBody(e)}${tipsHTML(e)}${e.img?`<details class="howto" data-img="${e.img}"><summary>Pas a pas detallat (en anglès)</summary><ol class="small muted" id="howto"></ol></details>`:''}</div>`;
 }
 document.addEventListener('toggle',async ev=>{const d=ev.target;if(!d.classList||!d.classList.contains('howto')||!d.dataset.img||!d.open)return;const I=await loadInstr();const ol=d.querySelector('ol');ol.innerHTML=(I[d.dataset.img]||[]).map(s=>`<li>${esc(s)}</li>`).join('')||'<li>Sense instruccions</li>'},true);
 
