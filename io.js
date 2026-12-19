@@ -227,6 +227,7 @@ function settingsSheet(){
     ${panel('adv',`<button class="btn block" data-a="privacy">${ic('lock')} Privadesa i dades</button>
     <button class="btn block" id="sob" style="margin-top:8px">Torna a veure la benvinguda</button>
     <button class="btn block" id="serr" style="margin-top:8px">Registre d'errors (${errLog().length})</button>
+    <p class="tiny dim" style="margin-top:12px">${t('Crèdits')}: ${t('imatges d\'exercicis')} free-exercise-db (Unlicense) · ${t('il·lustracions')} <a href="https://repdb.co" target="_blank" rel="noopener nofollow">RepDB (repdb.co)</a> · ${t('cos 3D')} BodyParts3D © DBCLS, CC BY 4.0 · ${t('mapes')} © OpenStreetMap · ${t('rutes')} BRouter · ${t('elevació i temps')} Open-Meteo</p>
     <div class="sec"><h2>Perill</h2></div>
     <button class="btn bad block" id="swipe">${ic('trash')} Esborra totes les dades</button>`)}`,onClose:()=>render(true)});
   const B=L.body;const save=()=>saveSettings();if(typeof bindRemind==='function')bindRemind(B);if(typeof bindNotif==='function')bindNotif(B);if(typeof bindGear==='function')bindGear(B);

@@ -3,7 +3,7 @@
 const imgSrc=(e,k=0)=>e&&e.img&&/^[\w\-]+$/.test(e.img)?`img/${e.img}_${k}.jpg`:null;
 function exAnim(e){
   if(!e.img)return'';
-  return `<div class="anim" data-tog="paused"><img src="${imgSrc(e,0)}" alt=""><img class="b" src="${imgSrc(e,1)}" alt="" data-rmerr><span class="animlbl">Inici ⇄ final · toca per pausar</span></div>`;
+  return `<div class="anim" data-tog="paused"><img src="${imgSrc(e,0)}" alt=""><img class="b" src="${imgSrc(e,1)}" alt="" data-rmerr><span class="animlbl">Inici ⇄ final · toca per pausar</span></div>${/^RepDB_/.test(e.img)?'<div class="tiny dim" style="margin:4px 0 8px">Il·lustració: <a href="https://repdb.co" target="_blank" rel="noopener nofollow">RepDB (repdb.co)</a></div>':''}`;
 }
 // fill(m) → color. Cada polígon pot correspondre a més d'un múscul nostre (p. ex. trapezi + esquena alta)
 let _bodyN=0;
