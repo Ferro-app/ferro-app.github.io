@@ -98,7 +98,7 @@ async function ntSend(type,to,extra={}){
 /* --- avisos d'entrenament programats a l'APK (a la web ho fa el service worker: vegeu remind.js i sw.js) --- */
 async function ntLocal(){
   if(!IS_APK)return;const L=window.Capacitor.Plugins.LocalNotifications;if(!L)return;
-  try{const pend=await L.getPending();const mine=(pend.notifications||[]).filter(n=>n.id>=1000&&n.id<1100);if(mine.length)await L.cancel({notifications:mine.map(n=>({id:n.id}))});
+  try{const pend=await L.getPending();const mine=(pend.notifications||[]).filter(n=>n.id>=1000&&n.id<1090);/* 1090-1093: descans, avís fix i cronòmetre, no es toquen */if(mine.length)await L.cancel({notifications:mine.map(n=>({id:n.id}))});
     const p=await L.checkPermissions();if(p.display!=='granted')return;
     try{await L.createChannel({id:'ferro-remind',name:t('Recordatoris'),importance:4})}catch(e){}
     const out=[];const now=Date.now();const r=S.settings.remind||{};const c=ntCfg();

@@ -184,12 +184,13 @@ function readyAsk(){return new Promise(res=>{const T=window.t;
   B.querySelector('#rdo').onclick=()=>fin(false);B.querySelector('#rde').onclick=()=>fin(true)})}
 const r25=x=>Math.round(x/2.5)*2.5;
 function readyEasy(w){w.exercises.forEach(x=>{const work=x.sets.filter(s=>s.type!=='w');if(work.length>2)x.sets.splice(x.sets.lastIndexOf(work[work.length-1]),1);
-  x.sets.forEach(s=>{if(s.w>0)s.w=r25(s.w*.9)})})}
+  const ab=xType(x)==='abw'; // assistides: més fàcil vol dir més ajuda, no menys
+  x.sets.forEach(s=>{if(s.w>0)s.w=r25(s.w*(ab?1.1:.9))})})}
 
 /* --- tornada després d'una aturada: si fa més de 2 setmanes que no fas un exercici, es comença amb menys pes
    (la força es manté bé unes 3 setmanes i després baixa a poc a poc; Mujika i Padilla 2000, McMaster 2013) --- */
 function returnAdjust(w){const now=Date.now();const msgs=[];
-  w.exercises.forEach(x=>{const h=exHistory(x.exId).find(e=>e.x.sets.some(s=>s.w>0));if(!h)return;
+  w.exercises.forEach(x=>{if(xType(x)==='abw')return;const h=exHistory(x.exId).find(e=>e.x.sets.some(s=>s.w>0));if(!h)return;
     const days=(now-h.w.start)/DAY;if(days<15)return;const f=days<29?.9:days<57?.8:.7;
     const top=Math.max(...h.x.sets.filter(s=>s.w>0).map(s=>+s.w));if(!(top>0))return;
     x.ret=f;x.sets.forEach(s=>{if(s.type==='w')return;if(s.w>0)s.w=r25(Math.min(s.w,top*f));else s.w=r25(top*f)});

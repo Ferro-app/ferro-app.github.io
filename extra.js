@@ -282,7 +282,8 @@ async function programForm(folderId){
 function applyDeload(w,r){
   const p=progState();if(!p||!p.deload||p.done||r.folderId!==p.folderId)return;
   w.exercises.forEach(x=>{const work=x.sets.filter(s=>s.type!=='w');if(work.length>2)x.sets.splice(x.sets.lastIndexOf(work[work.length-1]),1);
-    x.sets.forEach(s=>{if(s.w)s.w=Math.round(s.w*(1-p.deloadPct/100)/0.25)*0.25});
-    x._prev=(x._prev||[]).map(s=>s&&s.w?{...s,w:Math.round(s.w*(1-p.deloadPct/100)/0.25)*0.25}:s);x._noCoach=true});
+    const k=xType(x)==='abw'?1+p.deloadPct/100:1-p.deloadPct/100; // en les assistides, descarregar vol dir més ajuda
+    x.sets.forEach(s=>{if(s.w)s.w=Math.round(s.w*k/0.25)*0.25});
+    x._prev=(x._prev||[]).map(s=>s&&s.w?{...s,w:Math.round(s.w*k/0.25)*0.25}:s);x._noCoach=true});
   w.routineNotes=`🟢 Setmana de descàrrega del programa: −${p.deloadPct}% de pes i una sèrie menys. Recupera't bé.${w.routineNotes?'\n'+w.routineNotes:''}`;
 }
