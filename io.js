@@ -55,6 +55,8 @@ async function importJSON(file){
   file=file||await pickFile('.json,application/json');if(!file)return;
   let d;try{d=JSON.parse(await file.text())}catch(e){toast('El fitxer no és vàlid');return}
   if(!d||d.app!=='ferro'){toast('No és una còpia de Ferro');return}
+  // pickObj només copia valors simples: les rutes, el material, els gimnasos, el calendari… es copien a part (com a JSON net)
+  const setObjs=o=>{const r={};for(const k of ['badges','cal','gear','gen','gone','gyms','nt','program','race','routes','sore','why','favEx','exRest','remind','painZone']){const v=o[k];if(v&&typeof v==='object'){try{const j=JSON.stringify(v);if(j.length<2e6)r[k]=JSON.parse(j)}catch(e){}}}return r};
   const settingsIn=d.settings;d={...d,...cleanBackup(d)};
   const v=await menuSheet(`Còpia del ${fDateS(d.exported||Date.now())} · ${d.workouts?.length||0} entrenaments`,[
     {label:'Combina amb les dades actuals',icon:'copy',v:'merge'},{label:'Substitueix-ho tot',icon:'trash',v:'replace',bad:true}]);
@@ -67,7 +69,7 @@ async function importJSON(file){
   await DB.putMany('workouts',keep(d.workouts,S.workouts));await DB.putMany('measures',keep(d.measures,S.measures));
   if(v==='replace'&&d.active&&!S.active){const aw=cleanWorkout(d.active);if(aw){aw.started=d.active.started!==false;await DB.put('kv',{id:'active',w:aw})}}
   if(v==='replace'&&d.gpsLive&&d.gpsLive.g&&!(await DB.get('kv','gps')))await DB.put('kv',{id:'gps',g:d.gpsLive.g});
-  if(v==='replace'&&settingsIn&&typeof settingsIn==='object'){S.settings={...DEF_SETTINGS,...pickObj(settingsIn,Object.keys(settingsIn)),plates:Array.isArray(settingsIn.plates)?settingsIn.plates.map(Number).filter(Number.isFinite):DEF_SETTINGS.plates,id:'settings'};await saveSettings()}
+  if(v==='replace'&&settingsIn&&typeof settingsIn==='object'){S.settings={...DEF_SETTINGS,...pickObj(settingsIn,Object.keys(settingsIn)),...setObjs(settingsIn),plates:Array.isArray(settingsIn.plates)?settingsIn.plates.map(Number).filter(Number.isFinite):DEF_SETTINGS.plates,id:'settings'};await saveSettings()}
   S.ex=new Map();await loadAll();_prCache.clear();applyTheme();render();toast(`Importat ✓ ${d.routines?.length||0} rutines · ${d.workouts?.length||0} entrenaments`);
 }
 
