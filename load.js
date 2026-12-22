@@ -87,7 +87,7 @@ function fitnessCard(){if(!S.workouts.some(w=>w.start>Date.now()-42*DAY))return 
 function minettiF(i){i=Math.max(-0.3,Math.min(0.3,i));return (155.4*i**5-30.4*i**4-43.3*i**3+46.3*i**2+19.5*i+3.6)/3.6}
 const _gapC=new Map();
 function gapOf(w){const g=w.gps;if(!g||!['run','trail','walk','hike'].includes(g.sport)||!g.tr||g.tr.length<10||!(g.moving>0))return null;
-  const key=w.id+'|'+(g.dem?g.dem.pts.length:0)+'|'+g.tr.length;if(_gapC.has(key))return _gapC.get(key);
+  const key=w.id+'|'+(g.dem?g.dem.pts.length:0)+'|'+g.tr.length+'|'+(g.scale||1);if(_gapC.has(key))return _gapC.get(key);
   const k=+g.scale>0?+g.scale:1;const D=[0],T=[0],A=[g.tr[0][2]];let d=0,t=0;
   for(let i=1;i<g.tr.length;i++){const a=g.tr[i-1],b=g.tr[i];if(!b[4]){d+=hav({lat:a[0],lon:a[1]},{lat:b[0],lon:b[1]})*k;t+=+b[3]||0}D.push(d);T.push(t);A.push(b[2])}
   if(!(d>200)||!(t>0))return null;

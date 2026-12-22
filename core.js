@@ -1,4 +1,4 @@
-const APP_VERSION='v146';
+const APP_VERSION='v147';
 // a l'APK d'Android (Capacitor) hi ha connectors natius: GPS en segon pla, inici de sessió amb Google
 const IS_APK=!!(window.Capacitor&&window.Capacitor.isNativePlatform&&window.Capacitor.isNativePlatform());
 /* veu: el WebView d'Android no parla (speechSynthesis no fa res), a l'APK es fa servir la veu del sistema */
@@ -243,9 +243,9 @@ function hist(){
 function exHistory(id){return hist().get(id)||[]}
 function lastSets(id,excludeWid){const h=exHistory(id).find(e=>e.w.id!==excludeWid);return h?h.x.sets:null}
 /* rècords d'un exercici; before=timestamp (exclusiu) per detectar PR durant l'entrenament */
-function records(id,before=Infinity,excludeWid=null){
-  const t=exOf(id).type;const R={w:null,e1:null,vol:null,r:null,t:null,d:null,sessVol:null,reps:{}};
-  exHistory(id).forEach(({w,x})=>{if(w.start>=before||w.id===excludeWid)return;let sv=0;
+function recNew(){return {w:null,e1:null,vol:null,r:null,t:null,d:null,sessVol:null,reps:{}}}
+/* afegeix les sèries d'un exercici d'un entrenament als rècords R */
+function recAdd(R,w,x,t){let sv=0;
     x.sets.forEach(s=>{if(!isWork(s))return;
       const vol=setVol(s,t);sv+=vol;
       if(usesW(t)&&s.w!=null&&(t!=='abw')&&(!R.w||s.w>R.w.v))R.w={v:s.w,r:s.r,at:w.start,wid:w.id};
@@ -258,8 +258,11 @@ function records(id,before=Infinity,excludeWid=null){
       if(s.d&&(!R.d||s.d>R.d.v))R.d={v:s.d,t:s.t,at:w.start,wid:w.id};
       if(usesW(t)&&t!=='abw'&&s.r&&s.w!=null){const k=Math.min(s.r,20);if(!R.reps[k]||s.w>R.reps[k].w)R.reps[k]={w:s.w,at:w.start}}
     });
-    if(sv&&(!R.sessVol||sv>R.sessVol.v))R.sessVol={v:sv,at:w.start,wid:w.id};
-  });
+    if(sv&&(!R.sessVol||sv>R.sessVol.v))R.sessVol={v:sv,at:w.start,wid:w.id}}
+/* rècords d'un exercici; before=timestamp (exclusiu) per detectar PR durant l'entrenament */
+function records(id,before=Infinity,excludeWid=null){
+  const t=exOf(id).type;const R=recNew();
+  const H=exHistory(id);for(let i=H.length-1;i>=0;i--){const {w,x}=H[i];if(w.start>=before||w.id===excludeWid)continue;recAdd(R,w,x,t)} // del més antic al més nou, com prAll
   return R;
 }
 /* comprova si una sèrie bat algun rècord; retorna llista de tipus */

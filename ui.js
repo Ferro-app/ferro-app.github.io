@@ -231,8 +231,19 @@ function muscleCard(days){
   return `<div class="sec"><h2>Músculs (${days} dies)</h2><span class="small muted">sèries efectives</span></div><div class="card">${arr.slice(0,12).map(([k,v])=>`<div class="mbar"><span class="nm">${MUSCLES[k]||k}</span><div class="tr"><i style="width:${v/mx*100}%;background:${MUSCLE_COL[k]}"></i></div><b>${fmtN(v,1)}</b></div>`).join('')}</div>`;
 }
 const _prCache=new Map();
+/* tots els rècords de l'historial d'una passada (abans: un recompte sencer per cada entrenament, molt lent amb anys de dades) */
+function prAll(){const R=new Map(),T=[...S.workouts].sort((a,b)=>a.start-b.start);let i=0;
+  while(i<T.length){let j=i;while(j<T.length&&T[j].start===T[i].start)j++;const grp=T.slice(i,j);
+    for(const w of grp){if(_prCache.has(w.id))continue;const out=[];
+      w.exercises.forEach(x=>{const r=R.get(x.exId);if(!r)return;const t=xType(x);
+        let best=null;x.sets.forEach(s=>{const p=setPRs(s,t,r.R);if(p.length&&(!best||p.length>best.p.length))best={s,p}});
+        if(best)out.push({exId:x.exId,at:w.start,wid:w.id,kinds:best.p,txt:`${fmtSet(best.s,t)} · ${best.p.join(', ')}`})});
+      _prCache.set(w.id,out)}
+    for(const w of grp)w.exercises.forEach(x=>{let r=R.get(x.exId);if(!r){r={R:recNew()};R.set(x.exId,r)}recAdd(r.R,w,x,exOf(x.exId).type)});
+    i=j}}
 function workoutPRs(w){
   if(_prCache.has(w.id))return _prCache.get(w.id);
+  if(S.workouts.includes(w)&&S.workouts.length>30){prAll();if(_prCache.has(w.id))return _prCache.get(w.id)}
   const out=[];w.exercises.forEach(x=>{const t=xType(x);const R=records(x.exId,w.start,w.id);
     if(!exHistory(x.exId).some(h=>h.w.start<w.start))return; // primera vegada: no compta
     let best=null;x.sets.forEach(s=>{const p=setPRs(s,t,R);if(p.length&&(!best||p.length>best.p.length))best={s,p}});
