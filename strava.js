@@ -177,3 +177,6 @@ if(IS_APK&&window.Capacitor.Plugins&&window.Capacitor.Plugins.App){const A=windo
   A.addListener('appUrlOpen',e=>{if(!e||!e.url||!/strava/.test(e.url))return;if(/^https:/.test(e.url))setTimeout(()=>stravaCheckReturn(e.url),1500);else stravaCheckReturn(e.url)});
   // si l'app s'ha obert en fred amb l'enllaç de tornada, l'esdeveniment pot arribar abans d'escoltar-lo
   A.getLaunchUrl&&A.getLaunchUrl().then(r=>{if(r&&r.url&&/strava/.test(r.url)&&/[?&]code=/.test(r.url))stravaCheckReturn(r.url)}).catch(()=>{})}
+// a l'APK l'app sol quedar oberta en segon pla: en tornar-hi també mira si hi ha activitats noves del rellotge
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState!=='visible'||typeof S==='undefined'||!S.settings)return;
+  setTimeout(()=>{stravaAuto();if(typeof hcAuto==='function'&&Date.now()-(+localStorage.getItem('ferro-hc-auto')||0)>15*60e3&&!S.active){localStorage.setItem('ferro-hc-auto',Date.now());hcAuto()}},1500)});

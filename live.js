@@ -18,7 +18,7 @@
     try{const r=await fetch(URL_);if(!r.ok){$('s').textContent=T.none;return}const j=await r.json();const f={};for(const k in j.fields||{})f[k]=val(j.fields[k]);
       $('t').textContent=(f.name?f.name+' · ':'')+'Ferro';
       if(f.end){$('s').textContent=T.end;line.setLatLngs([]);me.remove();return}
-      const pts=(f.pts||[]).filter(p=>Array.isArray(p)&&isFinite(p[0])&&isFinite(p[1]));
+      const fl=f.pts||[];const pts=[];for(let i=0;i+1<fl.length;i+=2)if(isFinite(fl[i])&&isFinite(fl[i+1]))pts.push([fl[i],fl[i+1]]);
       line.setLatLngs(pts);if(pts.length){const lp=pts[pts.length-1];me.setLatLng(lp).addTo(m);if(first){m.fitBounds(line.getBounds(),{padding:[30,30],maxZoom:16});first=false}else m.panTo(lp)}
       const ago=Math.max(0,Math.round((Date.now()-(+f.at||0))/60000));
       $('s').textContent=`🔴 ${T.live} · ${((+f.dist||0)/1000).toFixed(2).replace('.',lang==='en'?'.':',')} ${T.km} · ${ago<1?T.now:(lang==='en'?ago+' '+T.min:T.upd+' '+ago+' '+T.min)}`}

@@ -52,7 +52,7 @@ function rtEditor(){const T=window.t;let mode=S.settings.rtMode||'trail';const w
     M.on('click',e=>add([e.latlng.lat,e.latlng.lng]));draw()}).catch(()=>{B.querySelector('#rtmap').innerHTML=`<div class="empty"><p>${T('El mapa necessita connexió.')}</p></div>`});
   draw()}
 async function rtActions(r){const T=window.t;
-  const v=await menuSheet(r.name,[{label:'⌚ '+T('Envia al rellotge (GPX)'),v:'gpx'},{label:'🗺️ '+T('Mostra al mapa'),v:'map'},{label:'🗑 '+T('Esborra'),v:'del'}]);
+  const v=await menuSheet(esc(r.name),[{label:'⌚ '+T('Envia al rellotge (GPX)'),v:'gpx'},{label:'🗺️ '+T('Mostra al mapa'),v:'map'},{label:'🗑 '+T('Esborra'),v:'del'}]);
   if(v==='gpx')rtSend(r);
   else if(v==='map'){const L0=openSheet({title:'🗺️ '+esc(r.name),full:true,body:`<div id="rvmap" class="gmap" style="height:60vh"></div><div class="small muted" style="margin-top:8px">${fKm(r.d)} · +${r.up} m</div><button class="btn pri block" id="rvg" style="margin-top:10px">⌚ ${T('Envia al rellotge (GPX)')}</button>`});
     makeMap(L0.body.querySelector('#rvmap'),rtPts(r).map(p=>[p[0],p[1]])).catch(()=>{});L0.body.querySelector('#rvg').onclick=()=>rtSend(r)}
@@ -71,7 +71,7 @@ function liveKey(){const a=new Uint8Array(16);crypto.getRandomValues(a);return b
 function liveUrl(k){return 'https://ferro-app.github.io/live.html#'+k}
 function liveReady(){return typeof FB!=='undefined'&&FB.user&&FB.db&&FB.m}
 async function livePush(end){if(typeof G==='undefined'||!G||!G.live||!liveReady())return;
-  const tr=G.tr||[];const st=Math.max(1,Math.ceil(tr.length/299));const pts=end?[]:tr.filter((p,i)=>i%st===0||i===tr.length-1).slice(-300).map(p=>[p[0],p[1]]);
+  const tr=G.tr||[];const st=Math.max(1,Math.ceil(tr.length/149));const pts=end?[]:tr.filter((p,i)=>i%st===0||i===tr.length-1).slice(-150).flatMap(p=>[p[0],p[1]]); // Firestore no admet llistes dins de llistes
   const nm=String(FB.profile&&FB.profile.name||S.settings.name||'').split(' ')[0].slice(0,40);
   try{await FB.m.setDoc(FB.m.doc(FB.db,'live',G.live),{uid:FB.user.uid,name:nm,sport:G.sport,pts,at:Date.now(),start:G.start,dist:Math.round(G.dist||0),end:!!end})}catch(e){logErr('live: '+e.message)}}
 function liveTimer(){clearInterval(LIVE.t);LIVE.t=null;if(typeof G!=='undefined'&&G&&G.live){LIVE.t=setInterval(()=>livePush(),60000);livePush()}}

@@ -74,7 +74,7 @@ function bindEditor(root,obj,mode,onChange){
     const i=e.target.closest('input[data-f]');if(!i)return;
     const x=obj.exercises[+i.dataset.xi],s=x.sets[+i.dataset.si],t=xType(x),f=i.dataset.f,v=i.value;
     // si ja escrius a la sèrie d'un altre exercici, el descans s'ha acabat
-    if(mode==='live'&&restEnd&&restXi!=null&&+i.dataset.xi!==restXi&&!s.done)ACT.restSkip();
+    if(mode==='live'&&restEnd&&restXi&&x!==restXi&&!(x.ss!=null&&x.ss===restXi.ss)&&!s.done)ACT.restSkip(); // en una supersèrie, preparar l'altre exercici no atura el descans
     if(f==='w'){if(mode==='routine'&&/%\s*$/.test(v)){const p=num(v.replace('%',''));s.pct=p&&p>0&&p<=110?p:null;s.w=null}else{s.w=fromDisp(num(v));s.pct=null}}
     else if(f==='r'){if(mode==='routine'&&/\d\s*-\s*\d/.test(v)){const [a,b]=v.split('-').map(z=>parseInt(z));s.r=a;s.r2=b>a?b:null}else{s.r=num(v)==null?null:Math.round(num(v));s.r2=null}}
     else if(f==='t'){s.t=parseDur(v)}
@@ -122,7 +122,7 @@ async function editorAction(a,el,ctx){
   if(a==='exTimer'){const tm=await exTimerForm(x.timer);if(tm!==undefined){x.timer=tm;ctx.rerender();ctx.changed()}return true}
   if(a==='runExTimer'){runExTimer(x);return true}
   if(a==='exMenu'){const t=exOf(x.exId).type;const next=obj.exercises[xi+1];const inSS=x.ss!=null&&obj.exercises.filter(y=>y.ss===x.ss).length>1;
-    const v=await menuSheet(exOf(x.exId).name,[
+    const v=await menuSheet(esc(exOf(x.exId).name),[
       {label:'Substitueix l\'exercici',icon:'swap',v:'rep'},
       next?{label:inSS&&next.ss===x.ss?'Separa de la supersèrie':'Supersèrie amb el següent',icon:'link',v:'ss'}:inSS?{label:'Treu de la supersèrie',icon:'link',v:'ssout'}:null,
       mode!=='edit'?{label:x.timer?'Canvia el temporitzador de l\'exercici':'Afegeix un temporitzador a l\'exercici',icon:'timer',v:'timer'}:null,
@@ -365,7 +365,7 @@ function checkSet(xi,si){
   // descans (en supersèries, només després de l'últim exercici del grup)
   const nx=w.exercises[xi+1];const inSSnotLast=x.ss!=null&&nx&&nx.ss===x.ss;
   restNotifClear();if(restEnd)ACT.restSkip(); // marcar una sèrie vol dir que el descans anterior ja s'ha acabat
-  const rest=restFor(x);if(rest>0&&!inSSnotLast){startRest(rest,exOf(x.exId).name);restXi=xi}
+  const rest=restFor(x);if(rest>0&&!inSSnotLast){startRest(rest,exOf(x.exId).name);restXi=x}
   wkPatch(xi);saveActive();
   const b=$(`#wked .exb[data-xi="${xi}"] tr[data-si="${si}"] .chk`);if(b)b.classList.add('pop');
   wkScrollNext();
