@@ -365,7 +365,7 @@ function checkSet(xi,si){
   // descans (en supersèries, només després de l'últim exercici del grup)
   const nx=w.exercises[xi+1];const inSSnotLast=x.ss!=null&&nx&&nx.ss===x.ss;
   restNotifClear();if(restEnd)ACT.restSkip(); // marcar una sèrie vol dir que el descans anterior ja s'ha acabat
-  const rest=restFor(x);if(rest>0&&!inSSnotLast){startRest(rest,exOf(x.exId).name);restXi=x}
+  const rest=restFor(x);if(rest>0&&!inSSnotLast){const nx2=setOrder(w).find(([a,b])=>!w.exercises[a].sets[b].done);startRest(rest,exOf((nx2?w.exercises[nx2[0]]:x).exId).name);restXi=x} // el nom és el de la sèrie següent (en una supersèrie, el primer exercici)
   wkPatch(xi);saveActive();
   const b=$(`#wked .exb[data-xi="${xi}"] tr[data-si="${si}"] .chk`);if(b)b.classList.add('pop');
   wkScrollNext();
@@ -394,7 +394,7 @@ let restEnd=0,restTotal=0,restName='',restXi=null;
 let restQ='';
 function startRest(sec,name){restNotifClear();restQ=typeof restQuote==='function'?restQuote():'';restTotal=sec;restEnd=Date.now()+sec*1000;restName=name||'';renderRest();scheduleRestNotif();tick()}
 function renderRest(){const r=$('#rest');const H=document.documentElement;if(!r){H.classList.remove('resting');return}if(!restEnd){r.classList.add('hide');H.classList.remove('resting');H.style.removeProperty('--resth');return}
-  r.classList.remove('hide');r.innerHTML=`<div class="prog" style="width:0"></div><div class="tm"><b>${fDur(Math.max(0,Math.ceil((restEnd-Date.now())/1000)))}</b><small>Descans${restName?' · '+esc(restName):''}</small></div>
+  r.classList.remove('hide');r.innerHTML=`<div class="prog" style="width:0"></div><div class="tm"><b>${fDur(Math.max(0,Math.ceil((restEnd-Date.now())/1000)))}</b><small>${t('Descans')}${restName?' · '+t('Següent')+': '+esc(restName):''}</small></div>
   <button class="btn sm" data-a="restAdj" data-d="-15">−15</button><button class="btn sm" data-a="restAdj" data-d="15">+15</button><button class="btn sm pri" data-a="restSkip">Salta</button>${!S.settings.notify&&'Notification' in window&&Notification.permission!=='denied'?`<button class="ibtn" data-a="enableNotif" title="Avisa'm amb el mòbil bloquejat">🔔</button>`:''}${restQ?`<div class="restq" data-notr>${esc(restQ)}</div>`:''}`;H.classList.add('resting');requestAnimationFrame(()=>H.style.setProperty('--resth',r.offsetHeight+'px'))}
 function restDone(){const wasHidden=document.hidden;restEnd=0;clearTimeout(restClrT);restClrT=setTimeout(restNotifClear,15000);restKeep();clearTimeout(restT);renderRest();renderMini();if(!wasHidden)swRest();
   if(S.settings.vibrate&&navigator.vibrate)navigator.vibrate([300,120,300]);

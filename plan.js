@@ -194,7 +194,7 @@ function returnAdjust(w){const now=Date.now();const msgs=[];
     const days=(now-h.w.start)/DAY;if(days<15)return;const f=days<29?.9:days<57?.8:.7;
     const top=Math.max(...h.x.sets.filter(s=>s.w>0).map(s=>+s.w));if(!(top>0))return;
     x.ret=f;x.sets.forEach(s=>{if(s.type==='w')return;if(s.w>0)s.w=r25(Math.min(s.w,top*f));else s.w=r25(top*f)});
-    msgs.push(exOf(x.exId).name)});
+    msgs.push(esc(exOf(x.exId).name))});
   if(msgs.length)setTimeout(()=>toast(window.t('Fa temps que no fas')+' '+msgs.slice(0,2).join(', ')+(msgs.length>2?'…':'')+': '+window.t('comences amb menys pes.')),900)}
 
 /* --- mans lliures: dius «fet» i la sèrie següent queda marcada ---
