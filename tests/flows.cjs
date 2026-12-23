@@ -58,7 +58,7 @@ for (const L of (process.env.LANGS || 'ca,es,en').split(',')) {
   ok(await p.evaluate(() => !/secret/i.test(JSON.stringify(S.settings))), 'la configuració (i la còpia) no porta el secret de Strava');
   // 7. activitat sense GPS
   await p.evaluate(() => { while (document.querySelector('.layer.open')) closeSheet() }); await wait(300);
-  await p.click('#tabs [data-tab=home]'); await p.click('[data-a=gpsStart]'); await wait(400);
+  await p.click('#tabs [data-tab=home]'); await p.click('[data-a=startMenu]'); await wait(350); await p.click('.layer:last-child .menu button:last-child'); await wait(400);
   await p.click(top + ' [data-i="1"]'); await wait(500); await p.click(top + ' [data-i="0"]'); await wait(900);
   ok(await p.evaluate(() => typeof G !== 'undefined' && !!G), 'comença una activitat sense GPS');
   await p.evaluate(async () => { G = null; await DB.del('kv', 'gps'); while (document.querySelector('.layer.open')) closeSheet() }); await wait(300);

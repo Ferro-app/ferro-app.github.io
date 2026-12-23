@@ -6,8 +6,8 @@ const r1=await p.evaluate(async()=>{S.settings.onboarded=true;S.settings.ready=f
  const el=document.querySelector('[data-elapsed]');const txt=el&&el.textContent;checkSet(0,0);await new Promise(r=>setTimeout(r,600));return {txt,rest:restEnd>Date.now(),saved:!!S.active.rest_}});
 await p.waitForTimeout(500);await p.reload();await p.waitForTimeout(2500);
 const r2=await p.evaluate(()=>({active:!!S.active,rest:restEnd>Date.now(),left:Math.round((restEnd-Date.now())/1000),mini:(document.querySelector('#mini')||{}).textContent}));
-// delete exercise with done set asks confirm
+// esborrar un exercici fet: es fa a l'acte i es pot desfer
 const r3=await p.evaluate(async()=>{openWorkout();await new Promise(r=>setTimeout(r,400));const ctx=liveCtx();const pr=(()=>{const e=document.createElement('b');e.dataset.xi='0';return editorAction('exMenu',e,ctx)})();await new Promise(r=>setTimeout(r,300));
- const del=[...document.querySelectorAll('.menu [data-i]')].pop();del.click();await new Promise(r=>setTimeout(r,400));const bar=!document.querySelector('#rest').classList.contains('hide');return {bar,confirm:!!document.querySelector('.sheet [data-ok]'),n:S.active.exercises.length}});
-const ok=r1.rest&&r1.saved&&r1.txt!=='Not started'&&r2.active&&r2.rest&&r2.left>100&&r3.bar&&r3.confirm&&r3.n===1&&!errs.length;
-console.log((ok?'✓ ':'✗ ')+'entrenament: el descans sobreviu a una recàrrega i esborrar un exercici fet demana confirmació',JSON.stringify({r1,r2,r3}),errs);await b.close();if(!ok)process.exit(1)})();
+ const del=[...document.querySelectorAll('.menu [data-i]')].pop();del.click();await new Promise(r=>setTimeout(r,400));const bar=!document.querySelector('#rest').classList.contains('hide');const n0=S.active.exercises.length;const u=document.querySelector('#toast .tundo');if(u)u.click();await new Promise(r=>setTimeout(r,300));return {bar,undo:!!u,n0,n:S.active.exercises.length}});
+const ok=r1.rest&&r1.saved&&r1.txt!=='Not started'&&r2.active&&r2.rest&&r2.left>100&&r3.bar&&r3.undo&&r3.n0===0&&r3.n===1&&!errs.length;
+console.log((ok?'✓ ':'✗ ')+'entrenament: el descans sobreviu a una recàrrega i esborrar un exercici fet es pot desfer',JSON.stringify({r1,r2,r3}),errs);await b.close();if(!ok)process.exit(1)})();

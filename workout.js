@@ -107,7 +107,7 @@ async function editorAction(a,el,ctx){
       usesW(t)?{label:'Calculadora de discos',icon:'dumb',v:'plates'}:null,{label:x.sets[si].note?window.t('Edita la nota de la sèrie'):window.t('Nota de la sèrie'),icon:'note',v:'note'},{label:'Duplica la sèrie',icon:'copy',v:'dup'},{label:'Elimina la sèrie',icon:'trash',v:'del',bad:true}]);
     if(!v)return true;
     if(v.startsWith('t:'))x.sets[si].type=v.slice(2);
-    else if(v==='del'){x.sets.splice(si,1)}
+    else if(v==='del'){const z=x.sets.splice(si,1)[0];undoToast(window.t('Sèrie esborrada'),()=>{x.sets.splice(Math.min(si,x.sets.length),0,z);ctx.rerender();ctx.changed()})}
     else if(v==='dup'){const c=clone(x.sets[si]);if(mode==='live'){c.done=false;c.pr=null}x.sets.splice(si+1,0,c)}
     else if(v==='note'){const n=await promptSheet(window.t('Nota de la sèrie'),x.sets[si].note||'',window.t('Ex: molt fàcil, tècnica bona'));if(n==null)return true;x.sets[si].note=String(n).trim().slice(0,140)||undefined}
     else if(v==='plates'){plateCalc(x.sets[si].w||(x._prev&&x._prev[si]&&x._prev[si].w)||0);return true}
@@ -148,8 +148,8 @@ async function editorAction(a,el,ctx){
     else if(v==='down'){obj.exercises.splice(xi+1,0,obj.exercises.splice(xi,1)[0])}
     else if(v==='info'){exQuick(x.exId);return true}
     else if(v==='del'){const nd=mode==='routine'?0:x.sets.filter(z=>mode==='live'?z.done:(z.w!=null||z.r!=null||z.t!=null||z.d!=null)).length;
-      if(nd&&!await confirmSheet(window.t('Eliminar l\'exercici?'),`${nd} ${window.t(nd===1?'sèrie feta es perdrà.':'sèries fetes es perdran.')}`,window.t('Elimina'),true))return true;
-      obj.exercises.splice(xi,1);fixSS(obj)}
+      const before=obj.exercises.slice(),ssB=before.map(y=>y.ss);obj.exercises.splice(xi,1);fixSS(obj);
+      undoToast(window.t('Exercici esborrat'),()=>{obj.exercises.splice(0,obj.exercises.length,...before);before.forEach((y,i)=>y.ss=ssB[i]);ctx.rerender();ctx.changed()})}
     ctx.rerender();ctx.changed();return true}
   return false;
 }
@@ -578,9 +578,12 @@ function summarySheet(w){
   const XS=typeof xpSummary==='function'?xpSummary(w):{up:false,html:''};
   const L=openSheet({body:`<div class="center" style="padding:10px 0 6px"><div style="font-size:52px">${prs.length?'🏆':'💪'}</div><h1>Entrenament completat!</h1><p class="muted" style="margin:6px 0 16px">És el teu entrenament número <b>${n}</b></p></div>
     <div class="field"><input class="inp" id="sname" value="${esc(w.name)}"></div>
-    <div class="stats" style="margin-bottom:12px"><div class="stat"><b>${fDurLong(st.dur)}</b><span>Durada</span></div><div class="stat"><b>${fVol(st.vol)}</b><span>Volum</span></div><div class="stat"><b>${st.sets}</b><span>Sèries</span></div></div>${XS.html}${S.settings.why&&typeof WHY!=='undefined'&&WHY.find(x=>x[0]===S.settings.why)?`<p class="small muted center" style="margin:0 0 10px">${t('Un pas més')}: ${t(WHY.find(x=>x[0]===S.settings.why)[1]).toLowerCase()} ✓</p>`:''}${selfCompare(w)}${kcalLine(w)}
+    <div class="stats" style="margin-bottom:12px"><div class="stat"><b>${fDurLong(st.dur)}</b><span>Durada</span></div><div class="stat"><b>${fVol(st.vol)}</b><span>Volum</span></div><div class="stat"><b>${st.sets}</b><span>Sèries</span></div></div>
     ${prs.length?`<div class="card" style="background:rgba(255,200,61,.1)"><b style="color:var(--gold)">${prs.length} ${prs.length===1?'rècord nou':'rècords nous'}</b>${prs.map(p=>`<div class="small" style="margin-top:4px">${esc(exOf(p.exId).name)}: ${p.txt}</div>`).join('')}</div>`:''}
     ${lastSameCompare(w)}
+    ${(()=>{const more=XS.html+(S.settings.why&&typeof WHY!=='undefined'&&WHY.find(x=>x[0]===S.settings.why)?`<p class="small muted center" style="margin:0 0 10px">${t('Un pas més')}: ${t(WHY.find(x=>x[0]===S.settings.why)[1]).toLowerCase()} ✓</p>`:'')+selfCompare(w)+kcalLine(w);
+      // pantalla final curta (Arnau, 23/12): l'XP, la missió i la resta, plegats
+      return more.trim()?`<details class="card" style="margin-bottom:12px"${XS.up?' open':''}><summary class="small" style="cursor:pointer"><b>${t('Veure\'n més')}</b> <span class="muted">(${t('XP, missió, calories')})</span></summary><div style="margin-top:10px">${more}</div></details>`:''})()}
     <div class="field"><label>${t('Com ha anat?')}</label><div class="seg" id="smood">${['😫','😕','😐','🙂','🤩'].map((e,i)=>`<button data-m="${i+1}" class="${w.mood===i+1?'on':''}" aria-label="${i+1}/5">${e}</button>`).join('')}</div></div>
     <details class="card" style="margin-bottom:12px"><summary class="small" style="cursor:pointer"><b>${t('Notes i molèsties')}</b> <span class="muted">(${t('opcional')})</span></summary>
     <div class="field" style="margin-top:10px"><textarea class="inp" id="snotes" placeholder="Com t'has sentit? (opcional)">${esc(w.notes)}</textarea></div>

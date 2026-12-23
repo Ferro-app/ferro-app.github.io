@@ -58,6 +58,10 @@ function promptSheet(title,value='',ph='',label='Desa'){
 }
 let _toastT;
 function toast(msg,cls=''){const t=$('#toast');t.className=cls;t.innerHTML=msg;requestAnimationFrame(()=>t.classList.add('show'));clearTimeout(_toastT);_toastT=setTimeout(()=>t.classList.remove('show'),cls==='pr'?3200:2200)}
+/* esborrar sense preguntar: es fa a l'acte i es pot desfer uns segons */
+function undoToast(msg,fn){toast(`${msg} <button class="tundo" type="button">${window.t('Desfés')}</button>`,'undo');const el=$('#toast');clearTimeout(_toastT);
+  const b=el.querySelector('.tundo');if(b)b.onclick=async()=>{b.onclick=null;clearTimeout(_toastT);el.classList.remove('show');try{await fn()}catch(e){logErr&&logErr('undo: '+e.message)}};
+  _toastT=setTimeout(()=>el.classList.remove('show'),6000)}
 function confetti(){
   const c=document.createElement('canvas');c.className='confetti';document.body.appendChild(c);
   const W=c.width=innerWidth*devicePixelRatio,H=c.height=innerHeight*devicePixelRatio;const x=c.getContext('2d');
@@ -163,7 +167,7 @@ VIEWS.home=()=>{
   ${typeof wrappedBanner==='function'?wrappedBanner():''}
   ${typeof monthBanner==='function'?monthBanner():''}
   ${S.active?'':`<div class="hero">${isBirthday()?`<h2 data-notr>${esc(t('Per molts anys'))}${S.settings.name?', '+esc(S.settings.name.split(' ')[0]):''}! 🎂</h2><p class="dq open" data-notr>${esc(t('Avui fas'))} ${userAge()} ${esc(t('anys'))}. ${esc(t('El millor regal: un bon entrenament 💪'))}</p>`:`<h2>${esc(t('SOM-HI!'))} 🔥</h2>`}<p style="margin:0 0 14px;opacity:.85">${sug?`Et toca <b>${esc(sug.name)}</b>`:'Comença un entrenament nou o crea la primera rutina.'}</p>
-    <div class="row wrap">${sug?`<button class="btn" data-a="startRoutine" data-id="${sug.id}">${ic('play')} Comença</button>`:''}<button class="btn ${sug?'ghost':''}" style="${sug?'background:rgba(29,13,0,.12);color:#1d0d00':''}" data-a="startEmpty">${ic('plus')} Entrenament buit</button><button class="btn ghost" style="background:rgba(29,13,0,.12);color:#1d0d00" data-a="genWorkout">⚡ Genera</button><button class="btn ghost" style="background:rgba(29,13,0,.12);color:#1d0d00" data-a="gpsStart">📍 Activitat</button></div></div>`}
+    <button class="btn" style="width:100%;font-size:17px;padding:14px" data-a="startMenu">${ic('play')} ${t('Comença')}</button></div>`}
   ${typeof todayCard==='function'?todayCard():''}
   ${onboardHTML()}
   <div class="card"><div class="row">
@@ -175,9 +179,17 @@ VIEWS.home=()=>{
       <div class="stat"><b>${fDurLong(thisW.reduce((a,w)=>a+wkStats(w).dur,0))}</b><span>Temps</span></div>
       <div class="stat"><b>${thisW.reduce((a,w)=>a+wkStats(w).sets,0)}</b><span>Sèries</span></div></div></div>
   ${typeof soreHomeCard==='function'?soreHomeCard():''}
-  ${typeof recoveryCard==='function'?recoveryCard():''}
-  ${S.workouts.length?`<div class="sec"><h2>Últim entrenament</h2><button data-a="tab" data-t="history">Tot l'historial</button></div>${workoutCard(S.workouts[0])}`:`${onboardHTML()?'':`<div class="card empty"><div class="big">🏋️</div><b>Benvingut a Ferro</b><p class="small">Sense límits de rutines ni d'historial. Si vens de Hevy, pots importar tot el teu historial a <a href="#" data-a="tab" data-t="profile" style="color:var(--ac)">Progrés → Dades</a>.</p></div>`}`}`;
+  ${hcFold([['rec',typeof recoveryCard==='function'?recoveryCard():''],['last',S.workouts.length?`<div class="sec"><h2>Últim entrenament</h2><button data-a="tab" data-t="history">Tot l'historial</button></div>${workoutCard(S.workouts[0])}`:`${onboardHTML()?'':`<div class="card empty"><div class="big">🏋️</div><b>Benvingut a Ferro</b><p class="small">Sense límits de rutines ni d'historial. Si vens de Hevy, pots importar tot el teu historial a <a href="#" data-a="tab" data-t="profile" style="color:var(--ac)">Progrés → Dades</a>.</p></div>`}`]])}`
 };
+/* inici que s'adapta (Arnau, 23/12): les targetes que no toques en 2 setmanes es pleguen a «Més» (un toc les torna a obrir) */
+function hcGet(){try{return JSON.parse(localStorage.getItem('ferro-hc'))||{}}catch(e){return {}}}
+function hcFold(cards){const H=hcGet(),now=Date.now();let ch=false;const show=[],fold=[];
+  for(const [k,html] of cards){if(!html||!html.trim())continue;if(!H[k]){H[k]=now;ch=true}
+    (S.workouts.length>5&&now-H[k]>14*DAY?fold:show).push(`<div data-hc="${k}">${html}</div>`)}
+  if(ch)try{localStorage.setItem('ferro-hc',JSON.stringify(H))}catch(e){}
+  return show.join('')+(fold.length?`<details class="hcmore"><summary class="small muted">${t('Més')} (${fold.length})</summary>${fold.join('')}</details>`:'')}
+document.addEventListener('click',e=>{const c=e.target.closest&&e.target.closest('[data-hc],details.hcmore');if(!c)return;const H=hcGet();
+  if(c.dataset&&c.dataset.hc)H[c.dataset.hc]=Date.now();else c.querySelectorAll('[data-hc]').forEach(x=>H[x.dataset.hc]=Date.now());try{localStorage.setItem('ferro-hc',JSON.stringify(H))}catch(e){}},true);
 function suggestRoutine(){
   if(!S.routines.length)return null;
   const last=id=>{const w=S.workouts.find(w=>w.routineId===id);return w?w.start:0};

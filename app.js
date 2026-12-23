@@ -1,6 +1,13 @@
 'use strict';
 /* ===== accions (delegació de clics) ===== */
-const ACT={
+/* tornar un entrenament esborrat (Desfés) */
+async function wkRestore(w){if(S.workouts.some(x=>x.id===w.id))return;S.workouts.push(w);S.workouts.sort((a,b)=>b.start-a.start);invalidate();_prCache.clear();await DB.put('workouts',w);render(true);if(typeof socialAfterSave==='function')try{socialAfterSave(w)}catch(e){}}
+/* un sol botó per començar (Arnau, 23/12): la rutina que toca, una altra, buit, generat o amb GPS */
+async function startMenu(){const T=window.t;const sug=(typeof calTodayRoutine==='function'&&calTodayRoutine())||suggestRoutine();
+  const v=await menuSheet(T('Què fas avui?'),[sug?{label:`<b>${esc(sug.name)}</b><div class="small muted">${T('La rutina que et toca')}</div>`,icon:'play',v:'sug'}:null,
+    S.routines.length?{label:T('Una altra rutina'),icon:'list',v:'rt'}:null,{label:T('Entrenament buit'),icon:'plus',v:'empty'},{label:'⚡ '+T('Genera un entrenament'),v:'gen'},{label:'📍 '+T('Activitat amb GPS o esport'),v:'gps'}]);
+  if(v==='sug')ACT.startRoutine({dataset:{id:sug.id}});else if(v==='rt')goTab('routines');else if(v==='empty')ACT.startEmpty();else if(v==='gen')ACT.genWorkout();else if(v==='gps')ACT.gpsStart()}
+const ACT={startMenu:()=>startMenu(),
   tab:el=>goTab(el.dataset.t),
   back:()=>{history.back()},
   settings:async()=>{if(typeof fbInit==='function'&&localStorage.getItem('ferro-fb')&&!FB.ready)try{await Promise.race([fbInit(),new Promise(r=>setTimeout(r,2500))])}catch(e){}settingsSheet()},
@@ -26,10 +33,11 @@ const ACT={
       g.dist=Math.round(km*1000);await DB.put('workouts',w);invalidate();render();toast(window.t('Distància corregida ✓'));if(typeof socialAfterSave==='function')socialAfterSave(w);if(typeof gearCheck==='function')gearCheck()}
     else if(v==='restrava')stravaReupload(w);
     else if(v==='gpx')await saveFile(`ferro-${w.gps.sport}-${new Date(w.start).toISOString().slice(0,10)}.gpx`,toGPX(w),'application/gpx+xml');
-    else if(v==='del'){if(await confirmSheet('Eliminar l\'activitat?','No es pot desfer.','Elimina',true)){S.workouts=S.workouts.filter(x=>x!==w);invalidate();await DB.del('workouts',w.id);
+    else if(v==='del'){{S.workouts=S.workouts.filter(x=>x!==w);invalidate();await DB.del('workouts',w.id);
       // les importades (rellotge, Strava) no han de tornar a entrar soles
       const ext=w.hc?'hc:'+w.hc:w.strava&&w.strava.imported?'s:'+w.strava.id:null;if(ext){S.settings.gone=[...(S.settings.gone||[]).filter(x=>x!==ext),ext].slice(-300);saveSettings()}
-      history.back();toast('Activitat eliminada');if(typeof FB!=='undefined'&&FB.user&&FB.m)FB.m.deleteDoc(D('users',FB.user.uid,'workouts',w.id)).catch(()=>{})}}},
+      history.back();if(typeof FB!=='undefined'&&FB.user&&FB.m)FB.m.deleteDoc(D('users',FB.user.uid,'workouts',w.id)).catch(()=>{});
+      undoToast(window.t('Activitat esborrada'),async()=>{if(ext){S.settings.gone=(S.settings.gone||[]).filter(x=>x!==ext);saveSettings()}await wkRestore(w)})}}},
   racePlan:()=>raceSheet(),raceGo:()=>raceGo(),calSheet:()=>calSheet(),wuAdd:()=>wuAdd(),wuNo:()=>wuNo(),hfToggle:()=>hfToggle(),heatMap:()=>heatSheet(),routes:()=>routesSheet(),
   startRoutine:el=>{const r=S.routines.find(x=>x.id===el.dataset.id);if(r)startWorkout({kind:'routine',r})},
   repeatWorkout:el=>{const w=S.workouts.find(x=>x.id===el.dataset.id);if(w)startWorkout({kind:'workout',w})},
@@ -96,7 +104,8 @@ const ACT={
     else if(v==='move'){const f=await menuSheet('Mou a…',[{label:'Sense carpeta',icon:'folder',v:'_'},...S.folders.map(f=>({label:esc(f.name),icon:'folder',v:f.id}))]);if(f){r.folderId=f==='_'?null:f;await DB.put('routines',r)}}
     else if(v==='up'||v==='down'){const same=S.routines.filter(x=>(x.folderId||null)===(r.folderId||null));const k=same.indexOf(r);const o=same[v==='up'?k-1:k+1];if(o){const a=S.routines.indexOf(r),b=S.routines.indexOf(o);S.routines[a]=o;S.routines[b]=r;S.routines.forEach((x,j)=>x.order=j);await DB.putMany('routines',S.routines)}}
     else if(v==='share'){shareRoutine(r);return}
-    else if(v==='del'){if(await confirmSheet('Eliminar la rutina?',`"${esc(r.name)}" s'eliminarà. L'historial d'entrenaments es manté.`,'Elimina',true)){S.routines=S.routines.filter(x=>x!==r);await DB.del('routines',r.id)}}
+    else if(v==='del'){const i=S.routines.indexOf(r);S.routines=S.routines.filter(x=>x!==r);await DB.del('routines',r.id);render();
+      undoToast(window.t('Rutina esborrada'),async()=>{S.routines.splice(Math.max(0,i),0,r);await DB.put('routines',r);render()})}
     render(true)},
   workoutMenu:async el=>{const w=S.workouts.find(x=>x.id===el.dataset.id);
     const v=await menuSheet(esc(w.name),[{label:'Edita',icon:'edit',v:'edit'},...((w.exercises||[]).length?[{label:'Repeteix',icon:'replay',v:'rep'},{label:'Desa com a rutina',icon:'list',v:'rout'}]:[]),{label:'Comparteix el resum',icon:'share',v:'share'},{label:'Elimina',icon:'trash',v:'del',bad:true}]);
@@ -104,7 +113,8 @@ const ACT={
     else if(v==='rep')startWorkout({kind:'workout',w});
     else if(v==='rout'){const r=routineFromWorkout(w);S.routines.push(r);await DB.put('routines',r);toast('Rutina creada: '+esc(r.name))}
     else if(v==='share')shareCards(w);
-    else if(v==='del'){if(await confirmSheet('Eliminar l\'entrenament?','No es pot desfer.','Elimina',true)){S.workouts=S.workouts.filter(x=>x!==w);invalidate();_prCache.clear();await DB.del('workouts',w.id);history.back();toast('Entrenament eliminat');if(typeof FB!=='undefined'&&FB.user)FB.m.deleteDoc(D('users',FB.user.uid,'workouts',w.id)).catch(()=>{})}}},
+    else if(v==='del'){S.workouts=S.workouts.filter(x=>x!==w);invalidate();_prCache.clear();await DB.del('workouts',w.id);history.back();if(typeof FB!=='undefined'&&FB.user)FB.m.deleteDoc(D('users',FB.user.uid,'workouts',w.id)).catch(()=>{});
+      undoToast(window.t('Entrenament esborrat'),()=>wkRestore(w))}},
   /* entrenament en directe */
   wkMin:()=>{history.back()},
   wkFinish:()=>finishWorkout(),

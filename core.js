@@ -1,4 +1,4 @@
-const APP_VERSION='v148';
+const APP_VERSION='v149';
 // a l'APK d'Android (Capacitor) hi ha connectors natius: GPS en segon pla, inici de sessió amb Google
 const IS_APK=!!(window.Capacitor&&window.Capacitor.isNativePlatform&&window.Capacitor.isNativePlatform());
 /* veu: el WebView d'Android no parla (speechSynthesis no fa res), a l'APK es fa servir la veu del sistema */
@@ -270,8 +270,8 @@ function setPRs(s,t,R){
   if(!isWork(s))return[];const out=[];
   if(['wr','wbw'].includes(t)){
     if(s.w&&s.r&&R.w&&s.w>R.w.v)out.push('pes');
-    if(s.w&&s.r&&s.r<=15&&R.e1&&e1x(s.w,s.r,t)>R.e1.v+0.01)out.push('1RM');
-    const v=setVol(s,t);if(v&&R.vol&&v>R.vol.v)out.push('volum');
+    if(s.w&&s.r&&s.r<=15&&R.e1&&e1x(s.w,s.r,t)>R.e1.v+0.01)out.push('màxim');
+    const v=setVol(s,t);if(v&&R.vol&&v>R.vol.v)out.push('pes total');
     // dominades, fons…: sense llast també compten les repeticions
     if(t==='wbw'&&!s.w&&s.r&&R.rbw&&s.r>R.rbw.v)out.push('reps');
   }else if(['bw','abw'].includes(t)){if(s.r&&R.r&&s.r>R.r.v)out.push('reps');
@@ -319,7 +319,12 @@ function errMsg(e){const m=String(e&&(e.code||e.message)||e||'');try{logErr('[to
   if(/popup-blocked/i.test(m))return t('El navegador ha bloquejat la finestra. Torna-ho a provar.');
   if(/bluetooth|gatt|ble/i.test(m))return t('No s\'ha pogut parlar amb la banda. Comprova que estigui posada i el Bluetooth activat.');
   return t('Alguna cosa ha fallat. Torna-ho a provar; si continua, mira Configuració → Avançat → Registre d\'errors.')}
-const restFor=x=>x.rest??((S.settings.exRest||{})[x.exId]??(isCardio(x.exId)?0:S.settings.rest));
+/* descans automàtic: els multiarticulars pesats necessiten més recuperació que els d'aïllament (de Salles et al. 2009; Schoenfeld et al. 2016) */
+function autoRest(id){const e=exOf(id);if(e.cat==='mob')return 30;if(e.type==='dur')return 45;
+  const big=['quads','hams','glutes','chest','lats','upper','lower','full'].includes(e.muscle);
+  if(big&&['bar','smith','ez'].includes(e.equip))return 150;if(big&&['mach','db','kb','plate','cable'].includes(e.equip))return 105;
+  if(['biceps','triceps','forearms','calves','abs','neck','abduct','adduct','traps'].includes(e.muscle)||(e.muscle==='shoulders'&&e.equip!=='bar'))return 60;return 90}
+const restFor=x=>x.rest??((S.settings.exRest||{})[x.exId]??(isCardio(x.exId)?0:S.settings.restAuto===false?S.settings.rest:autoRest(x.exId)));
 function cleanTimer(t){if(!t||typeof t!=='object')return undefined;return {mode:t.mode==='int'?'int':'cd',rounds:Math.min(99,safeNum(t.rounds)||0),work:safeNum(t.work)||0,rest:safeNum(t.rest)||0,secs:safeNum(t.secs)||0}}
 function cleanBlock(x){const o={...x,exId:safeId(x&&x.exId,'c'),notes:safeStr(x&&x.notes),rest:safeNum(x&&x.rest),ss:x&&x.ss!=null?safeStr(x.ss,40).replace(/[^\w\-]/g,''):null,
   sets:Array.isArray(x&&x.sets)?x.sets.map(cleanSet):[]};
