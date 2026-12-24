@@ -154,7 +154,7 @@ async function stravaImport(autoFrom){const auto=typeof autoFrom==='number';cons
     if(!S.settings.stravaAuto){S.settings.stravaAuto=Date.now();saveSettings()}
     if(rep.length){await DB.putMany('workouts',rep);if(typeof _demTried!=='undefined')rep.forEach(x=>_demTried.delete(x.id));toast(`⌚ ${rep.length} ${window.t(rep.length===1?'activitat substituïda per la del rellotge':'activitats substituïdes per les del rellotge')}`);if(!nw.length){invalidate();render()}}
     if(!nw.length){if(!rep.length)say(`No hi ha activitats noves${skip?' ('+skip+' ja hi eren)':''}`);return}
-    await DB.putMany('workouts',nw);S.workouts.push(...nw);S.workouts.sort((a,b)=>b.start-a.start);invalidate();render();if(typeof gearCheck==='function')gearCheck();
+    await DB.putMany('workouts',nw);S.workouts.push(...nw);S.workouts.sort((a,b)=>b.start-a.start);invalidate();render();if(typeof gearCheck==='function')gearCheck();if(typeof remindSync==='function')remindSync();
     if(auto)toast(`🟧 ${nw.length} ${window.t(nw.length===1?'activitat nova de Strava':'activitats noves de Strava')}`);
     else toast(`✓ ${nw.length} ${nw.length===1?'activitat importada':'activitats importades'}${skip?' · '+skip+' ja hi eren':''}`);
   }catch(e){logErr('Strava import: '+e.message);say('Strava: '+errMsg(e))}}

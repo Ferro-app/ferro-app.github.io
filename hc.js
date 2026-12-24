@@ -34,7 +34,7 @@ async function hcImport(){
         const b=(s.samples||[]).map(x=>+x.value).filter(x=>x>30&&x<240);if(b.length)w.hr={avg:Math.round(b.reduce((p,c)=>p+c,0)/b.length),max:Math.max(...b),min:Math.min(...b),s:[]}}catch(e){}
       nw.push(w)}
     if(!nw.length){toast(t('No hi ha activitats noves')+(skip?` (${skip} ${t('ja hi eren')})`:''));return}
-    await DB.putMany('workouts',nw);S.workouts.push(...nw);S.workouts.sort((a,b)=>b.start-a.start);invalidate();render();if(typeof gearCheck==='function')gearCheck();
+    await DB.putMany('workouts',nw);S.workouts.push(...nw);S.workouts.sort((a,b)=>b.start-a.start);invalidate();render();if(typeof gearCheck==='function')gearCheck();if(typeof remindSync==='function')remindSync();
     S.settings.hcLast=Date.now();await saveSettings();
     toast(`✓ ${nw.length} ${nw.length===1?t('activitat importada'):t('activitats importades')}${skip?' · '+skip+' '+t('ja hi eren'):''}${histOk?'':' · '+t('només els últims 30 dies')}`);
   }catch(e){logErr('Health Connect: '+(e.message||e));toast('Health Connect: '+errMsg(e))}}
@@ -57,6 +57,6 @@ async function hcAuto(){const H=HC();if(!IS_APK||!H||!S.settings.hcLast)return;
     const known=new Set([...S.workouts.filter(w=>w.hc).map(w=>w.hc),...(S.settings.gone||[]).filter(x=>x.startsWith('hc:')).map(x=>x.slice(3))]);const nw=[];
     for(const a of r.workouts||[]){const w=hcToWorkout(a);if(w&&typeof gearAuto==='function')gearAuto(w);if(!w||known.has(w.hc)||S.workouts.some(x=>Math.abs(x.start-w.start)<3*60000)||nw.some(x=>Math.abs(x.start-w.start)<3*60000))continue;nw.push(w)}
     S.settings.hcLast=Date.now();await saveSettings();
-    if(nw.length){await DB.putMany('workouts',nw);S.workouts.push(...nw);S.workouts.sort((a,b)=>b.start-a.start);invalidate();render(true);if(typeof gearCheck==='function')gearCheck();
+    if(nw.length){await DB.putMany('workouts',nw);S.workouts.push(...nw);S.workouts.sort((a,b)=>b.start-a.start);invalidate();render(true);if(typeof gearCheck==='function')gearCheck();if(typeof remindSync==='function')remindSync();
       toast(`⌚ ${nw.length} ${nw.length===1?t('activitat nova del rellotge'):t('activitats noves del rellotge')}`)}}catch(e){}}
 setTimeout(()=>{if(typeof S!=='undefined'&&S.settings)hcAuto()},8000);
