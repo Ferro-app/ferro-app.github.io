@@ -100,7 +100,7 @@ const ACT={startMenu:()=>startMenu(),
     if(v==='go')startWorkout({kind:'routine',r});
     else if(v==='edit')openRoutineEditor(r);
     else if(v==='cal')calAdd(r);
-    else if(v==='dup'){const c={...clone(r),id:'r_'+uid(),name:r.name+' (còpia)'};S.routines.splice(S.routines.indexOf(r)+1,0,c);S.routines.forEach((x,k)=>x.order=k);await DB.putMany('routines',S.routines)}
+    else if(v==='dup'){const c={...clone(r),id:'r_'+uid(),name:r.name+' ('+window.t('còpia')+')'};S.routines.splice(S.routines.indexOf(r)+1,0,c);S.routines.forEach((x,k)=>x.order=k);await DB.putMany('routines',S.routines)}
     else if(v==='move'){const f=await menuSheet('Mou a…',[{label:'Sense carpeta',icon:'folder',v:'_'},...S.folders.map(f=>({label:esc(f.name),icon:'folder',v:f.id}))]);if(f){r.folderId=f==='_'?null:f;await DB.put('routines',r)}}
     else if(v==='up'||v==='down'){const same=S.routines.filter(x=>(x.folderId||null)===(r.folderId||null));const k=same.indexOf(r);const o=same[v==='up'?k-1:k+1];if(o){const a=S.routines.indexOf(r),b=S.routines.indexOf(o);S.routines[a]=o;S.routines[b]=r;S.routines.forEach((x,j)=>x.order=j);await DB.putMany('routines',S.routines)}}
     else if(v==='share'){shareRoutine(r);return}

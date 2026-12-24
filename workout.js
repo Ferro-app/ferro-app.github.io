@@ -542,7 +542,7 @@ async function finishWorkout(){
     if(v==='disc'){discardWorkout(true);return}if(v!=='all')return}
   else if(und.length){const v=await menuSheet(`Tens ${und.length} ${und.length===1?'sèrie':'sèries'} sense marcar`,[{label:'Descarta les sèries no fetes',icon:'trash',v:'drop'},{label:'Marca-les com a fetes',icon:'check',v:'all'}]);if(!v)return;if(v==='drop')und.forEach(s=>s._drop=true)}
   w.exercises.forEach(x=>{x.sets.forEach((s,si)=>{if(!s.done&&!s._drop){const p=(x._prev||[])[si];['w','r','t','d'].forEach(f=>{if(s[f]==null&&p&&p[f]!=null)s[f]=p[f]});if(s.r==null&&s.rr)s.r=parseInt(s.rr);s.done=true}})});
-  const out={id:w.id,name:w.name||'Entrenament',start:w.start,end:Date.now(),routineId:w.routineId,notes:w.notes||'',
+  const out={id:w.id,name:w.name||window.t('Entrenament'),start:w.start,end:Date.now(),routineId:w.routineId,notes:w.notes||'',
     exercises:w.exercises.map(x=>({exId:x.exId,notes:x.notes||'',...(x.voice&&x.voice.length?{voice:x.voice}:{}),rest:x.rest??null,ss:x.ss??null,timer:x.timer||null,tmode:x.tmode||null,tempo:x.tempo||null,uni:!!x.uni,...(x.wu?{wu:1}:{}),sets:x.sets.filter(s=>s.done&&!s._drop).map(s=>{const o={type:s.type||'n'};['w','r','t','d','rpe','note'].forEach(f=>{if(s[f]!=null)o[f]=s[f]});return o})})).filter(x=>x.sets.length)};
   if(w.hr&&w.hr.length)out.hr=hrSummary(w.hr);
   if(w.gym)out.gym=w.gym; // el gimnàs triat en començar (abans es perdia en desar)
@@ -662,7 +662,7 @@ function openWorkoutEditor(w0){
   B.querySelector('[data-add]').onclick=async()=>{const ids=await pickExercises(true);if(!ids)return;ids.forEach(id=>W.exercises.push({exId:id,notes:'',sets:defaultSets(id,'routine')}));dirty=true;ctx.rerender()};
   L.sheet.querySelector('[data-x]').onclick=()=>{if(guard())closeSheet(L)};
   L.sheet.querySelector('[data-save]').onclick=async()=>{
-    W.name=B.querySelector('#wn').value.trim()||'Entrenament';const st=new Date(B.querySelector('#wd').value).getTime();if(st)W.start=st;
+    W.name=B.querySelector('#wn').value.trim()||window.t('Entrenament');const st=new Date(B.querySelector('#wd').value).getTime();if(st)W.start=st;
     W.end=W.start+Math.max(1,num(B.querySelector('#wm').value)||Math.round((w0.end-w0.start)/60000)||1)*60000;W.notes=B.querySelector('#wno').value.trim();
     W.exercises.forEach(x=>{x.sets=x.sets.filter(s=>['w','r','t','d'].some(f=>s[f]!=null));x.sets.forEach(s=>{delete s.done;delete s.r2})});W.exercises=W.exercises.filter(x=>x.sets.length);
     const i=S.workouts.findIndex(x=>x.id===W.id);if(i>=0)S.workouts[i]=W;else S.workouts.push(W);S.workouts.sort((a,b)=>b.start-a.start);invalidate();_prCache.clear();

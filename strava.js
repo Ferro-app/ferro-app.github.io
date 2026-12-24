@@ -79,13 +79,13 @@ async function stravaUpload(w,quiet){
   if(_stUp.has(w.id)){if(!quiet)toast(window.t('Pujant a Strava…'));return}_stUp.add(w.id);
   try{const tok=await stravaAccess();const hasData=(w.gps&&w.gps.tr&&w.gps.tr.length>1)||(w.hr&&w.hr.s&&w.hr.s.length>2);let id=null;
     if(!quiet)toast('Pujant a Strava…');
-    if(hasData){const fd=new FormData();fd.append('file',new Blob([toTCX(w)],{type:'application/xml'}),'ferro.tcx');fd.append('data_type','tcx');fd.append('name',w.name||'Entrenament');fd.append('description',stravaDesc(w));fd.append('external_id','ferro-'+w.id+(w.stravaRe?'-'+w.stravaRe:''));
+    if(hasData){const fd=new FormData();fd.append('file',new Blob([toTCX(w)],{type:'application/xml'}),'ferro.tcx');fd.append('data_type','tcx');fd.append('name',w.name||window.t('Entrenament'));fd.append('description',stravaDesc(w));fd.append('external_id','ferro-'+w.id+(w.stravaRe?'-'+w.stravaRe:''));
       let r=await fetch('https://www.strava.com/api/v3/uploads',{method:'POST',headers:{Authorization:'Bearer '+tok},body:fd});let j=await r.json();if(!r.ok)throw new Error(j.message||r.status);
       for(let i=0;i<20&&!j.activity_id&&!j.error;i++){await new Promise(z=>setTimeout(z,1500));r=await fetch('https://www.strava.com/api/v3/uploads/'+j.id,{headers:{Authorization:'Bearer '+tok}});j=await r.json()}
       if(j.error){const m=/duplicate of .*?(\d+)/i.exec(j.error);if(m)id=m[1];else throw new Error(j.error)}else id=j.activity_id;
       if(id)await fetch('https://www.strava.com/api/v3/activities/'+id,{method:'PUT',headers:{Authorization:'Bearer '+tok,'Content-Type':'application/json'},body:JSON.stringify({sport_type:stravaType(w),name:w.name||'Entrenament'})}).catch(()=>{})}
     else{const r=await fetch('https://www.strava.com/api/v3/activities',{method:'POST',headers:{Authorization:'Bearer '+tok,'Content-Type':'application/json'},
-        body:JSON.stringify({name:w.name||'Entrenament',sport_type:stravaType(w),start_date_local:new Date(w.start-new Date(w.start).getTimezoneOffset()*60000).toISOString().slice(0,19),elapsed_time:Math.max(60,Math.round((w.end-w.start)/1000)),description:stravaDesc(w),distance:w.gps?w.gps.dist||0:0,...(w.gps&&['treadmill','spin','rowerg','elliptical','swimpool'].includes(w.gps.sport)?{trainer:1}:{})})});
+        body:JSON.stringify({name:w.name||window.t('Entrenament'),sport_type:stravaType(w),start_date_local:new Date(w.start-new Date(w.start).getTimezoneOffset()*60000).toISOString().slice(0,19),elapsed_time:Math.max(60,Math.round((w.end-w.start)/1000)),description:stravaDesc(w),distance:w.gps?w.gps.dist||0:0,...(w.gps&&['treadmill','spin','rowerg','elliptical','swimpool'].includes(w.gps.sport)?{trainer:1}:{})})});
       const j=await r.json();if(!r.ok)throw new Error(j.message||r.status);id=j.id}
     if(id){w.strava={id:String(id),at:Date.now()};await DB.put('workouts',w);toast('✓ Penjat a Strava');render();if(!quiet)stravaAddImage(w)}
     else toast(window.t('Strava encara està processant l\'activitat. Mira-ho a Strava d\'aquí a una estona.'))
