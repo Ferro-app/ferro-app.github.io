@@ -1,4 +1,4 @@
-const APP_VERSION='v149';
+const APP_VERSION='v150';
 // a l'APK d'Android (Capacitor) hi ha connectors natius: GPS en segon pla, inici de sessió amb Google
 const IS_APK=!!(window.Capacitor&&window.Capacitor.isNativePlatform&&window.Capacitor.isNativePlatform());
 /* veu: el WebView d'Android no parla (speechSynthesis no fa res), a l'APK es fa servir la veu del sistema */
@@ -324,7 +324,9 @@ function autoRest(id){const e=exOf(id);if(e.cat==='mob')return 30;if(e.type==='d
   const big=['quads','hams','glutes','chest','lats','upper','lower','full'].includes(e.muscle);
   if(big&&['bar','smith','ez'].includes(e.equip))return 150;if(big&&['mach','db','kb','plate','cable'].includes(e.equip))return 105;
   if(['biceps','triceps','forearms','calves','abs','neck','abduct','adduct','traps'].includes(e.muscle)||(e.muscle==='shoulders'&&e.equip!=='bar'))return 60;return 90}
-const restFor=x=>x.rest??((S.settings.exRest||{})[x.exId]??(isCardio(x.exId)?0:S.settings.restAuto===false?S.settings.rest:autoRest(x.exId)));
+// qui ja havia triat un descans fix diferent del de sèrie (90 s) el conserva
+const restFixed=()=>S.settings.restAuto===false||(S.settings.restAuto==null&&S.settings.rest!==90);
+const restFor=x=>x.rest??((S.settings.exRest||{})[x.exId]??(isCardio(x.exId)?0:restFixed()?S.settings.rest:autoRest(x.exId)));
 function cleanTimer(t){if(!t||typeof t!=='object')return undefined;return {mode:t.mode==='int'?'int':'cd',rounds:Math.min(99,safeNum(t.rounds)||0),work:safeNum(t.work)||0,rest:safeNum(t.rest)||0,secs:safeNum(t.secs)||0}}
 function cleanBlock(x){const o={...x,exId:safeId(x&&x.exId,'c'),notes:safeStr(x&&x.notes),rest:safeNum(x&&x.rest),ss:x&&x.ss!=null?safeStr(x.ss,40).replace(/[^\w\-]/g,''):null,
   sets:Array.isArray(x&&x.sets)?x.sets.map(cleanSet):[]};
