@@ -106,7 +106,7 @@ async function gpsPickSport(){
   if(kind==='gpx'){importGPX();return}
   const list=kind==='gps'?SPORTS:SPORTS_NOGPS.filter(x=>x[0]!=='castells');
   const v=await menuSheet(kind==='gps'?'Esport amb GPS':'Esport sense GPS',list.map(s=>({label:`${s[2]}  ${s[1]}`,v:s[0]})));if(!v)return;
-  let name=sportOf(v).name;if(v==='custom'){name=await promptSheet('Quin esport?','','Ex: Surf, Escacs, Rem...','Comença');if(!name)return}
+  let name=window.t(sportOf(v).name);if(v==='custom'){name=await promptSheet('Quin esport?','','Ex: Surf, Escacs, Rem...','Comença');if(!name)return}
   let plan=null;if(kind==='gps'&&sportOf(v).mode==='pace'){const pk=await menuSheet(window.t('Com vols córrer?'),[{label:'🏃  '+window.t('Lliure'),v:'free'},...RUN_PLANS.map((p,i)=>({label:'🔁  '+window.t(p.n),v:'p'+i}))]);if(!pk)return;if(pk!=='free')plan=JSON.parse(JSON.stringify(RUN_PLANS[+pk.slice(1)]))}
   gpsBegin(v,name,plan,kind!=='gps');
 }
@@ -302,7 +302,7 @@ async function importGPX(){const f=await pickFile('.gpx,application/gpx+xml,appl
     const al=e&&e.textContent.trim()!==''?Math.round(+e.textContent):NaN;return [+(+p.getAttribute('lat')).toFixed(6),+(+p.getAttribute('lon')).toFixed(6),isFinite(al)?al:null,dt,0]}).filter(p=>isFinite(p[0])&&isFinite(p[1])&&Math.abs(p[0])<=90&&Math.abs(p[1])<=180);
   if(tr.length<2){toast('No he trobat cap recorregut al fitxer');return}
   const start=tm.find(x=>x)||Date.now();const end=[...tm].reverse().find(x=>x)||start;const st=trackStats(tr,sport);
-  const w={id:'g_'+uid(),name:nm||sportOf(sport).name,start,end:Math.max(end,start+1000),notes:'',routineId:null,exercises:[],src:'gpx',
+  const w={id:'g_'+uid(),name:nm||window.t(sportOf(sport).name),start,end:Math.max(end,start+1000),notes:'',routineId:null,exercises:[],src:'gpx',
     gps:{sport,dist:Math.round(st.dist),moving:Math.round(st.moving||(end-start)/1000),elapsed:Math.round((end-start)/1000),up:st.up,down:st.down,splits:st.splits,unit:st.unit,tr}};
   if(S.workouts.some(x=>x.gps&&Math.abs(x.start-w.start)<60000)){toast('Aquesta activitat ja hi és');return}
   S.workouts.push(w);S.workouts.sort((a,b)=>b.start-a.start);invalidate();await DB.put('workouts',w);render();toast(`✓ Importada: ${fKm(w.gps.dist)}`);pushView({v:'workout',id:w.id})}
