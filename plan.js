@@ -49,7 +49,7 @@ function raceSessions(R){if(!R)return [];const T=window.t;const vd=raceVdot(R);c
     const ramp=N>2?Math.min(1,i/Math.max(1,N-3)):1;let L=base+(peak-base)*ramp;if(rec)L*=.8;if(taper)L*=.65;
     const day=d=>{const x=new Date(ws);x.setDate(x.getDate()+((d+6)%7));return x.getTime()};
     const q=i%2===0?'T':'I';
-    if(last){out.push({t:day(days[0]),k:'E',ti:T('Suau curta'),de:`25 min ${T('a')} ${fPk(P.E)} + 4 ${T('acceleracions curtes')}`,min:25});
+    if(last){if(day(days[0])<raceT)out.push({t:day(days[0]),k:'E',ti:T('Suau curta'),de:`25 min ${T('a')} ${fPk(P.E)} + 4 ${T('acceleracions curtes')}`,min:25});
       if(day(days[1])<raceT)out.push({t:day(days[1]),k:'E',ti:T('Suau curta'),de:`20 min ${T('a')} ${fPk(P.E)}`,min:20});
       out.push({t:raceT,k:'R',ti:'🏁 '+T('Cursa'),de:R.goal?`${T('Objectiu')} ${fDur(R.goal)} (${fPk(R.goal/(R.d/1000))})`:T('Gaudeix-la!'),d:R.d});continue}
     if(q==='T'){const m=Math.round(Math.min(30,15+i*1.5)*(rec||taper?.7:1));out.push({t:day(days[0]),k:'T',ti:T('Tempo'),de:`10 min ${T('suau')} + ${m} min ${T('a')} ${fPk(P.T)} + 5 min ${T('suau')}`,min:m+15,plan:{n:`Tempo ${m} min`,wu:600,cd:300,rep:1,work:{t:m*60},rest:null}})}
