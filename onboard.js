@@ -26,6 +26,7 @@ function onboarding(){
       <div class="col" style="gap:10px;margin-top:16px">
         <button class="btn block" data-ob="hevy">📥 Importa el meu historial de Hevy</button>
         <button class="btn block" data-ob="backup">♻️ Restaura una còpia de Ferro</button>
+        <button class="btn block" data-ob="tut">📖 ${t('Mira el tutorial')}</button>
         <button class="btn block" data-ob="tpl">🌱 Programes per començar i rutines fetes</button>
         ${!isStandalone()?`<button class="btn block" data-ob="install">📲 Instal·la l'app al mòbil</button>`:''}
         <button class="btn pri block big" data-ob="go">${t('SOM-HI!')} 🔥</button></div>`];
@@ -61,6 +62,7 @@ function onboarding(){
         if(S.workouts.length||S.routines.length||S.settings!==s){done=true;await onboardDone();closeSheet(L);render(true);toast(t('Hola de nou! Ja tens totes les teves dades.'));return}
         if(!D.name&&FB.user.displayName){D.name=FB.user.displayName.split(' ')[0];s.name=D.name}step++;draw()}}
     else if(a==='hevy'){await finish();importHevy()}
+    else if(a==='tut'){await finish();tutorialSheet()}
     else if(a==='backup'){await finish();importJSON()}
     else if(a==='tpl'){await finish();goTab('routines');routineTemplates()}
     else if(a==='install'){if(_installEvt){_installEvt.prompt();try{await _installEvt.userChoice}catch(x){}_installEvt=null;draw()}else installHelp()}});

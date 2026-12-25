@@ -189,6 +189,7 @@ function settingsSheet(){
   const PT={app:'Idioma i aparença',profile:'Perfil',train:'Entrenament',alerts:'Notificacions',gear:'Material i gimnasos',offline:'Sense connexió',adv:'Avançat',devices:'Connexions'};
   const L=openSheet({title:'Configuració',full:true,body:`
     <div id="smenu" class="card menu" style="padding:2px 12px">${SEC.map(([k,e,l,d])=>`<button data-sp="${k}"><span style="font-size:22px;width:30px;text-align:center">${e}</span><span class="grow" style="text-align:left"><b style="display:block">${l}</b><span class="small muted">${d}</span></span>${ic('right','dim')}</button>`).join('')}</div>
+    <div class="card menu" id="stut" style="padding:2px 12px;margin-top:10px"><button data-tut><span style="font-size:22px;width:30px;text-align:center">📖</span><span class="grow" style="text-align:left"><b style="display:block">${t('Tutorial')}</b><span class="small muted">${t('Com funciona tota l\'app, pas a pas')}</span></span>${ic('right','dim')}</button></div>
     <p class="tiny dim center" style="margin-top:16px" id="sver">Ferro ${APP_VERSION}</p>
     <button class="btn ghost sm" data-sback id="sbackb" hidden style="margin:-4px 0 4px;padding-left:0">${ic('back')} Configuració</button>
     ${panel('app',`<div class="card list" style="padding:0 12px;margin-bottom:12px"><div class="li"><div class="grow"><b>${t('Lletra gran i botons grossos')}</b><div class="small muted">${t('Més fàcil de llegir i tocar mentre entrenes')}</div></div><label class="switch"><input type="checkbox" id="sbig" ${s.bigUi?'checked':''}><span></span></label></div></div><div class="field"><label data-notr>Idioma · Language</label><div class="seg" id="slang" data-notr>${Object.entries(LANGS).map(([k,v])=>`<button data-l="${k}" class="${LANG===k?'on':''}">${v}</button>`).join('')}</div></div>
@@ -237,10 +238,10 @@ function settingsSheet(){
     <button class="btn bad block" id="swipe">${ic('trash')} Esborra totes les dades</button>`)}`,onClose:()=>render(true)});
   const B=L.body;const save=()=>saveSettings();if(typeof bindRemind==='function')bindRemind(B);if(typeof bindNotif==='function')bindNotif(B);if(typeof bindGear==='function')bindGear(B);
   const show=k=>{if(k&&!GRP[k])k=Object.keys(GRP).find(g=>GRP[g].includes(k))||null;const ps=k?GRP[k]:[];
-    B.querySelector('#smenu').hidden=!!k;B.querySelector('#sver').hidden=!!k;B.querySelector('#sbackb').hidden=!k;
+    B.querySelector('#smenu').hidden=!!k;B.querySelector('#sver').hidden=!!k;B.querySelector('#stut').hidden=!!k;B.querySelector('#sbackb').hidden=!k;
     $$('.spanel',B).forEach(p=>{p.hidden=!ps.includes(p.dataset.p);p.querySelector('.spt').hidden=ps.length<2});
     const h=L.el.querySelector('.sh-head h2');if(h){const sec=SEC.find(x=>x[0]===k);h.textContent=sec?t(sec[2]):t('Configuració')}L.sheet.scrollTop=0;B.scrollTop=0;S.ui.setPanel=k||null};
-  B.addEventListener('click',e=>{const m=e.target.closest('[data-sp]');if(m){show(m.dataset.sp);return}if(e.target.closest('[data-sback]'))show(null)});
+  B.addEventListener('click',e=>{if(e.target.closest('[data-tut]')){closeSheet(L);tutorialSheet();return}const m=e.target.closest('[data-sp]');if(m){show(m.dataset.sp);return}if(e.target.closest('[data-sback]'))show(null)});
   if(S.ui.openPanel){show(S.ui.openPanel);S.ui.openPanel=null}
   B.querySelector('#slang').onclick=e=>{const b=e.target.closest('[data-l]');if(b&&b.dataset.l!==LANG)setLang(b.dataset.l)};
   B.querySelector('#sn').onchange=e=>{s.name=e.target.value.trim();save()};
