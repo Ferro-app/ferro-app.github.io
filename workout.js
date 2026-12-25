@@ -75,11 +75,18 @@ function bindEditor(root,obj,mode,onChange){
     const x=obj.exercises[+i.dataset.xi],s=x.sets[+i.dataset.si],t=xType(x),f=i.dataset.f,v=i.value;
     // si ja escrius a la sèrie d'un altre exercici, el descans s'ha acabat
     if(mode==='live'&&restEnd&&restXi&&x!==restXi&&!(x.ss!=null&&x.ss===restXi.ss)&&!s.done)ACT.restSkip(); // en una supersèrie, preparar l'altre exercici no atura el descans
+    // el temps es formata sol mentre escrius (130 → 1:30), perquè el teclat numèric no té «:»
+    if(f==='t'&&!/[.,]/.test(v)){const d=v.replace(/\D/g,'').replace(/^0+(?=\d)/,'').slice(0,6);const fm=d.length>4?`${d.slice(0,-4)}:${d.slice(-4,-2)}:${d.slice(-2)}`:d.length>2?`${d.slice(0,-2)}:${d.slice(-2)}`:d;if(fm!==v){i.value=fm;try{i.setSelectionRange(fm.length,fm.length)}catch(e){}}}
+    const si=+i.dataset.si,old=s[f];
     if(f==='w'){if(mode==='routine'&&/%\s*$/.test(v)){const p=num(v.replace('%',''));s.pct=p&&p>0&&p<=110?p:null;s.w=null}else{s.w=fromDisp(num(v));s.pct=null}}
     else if(f==='r'){if(mode==='routine'&&/\d\s*-\s*\d/.test(v)){const [a,b]=v.split('-').map(z=>parseInt(z));s.r=a;s.r2=b>a?b:null}else{s.r=num(v)==null?null:Math.round(num(v));s.r2=null}}
-    else if(f==='t'){s.t=parseDur(v)}
+    else if(f==='t'){s.t=parseDur(i.value)}
     else if(f==='d'){const d=num(v);s.d=d==null?null:t==='dist'?Math.round(d*1000):d}
     else if(f==='rpe'){const r=num(v);s.rpe=r==null?null:S.settings.rir?Math.min(10,Math.max(5,10-r)):Math.min(10,Math.max(1,r))}
+    // les sèries següents del mateix tipus que tenien el mateix valor (o cap) s'actualitzen també
+    if(['w','r','t','d'].includes(f)&&s[f]!==old&&!s.pct){const wu=s.type==='w';
+      for(let j=si+1;j<x.sets.length;j++){const z=x.sets[j];if(z.done||(z.type==='w')!==wu||z.pct)continue;if(z[f]!==old&&z[f]!=null)break;
+        z[f]=s[f];if(f==='r')z.r2=s.r2||null;const el=root.querySelector(`input[data-f="${f}"][data-xi="${i.dataset.xi}"][data-si="${j}"]`);if(el&&el!==i)el.value=inVal(f,z,t)}}
     if(mode==='live'&&s.done&&s.pr){/* recalcula si canvien valors */s.pr=null}
     onChange(true);
   };
