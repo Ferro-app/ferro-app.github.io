@@ -127,6 +127,29 @@ function stravaToWorkout(a){
   if(+a.average_heartrate)w.hr={avg:Math.round(a.average_heartrate),max:Math.round(+a.max_heartrate||a.average_heartrate),min:null,s:[]};
   if(+a.kilojoules)w.kcal=Math.round(a.kilojoules/4.184/0.24);else if(+a.calories)w.kcal=Math.round(a.calories);
   return w}
+/* Dades completes d'una activitat de Strava: temps de cada punt, altitud del rellotge, pulsacions, calories i parcials.
+   La llista d'activitats només porta el recorregut simplificat, sense temps (Arnau, 25/12). */
+async function stravaFull(w,tok){const g=w&&w.gps;if(!g||!w.strava||!w.strava.id||g.st)return false;
+  tok=tok||await stravaAccess();const H={headers:{Authorization:'Bearer '+tok}},id=w.strava.id;
+  const r=await fetch(`https://www.strava.com/api/v3/activities/${id}/streams?keys=latlng,time,altitude,heartrate,distance&key_by_type=true`,H);
+  if(r.status===429)throw new Error('429');if(r.status===404){g.st=-1;return true}if(!r.ok)return false;
+  const j=await r.json().catch(()=>null);if(!j)return false;
+  const T=j.time&&j.time.data||[],LL=j.latlng&&j.latlng.data||[],A=j.altitude&&j.altitude.data||[],HR=j.heartrate&&j.heartrate.data||[];
+  if(LL.length>1&&LL.length===T.length){const tr=[];
+    for(let i=0;i<LL.length;i++){const p=LL[i];if(!p||!isFinite(p[0])||!isFinite(p[1]))continue;const dt=tr.length?Math.max(0,Math.round((T[i]-T[tr._i])*10)/10):0;
+      tr.push([+(+p[0]).toFixed(6),+(+p[1]).toFixed(6),A[i]!=null&&isFinite(A[i])?Math.round(A[i]*10)/10:null,dt,dt>60?1:0]);tr._i=i}
+    delete tr._i;if(tr.length>1){g.tr=tr;if(A.length){g.baro=1;const st=trackStats(tr,g.sport);if(!(g.up>0))g.up=st.up;g.down=st.down;g.upGps=g.up;g.downGps=g.down;delete g.dem}}}
+  if(HR.length&&HR.length===T.length){const arr=HR.map((b,i)=>[T[i],b]).filter(x=>x[1]>30);const h=hrSummary(arr);if(h){h.avg=w.hr&&w.hr.avg||h.avg;h.max=w.hr&&w.hr.max||h.max;w.hr=h}}
+  // detall: calories, parcials per km (temps en moviment, com Strava) i descripció
+  try{const d=await fetch(`https://www.strava.com/api/v3/activities/${id}`,H);if(d.ok){const a=await d.json();
+    if(+a.calories>0)w.kcal=Math.round(+a.calories);
+    const sp=(a.splits_metric||[]).filter(x=>x&&x.distance>=950);if(sp.length){g.splits=sp.map(x=>Math.round(x.moving_time*1000/x.distance));g.unit=1000;g.splitHr=sp.map(x=>x.average_heartrate?Math.round(x.average_heartrate):null)}
+    if(a.description&&!w.notes)w.notes=String(a.description).slice(0,2000);if(a.device_name)w.strava.dev=String(a.device_name).slice(0,60)}}catch(e){}
+  g.st=1;return true}
+/* activitats de Strava importades abans de la v162 (només tenien el recorregut simplificat): s'actualitzen poc a poc */
+async function stravaUpgrade(max){if(!stravaReady()||!navigator.onLine)return 0;const L=S.workouts.filter(w=>w.src==='strava'&&w.gps&&!w.gps.st&&w.strava&&w.strava.id).slice(0,max||4);if(!L.length)return 0;
+  let n=0;try{const tok=await stravaAccess();for(const w of L){if(await stravaFull(w,tok)){await DB.put('workouts',w);n++}}}catch(e){}
+  if(n){invalidate();if(typeof _gapC!=='undefined')_gapC.clear();render(true)}return n}
 async function stravaImport(autoFrom){const auto=typeof autoFrom==='number';const say=m=>{if(!auto)toast(m)};
   if(!stravaReady()){say('Primer connecta Strava a Configuració → Strava');return}
   const v=auto?1:await menuSheet('Importar de Strava',[{label:'Últims 30 dies',v:30},{label:'Últims 3 mesos',v:90},{label:'Últim any',v:365},{label:'Tot',v:99999}]);if(!v)return;
@@ -152,6 +175,8 @@ async function stravaImport(autoFrom){const auto=typeof autoFrom==='number';cons
       if(tw){skip++;continue}
       nw.push(w)}
     if(!S.settings.stravaAuto){S.settings.stravaAuto=Date.now();saveSettings()}
+    // dades completes (temps, altitud, pulsacions) de les més recents; la resta, a poc a poc en obrir l'app
+    {let k=0;try{for(const x of [...rep,...nw].sort((a,b)=>b.start-a.start)){if(k>=15)break;if(x.gps&&x.gps.dist>0){k++;await stravaFull(x,tok)}}}catch(e){}}
     if(rep.length){await DB.putMany('workouts',rep);if(typeof _demTried!=='undefined')rep.forEach(x=>_demTried.delete(x.id));toast(`⌚ ${rep.length} ${window.t(rep.length===1?'activitat substituïda per la del rellotge':'activitats substituïdes per les del rellotge')}`);if(!nw.length){invalidate();render()}}
     if(!nw.length){if(!rep.length)say(`No hi ha activitats noves${skip?' ('+skip+' ja hi eren)':''}`);return}
     await DB.putMany('workouts',nw);S.workouts.push(...nw);S.workouts.sort((a,b)=>b.start-a.start);invalidate();render();if(typeof gearCheck==='function')gearCheck();if(typeof remindSync==='function')remindSync();
@@ -160,7 +185,7 @@ async function stravaImport(autoFrom){const auto=typeof autoFrom==='number';cons
   }catch(e){logErr('Strava import: '+e.message);say('Strava: '+errMsg(e))}}
 /* en obrir l'app (com a molt cada 20 minuts) entren soles les activitats noves de Strava dels últims 14 dies */
 async function stravaAuto(){try{if(S.active||(typeof G!=='undefined'&&G)||!navigator.onLine||!stravaReady()||S.settings.stravaAutoOff)return;const last=+localStorage.getItem('ferro-strava-auto')||0;if(Date.now()-last<20*60e3)return;
-  localStorage.setItem('ferro-strava-auto',String(Date.now()));await stravaImport(Date.now()-14*DAY)}catch(e){}}
+  localStorage.setItem('ferro-strava-auto',String(Date.now()));await stravaImport(Date.now()-14*DAY);await stravaUpgrade(4)}catch(e){}}
 setTimeout(()=>{if(typeof S!=='undefined'&&S.settings)stravaAuto()},10000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&typeof S!=='undefined'&&S.settings&&!S.active)setTimeout(stravaAuto,3000)});
 
