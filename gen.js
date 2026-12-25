@@ -105,7 +105,7 @@ function genWorkout(o,seed=Math.random()){
       .filter(id=>okEx(id));
     const id=C.length?C[Math.floor(R()*C.length)]:null;const [w,rs]=int==='low'?[20,20]:int==='high'?[30,10]:[20,10];
     if(id)ex.push({exId:id,tmode:'dur',notes:'',rest:0,ss:null,timer:{mode:'int',rounds:8,work:w,rest:rs},sets:Array.from({length:8},()=>({type:'n',w:null,r:null,t:w,d:null}))})}
-  return {name:`⚡ ${plan.n} · ${o.min} min`,exercises:ex};
+  return {name:`⚡ ${t(plan.n)} · ${o.min} min`,exercises:ex};
 }
 function genSheet(){
   const o=Object.assign({min:45,focus:'full',sport:'run',eq:'gym',mat:[],lvl:'mid',int:'mid',cardio:'no',avoidSore:true},S.settings.gen||{});if(o.eq==='bw'){o.eq='home';o.mat=[]}else if(o.eq==='db'){o.eq='home';o.mat=['db']}delete o.shoulder;let seed=Math.random();let W=null;
