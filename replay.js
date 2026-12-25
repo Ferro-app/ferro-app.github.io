@@ -76,6 +76,6 @@ async function replayWorkout(id){
     btn.disabled=true;btn.textContent=t('Gravant…');
     rec.onstop=async()=>{btn.disabled=false;btn.innerHTML=`${ic('download')} ${t('Desa el vídeo')}`;if(stop)return;
       const type=(rec.mimeType||mime||'video/webm').split(';')[0];const blob=new Blob(chunks,{type});
-      await saveFile(`ferro-replay-${new Date(w.start).toISOString().slice(0,10)}.${type.includes('mp4')?'mp4':'webm'}`,blob,type)};
+      await saveFile(`ferro-replay-${ymdL(w.start)}.${type.includes('mp4')?'mp4':'webm'}`,blob,type)};
     rec.start(250);play(()=>setTimeout(()=>{try{rec.stop()}catch(err){}},300))};
 }

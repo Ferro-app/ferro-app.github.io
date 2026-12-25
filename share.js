@@ -70,7 +70,7 @@ async function shareCards(w){
   const car=L.body.querySelector('#shcar');car.innerHTML=cards.map((k,i)=>`<div class="shc"><img src="${k.cv.toDataURL('image/png')}" alt="" class="${k.n.includes('transparent')?'tr':''}"><div class="small muted" style="text-align:center;margin-top:6px">${k.n}</div></div>`).join('');
   const dots=L.body.querySelector('#shdots');dots.innerHTML=cards.map((_,i)=>`<i class="${i?'':'on'}"></i>`).join('');
   const cur=()=>Math.round(car.scrollLeft/car.clientWidth);car.onscroll=()=>{const i=cur();[...dots.children].forEach((d,j)=>d.classList.toggle('on',i===j))};
-  const blob=i=>new Promise(r=>cards[i].cv.toBlob(r,'image/png'));const fname=i=>`ferro-${cards[i].n.toLowerCase().replace(/[^a-z]+/g,'-')}-${new Date(w.start).toISOString().slice(0,10)}.png`;
+  const blob=i=>new Promise(r=>cards[i].cv.toBlob(r,'image/png'));const fname=i=>`ferro-${cards[i].n.toLowerCase().replace(/[^a-z]+/g,'-')}-${ymdL(w.start)}.png`;
   L.body.querySelector('#shgo').onclick=async()=>{const i=cur();shareImage(await blob(i),fname(i),w.name)};
   L.body.querySelector('#shsave').onclick=async()=>{const i=cur();shareImage(await blob(i),fname(i),w.name,true)};
   L.body.querySelector('#shtext').onclick=()=>{if(w.gps){const g=w.gps,sp=sportOf(g.sport);const t=`${sp.emo} ${w.name}\n${fDate(w.start)} · ${g.dist?fKm(g.dist)+' · ':''}${fDur(g.moving)}${g.dist?' · '+fPace(g.dist,g.moving,sp.mode):''}\n\n— Ferro`;shareText(t)}else shareWorkout(w)};
