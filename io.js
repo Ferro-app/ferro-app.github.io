@@ -157,7 +157,7 @@ async function exportCSV(){const T=window.t;const dec=v=>v==null||v===''?'':Stri
   [...S.workouts].sort((a,b)=>a.start-b.start).forEach(w=>{const d=new Date(w.start);const day=ymdL(w.start),hr=`${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`;
     if(w.gps){const sp=sportOf(w.gps.sport);rows.push([day,hr,w.name||sp.name,T(sp.name),1,'',  '','',Math.round(w.gps.moving||0),dec((w.gps.dist||0)/1000),'',w.notes||''])}
     w.exercises.forEach(x=>{let k=0;x.sets.forEach(s=>{if(s.done===false)return;k++;
-      rows.push([day,hr,w.name||'',exOf(x.exId).name,k,TY[s.type]||s.type||'normal',s.w!=null?dec(toDisp(+s.w)):'',s.r??'',s.t??'',s.d!=null?dec(s.d/1000):'',s.rpe??'',k===1?(x.notes||''):''])})})});
+      rows.push([day,hr,w.name||'',T(exOf(x.exId).name),k,TY[s.type]||s.type||'normal',s.w!=null?dec(toDisp(+s.w)):'',s.r??'',s.t??'',s.d!=null?dec(s.d/1000):'',s.rpe??'',k===1?(x.notes||''):''])})})});
   const csv='\ufeff'+rows.map(r=>r.map(q).join(';')).join('\r\n');
   await saveFile(`ferro-entrenaments-${stamp()}.csv`,csv,'text/csv;charset=utf-8')}
 
