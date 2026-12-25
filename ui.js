@@ -62,10 +62,11 @@ function toast(msg,cls=''){const t=$('#toast');t.className=cls;t.innerHTML=msg;r
 function undoToast(msg,fn){toast(`${msg} <button class="tundo" type="button">${window.t('Desfés')}</button>`,'undo');const el=$('#toast');clearTimeout(_toastT);
   const b=el.querySelector('.tundo');if(b)b.onclick=async()=>{b.onclick=null;clearTimeout(_toastT);el.classList.remove('show');try{await fn()}catch(e){logErr&&logErr('undo: '+e.message)}};
   _toastT=setTimeout(()=>el.classList.remove('show'),6000)}
+const isDiada=()=>{const d=new Date();return d.getMonth()===8&&d.getDate()===11};
 function confetti(){
   const c=document.createElement('canvas');c.className='confetti';document.body.appendChild(c);
   const W=c.width=innerWidth*devicePixelRatio,H=c.height=innerHeight*devicePixelRatio;const x=c.getContext('2d');
-  const cols=['#ff6b2c','#ffc83d','#2fc46b','#3b82f6','#ec4899','#fff'];
+  const cols=isDiada()?['#FCDD09','#DA121A','#FCDD09','#DA121A','#fff']:['#ff6b2c','#ffc83d','#2fc46b','#3b82f6','#ec4899','#fff'];
   const P=Array.from({length:140},()=>({x:W/2+(Math.random()-.5)*W*.3,y:H*.35,vx:(Math.random()-.5)*26,vy:-Math.random()*28-8,r:Math.random()*6+4,c:cols[Math.random()*cols.length|0],a:Math.random()*6,s:(Math.random()-.5)*.4}));
   let f=0;(function tick(){x.clearRect(0,0,W,H);P.forEach(p=>{p.x+=p.vx;p.y+=p.vy;p.vy+=.9;p.vx*=.985;p.a+=p.s;x.save();x.translate(p.x,p.y);x.rotate(p.a);x.fillStyle=p.c;x.fillRect(-p.r,-p.r/2,p.r*2,p.r);x.restore()});
     if(++f<110)requestAnimationFrame(tick);else c.remove()})();
@@ -161,6 +162,7 @@ VIEWS.home=()=>{
   const rec=recentPRs(30).slice(0,5);
   return `<div class="vhead"><div class="grow"><div class="muted small">${fDate(now)}</div><h1>${hi}${S.settings.name?', '+esc(String(S.settings.name).trim().split(/\s+/)[0]):''}</h1></div>
     ${typeof syncBadge==='function'?syncBadge():''}<button class="ibtn" data-a="exList" aria-label="Exercicis">${ic('dumb')}</button><button class="ibtn" data-a="settings">${ic('gear')}</button></div>
+  ${isDiada()?`<div class="senyera" role="img" aria-label="${esc(t('Senyera'))}"><span>11 ${esc(t('de setembre'))}</span></div>`:''}
   ${progState()?programBanner():''}
   ${typeof remindBanner==='function'?remindBanner():''}
   ${typeof apkBanner==='function'?apkBanner():''}
@@ -309,7 +311,7 @@ VIEWS.exercises=()=>{
   <div class="small muted" id="excount" style="margin:8px 4px 0"></div>
   <div class="card list" id="exlist" style="padding:4px 12px"></div>`;
 };
-AFTER.home=()=>{if(typeof xpCheckLevelUp==='function')setTimeout(xpCheckLevelUp,600);if(isBirthday()&&localStorage.getItem('ferro-bday')!==String(new Date().getFullYear())){localStorage.setItem('ferro-bday',String(new Date().getFullYear()));setTimeout(confetti,400)}};
+AFTER.home=()=>{if(isDiada()&&localStorage.getItem('ferro-diada')!==String(new Date().getFullYear())){localStorage.setItem('ferro-diada',String(new Date().getFullYear()));setTimeout(confetti,500)}if(typeof xpCheckLevelUp==='function')setTimeout(xpCheckLevelUp,600);if(isBirthday()&&localStorage.getItem('ferro-bday')!==String(new Date().getFullYear())){localStorage.setItem('ferro-bday',String(new Date().getFullYear()));setTimeout(confetti,400)}};
 AFTER.exercises=()=>{const i=$('#exq');let t=null;i.oninput=()=>{S.ui.exq=i.value;clearTimeout(t);t=setTimeout(fillExList,140)};fillExList()};
 const _coll=new Intl.Collator(LOC);const _sk=new WeakMap();
 const exKey=x=>{let k=_sk.get(x);if(!k||k.n!==x.name){k={n:x.name,s:norm(x.name+' '+(x.en||'')+' '+(x.es||'')+' '+(x.ca||''))};_sk.set(x,k)}return k.s};

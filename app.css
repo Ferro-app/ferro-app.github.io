@@ -482,3 +482,9 @@ html:has(.layer.open:not(.tmini)) #toast.show{transform:translate(-50%,0)}
 .hcmore{margin:6px 0 12px}.hcmore>summary{cursor:pointer;padding:10px 4px;list-style:none;text-align:center}.hcmore>summary::-webkit-details-marker{display:none}
 .smore{margin:4px 0 12px}.smore>summary{cursor:pointer;color:var(--tx2);font-size:14px;font-weight:650;padding:10px 2px}.smore[open]>summary{margin-bottom:6px}
 .tut{text-align:left}.tut .obhero,.tut h2{text-align:center}.tutl{padding-left:20px;margin:12px 0 16px;line-height:1.55}.tutl li{margin-bottom:8px}.tut .obdots i{cursor:pointer}
+
+/* Diada (11 de setembre): l'app es vesteix amb la senyera */
+html.diada{--ac:#DA121A!important;--ac2:#FCDD09!important;--acrgb:218,18,26!important;--hero1:#DA121A!important;--hero2:#e8541a!important;--hero3:#FCDD09!important}
+.senyera{height:54px;border-radius:14px;margin:-6px 0 14px;background:repeating-linear-gradient(180deg,#FCDD09 0 11.11%,#DA121A 11.11% 22.22%);display:flex;align-items:center;justify-content:center;box-shadow:0 4px 14px rgba(218,18,26,.25)}
+.senyera span{background:rgba(0,0,0,.55);color:#fff;font-weight:800;padding:4px 12px;border-radius:999px;font-size:14px;letter-spacing:.3px}
+html.diada #tabs{border-top:0;box-shadow:inset 0 3px 0 0 #FCDD09,inset 0 6px 0 0 #DA121A}
