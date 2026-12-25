@@ -155,7 +155,7 @@ VIEWS.home=()=>{
   const volT=thisW.reduce((a,w)=>a+wkStats(w).vol,0),volL=lastW.reduce((a,w)=>a+wkStats(w).vol,0);
   const goal=S.settings.weekGoal||3;const pct=Math.min(1,thisW.length/goal);
   const C=2*Math.PI*33;
-  const h=new Date().getHours();const hi=h<6?'Bona nit':h<13?'Bon dia':h<20?'Bona tarda':'Bona nit';
+  const h=new Date().getHours();const hi=holidayGreet(new Date())||(h<6?'Bona nit':h<13?'Bon dia':h<20?'Bona tarda':'Bona nit');
   const sug=(typeof calTodayRoutine==='function'&&calTodayRoutine())||suggestRoutine();
   const streak=weekStreak();
   const rec=recentPRs(30).slice(0,5);
@@ -600,3 +600,10 @@ function onboardHTML(){
 
 // tecla Esc: tanca el full de dalt (teclat i lectors de pantalla)
 document.addEventListener('keydown',e=>{if(e.key!=='Escape')return;const L=topSheet();if(L&&(!L.guard||L.guard())){e.preventDefault();closeSheet(L)}});
+
+/* dies de festa: l'inici felicita en lloc de dir bon dia */
+function easterDate(y){const a=y%19,b=Math.floor(y/100),c=y%100,d=Math.floor(b/4),e=b%4,f=Math.floor((b+8)/25),g=Math.floor((b-f+1)/3),h=(19*a+b-d-g+15)%30,i=Math.floor(c/4),k=c%4,l=(32+2*e+2*i-h-k)%7,m=Math.floor((a+11*h+22*l)/451),mo=Math.floor((h+l-7*m+114)/31),da=(h+l-7*m+114)%31+1;return new Date(y,mo-1,da)}
+function holidayGreet(d){const m=d.getMonth()+1,day=d.getDate(),k=m*100+day;
+  const F={1225:'Bon Nadal 🎄',1226:'Bon Sant Esteve',1231:'Bona entrada d\'any 🥂',101:'Bon any nou 🎉',106:'Bon dia de Reis 👑',423:'Bon Sant Jordi 🌹',623:'Bona revetlla 🎆',624:'Bon Sant Joan',911:'Bona Diada',1031:'Bona Castanyada 🌰'};
+  if(F[k])return F[k];const e=easterDate(d.getFullYear());const dd=Math.round((new Date(d.getFullYear(),m-1,day)-e)/864e5);
+  return dd===0||dd===1?'Bona Pasqua 🐣':null}
