@@ -41,7 +41,7 @@ const paceLbl=mode=>mode==='speed'?'Velocitat':'Ritme';
 function trackStats(tr,sport,scale){const k0=+scale>0?+scale:1;
   const sp=sportOf(sport);let dist=0,moving=0,up=0,down=0,lastAlt=null;const splits=[];let nextK=sp.mode==='swim'?100:1000,splitT=0,km=nextK;
   for(let i=1;i<tr.length;i++){const a=tr[i-1],b=tr[i];if(b[4])continue;const d=hav({lat:a[0],lon:a[1]},{lat:b[0],lon:b[1]}),dt=b[3];
-    if(dt>0&&d/dt>sp.max)continue;dist+=d*k0;if(d/Math.max(dt,1)>0.4)moving+=dt;splitT+=dt;
+    if(dt>0&&d/dt>sp.max)continue;dist+=d*k0;const mv=d/Math.max(dt,1)>0.4;if(mv)moving+=dt;if(mv)splitT+=dt;
     while(dist>=nextK){splits.push(Math.round(splitT));splitT=0;nextK+=km}
   }
   // desnivell: l'altitud del GPS del mòbil té molt de soroll (±10 m), així que primer es suavitza (mitjana d'uns 20 s) i després només compten canvis de més de 4 m
@@ -291,8 +291,10 @@ function gpsDetail(w){const g=w.gps,sp=sportOf(g.sport);const best=g.splits&&g.s
   ${g.splits&&g.splits.length?`<div class="card"><h3 style="margin-bottom:8px">Parcials per ${g.unit===100?'100 m':'km'}</h3>${g.splits.map((s,i)=>`<div class="row small" style="gap:10px;margin:5px 0"><span class="dim" style="width:28px">${g.unit===100?(i+1)*100:i+1}</span><div class="grow"><div style="height:8px;border-radius:4px;background:${s===best?'var(--ac)':'var(--card2)'};width:${Math.round(best/s*100)}%"></div></div><b style="width:70px;text-align:right">${sp.mode==='speed'?((g.unit/s)*3.6).toFixed(1).replace('.',DEC)+' km/h':fDur(s)}</b>${g.splitHr?`<span class="muted" style="width:44px;text-align:right">${g.splitHr[i]?'♥ '+g.splitHr[i]:''}</span>`:''}</div>`).join('')}</div>`:''}${gpsActions(w)}`}
 function gpsActions(w){return `<div class="col"><button class="btn block" data-a="shareCards" data-id="${w.id}">${ic('share')} Comparteix</button><button class="btn block" data-a="strava" data-id="${w.id}">${w.strava?'Veure a Strava':'Penja a Strava'}</button></div>`}
 /* ---------- GPX ---------- */
-function toGPX(w){const g=w.gps;let t=w.start;const pts=g.tr.map(p=>{t+=p[3]*1000;return `<trkpt lat="${p[0]}" lon="${p[1]}">${p[2]!=null?`<ele>${p[2]}</ele>`:''}<time>${new Date(t).toISOString()}</time></trkpt>`}).join('\n');
-  return `<?xml version="1.0" encoding="UTF-8"?>\n<gpx version="1.1" creator="Ferro" xmlns="http://www.topografix.com/GPX/1/1"><metadata><name>${esc(w.name)}</name><time>${new Date(w.start).toISOString()}</time></metadata><trk><name>${esc(w.name)}</name><type>${g.sport}</type><trkseg>\n${pts}\n</trkseg></trk></gpx>`}
+function toGPX(w){const g=w.gps;let t=w.start;const h=w.hr?hrClean(w.hr):[];let hi=0;
+  const hrAt=s=>{if(!h.length)return null;while(hi<h.length-1&&Math.abs(h[hi+1][0]-s)<=Math.abs(h[hi][0]-s))hi++;return Math.abs(h[hi][0]-s)<60?h[hi][1]:null};
+  const pts=g.tr.map(p=>{t+=p[3]*1000;const b=hrAt((t-w.start)/1000);return `<trkpt lat="${p[0]}" lon="${p[1]}">${p[2]!=null?`<ele>${p[2]}</ele>`:''}<time>${new Date(t).toISOString()}</time>${b?`<extensions><gpxtpx:TrackPointExtension><gpxtpx:hr>${b}</gpxtpx:hr></gpxtpx:TrackPointExtension></extensions>`:''}</trkpt>`}).join('\n');
+  return `<?xml version="1.0" encoding="UTF-8"?>\n<gpx version="1.1" creator="Ferro" xmlns="http://www.topografix.com/GPX/1/1" xmlns:gpxtpx="http://www.garmin.com/xmlschemas/TrackPointExtension/v1"><metadata><name>${esc(w.name)}</name><time>${new Date(w.start).toISOString()}</time></metadata><trk><name>${esc(w.name)}</name><type>${g.sport}</type><trkseg>\n${pts}\n</trkseg></trk></gpx>`}
 async function importGPX(){const f=await pickFile('.gpx,application/gpx+xml,application/xml,text/xml');if(!f)return;
   const doc=new DOMParser().parseFromString(await f.text(),'application/xml');const P=[...doc.getElementsByTagName('trkpt')].concat([...doc.getElementsByTagName('rtept')]);
   if(P.length<2){toast('No he trobat cap recorregut al fitxer');return}
@@ -306,5 +308,7 @@ async function importGPX(){const f=await pickFile('.gpx,application/gpx+xml,appl
   const start=tm.find(x=>x)||Date.now();const end=[...tm].reverse().find(x=>x)||start;const st=trackStats(tr,sport);
   const w={id:'g_'+uid(),name:nm||window.t(sportOf(sport).name),start,end:Math.max(end,start+1000),notes:'',routineId:null,exercises:[],src:'gpx',
     gps:{sport,dist:Math.round(st.dist),moving:Math.round(st.moving||(end-start)/1000),elapsed:Math.round((end-start)/1000),up:st.up,down:st.down,splits:st.splits,unit:st.unit,tr}};
+  {const hr=[];P.forEach((p,i)=>{if(tm[i]==null)return;const x=[...p.getElementsByTagName('*')].find(e=>/^(hr|heartrate)$/i.test(e.localName));const b=x?Math.round(+x.textContent):0;if(b>30&&b<240)hr.push([Math.round((tm[i]-start)/1000),b])});
+    if(hr.length>2&&typeof hrSummary==='function')w.hr=hrSummary(hr)}
   if(S.workouts.some(x=>x.gps&&Math.abs(x.start-w.start)<60000)){toast('Aquesta activitat ja hi és');return}
   S.workouts.push(w);S.workouts.sort((a,b)=>b.start-a.start);invalidate();await DB.put('workouts',w);render();toast(`✓ Importada: ${fKm(w.gps.dist)}`);pushView({v:'workout',id:w.id})}

@@ -30,8 +30,7 @@ async function hcImport(){
     const hrOk=(st.readAuthorized||[]).includes('heartRate');
     for(const a of all){const w=hcToWorkout(a);if(!w){skip++;continue}if(typeof gearAuto==='function')gearAuto(w);
       if(known.has(w.hc)||S.workouts.some(x=>Math.abs(x.start-w.start)<3*60000)||nw.some(x=>Math.abs(x.start-w.start)<3*60000)){skip++;continue}
-      if(hrOk)try{const s=await H.readSamples({dataType:'heartRate',startDate:new Date(w.start).toISOString(),endDate:new Date(w.end).toISOString(),limit:2000});
-        const b=(s.samples||[]).map(x=>+x.value).filter(x=>x>30&&x<240);if(b.length)w.hr={avg:Math.round(b.reduce((p,c)=>p+c,0)/b.length),max:Math.max(...b),min:Math.min(...b),s:[]}}catch(e){}
+      if(hrOk)await hcHr(H,w);
       nw.push(w)}
     if(!nw.length){toast(t('No hi ha activitats noves')+(skip?` (${skip} ${t('ja hi eren')})`:''));return}
     await DB.putMany('workouts',nw);S.workouts.push(...nw);S.workouts.sort((a,b)=>b.start-a.start);invalidate();render();if(typeof gearCheck==='function')gearCheck();if(typeof remindSync==='function')remindSync();
@@ -39,6 +38,10 @@ async function hcImport(){
     toast(`✓ ${nw.length} ${nw.length===1?t('activitat importada'):t('activitats importades')}${skip?' · '+skip+' '+t('ja hi eren'):''}${histOk?'':' · '+t('només els últims 30 dies')}`);
   }catch(e){logErr('Health Connect: '+(e.message||e));toast('Health Connect: '+errMsg(e))}}
 
+/* pulsacions de l'activitat, amb les mostres (per a la gràfica i les zones), no només la mitjana */
+async function hcHr(H,w){try{const r=await H.readSamples({dataType:'heartRate',startDate:new Date(w.start).toISOString(),endDate:new Date(w.end).toISOString(),limit:5000});
+  const arr=(r.samples||[]).map(x=>[Math.round((Date.parse(x.startDate)-w.start)/1000),Math.round(+x.value)]).filter(x=>x[1]>30&&x[1]<240&&x[0]>=0).sort((a,b)=>a[0]-b[0]);
+  const h=typeof hrSummary==='function'?hrSummary(arr):null;if(h)w.hr=h}catch(e){}}
 function hcToWorkout(a){
   const start=Date.parse(a.startDate),end=Date.parse(a.endDate);if(!start||!end||end<=start)return null;
   const el=Math.round((end-start)/1000),mv=Math.round(+a.duration||el);const strength=HC_STRENGTH.has(a.workoutType);
@@ -55,7 +58,8 @@ async function hcAuto(){const H=HC();if(!IS_APK||!H||!S.settings.hcLast)return;
   try{const st=await H.checkAuthorization({read:['workouts']});if(!(st.readAuthorized||[]).includes('workouts'))return;
     const r=await H.queryWorkouts({startDate:new Date(Math.max(S.settings.hcLast-2*DAY,Date.now()-14*DAY)).toISOString(),endDate:new Date().toISOString(),limit:100});
     const known=new Set([...S.workouts.filter(w=>w.hc).map(w=>w.hc),...(S.settings.gone||[]).filter(x=>x.startsWith('hc:')).map(x=>x.slice(3))]);const nw=[];
-    for(const a of r.workouts||[]){const w=hcToWorkout(a);if(w&&typeof gearAuto==='function')gearAuto(w);if(!w||known.has(w.hc)||S.workouts.some(x=>Math.abs(x.start-w.start)<3*60000)||nw.some(x=>Math.abs(x.start-w.start)<3*60000))continue;nw.push(w)}
+    const hrOk=((await H.checkAuthorization({read:['heartRate']}).catch(()=>({})))||{}).readAuthorized;const hrYes=Array.isArray(hrOk)&&hrOk.includes('heartRate');
+    for(const a of r.workouts||[]){const w=hcToWorkout(a);if(w&&typeof gearAuto==='function')gearAuto(w);if(!w||known.has(w.hc)||S.workouts.some(x=>Math.abs(x.start-w.start)<3*60000)||nw.some(x=>Math.abs(x.start-w.start)<3*60000))continue;if(hrYes)await hcHr(H,w);nw.push(w)}
     S.settings.hcLast=Date.now();await saveSettings();
     if(nw.length){await DB.putMany('workouts',nw);S.workouts.push(...nw);S.workouts.sort((a,b)=>b.start-a.start);invalidate();render(true);if(typeof gearCheck==='function')gearCheck();if(typeof remindSync==='function')remindSync();
       toast(`⌚ ${nw.length} ${nw.length===1?t('activitat nova del rellotge'):t('activitats noves del rellotge')}`)}}catch(e){}}

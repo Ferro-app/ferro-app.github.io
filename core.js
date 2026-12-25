@@ -1,4 +1,4 @@
-const APP_VERSION='v162';
+const APP_VERSION='v163';
 // a l'APK d'Android (Capacitor) hi ha connectors natius: GPS en segon pla, inici de sessió amb Google
 const IS_APK=!!(window.Capacitor&&window.Capacitor.isNativePlatform&&window.Capacitor.isNativePlatform());
 /* veu: el WebView d'Android no parla (speechSynthesis no fa res), a l'APK es fa servir la veu del sistema */
@@ -343,9 +343,9 @@ function cleanWorkout(w){if(!w||typeof w!=='object')return null;const o={...w,id
   routineId:w.routineId?safeId(w.routineId,'r'):null,exercises:Array.isArray(w.exercises)?w.exercises.map(cleanBlock):[]};
   if(o.gps&&typeof o.gps==='object'){o.gps={...o.gps,sport:safeStr(o.gps.sport,30).replace(/[^\w]/g,''),unit:safeNum(o.gps.unit)||1000}}else delete o.gps;
   if(o.gps){const g=o.gps;['dist','moving','elapsed','up','down'].forEach(k=>g[k]=safeNum(g[k])||0);g.splits=Array.isArray(g.splits)?g.splits.map(x=>Array.isArray(x)?x.map(safeNum):safeNum(x)):[];
-    g.tr=Array.isArray(g.tr)?g.tr.filter(Array.isArray).map(p=>p.map(safeNum)):[];if(g.laps)g.laps=Array.isArray(g.laps)?g.laps.slice(0,200).filter(l=>l&&typeof l==='object').map(l=>({t:safeNum(l.t)||0,d:safeNum(l.d)||0,...(['wu','work','rest','cd'].includes(l.k)?{k:l.k}:{})})):undefined}
+    g.tr=Array.isArray(g.tr)?g.tr.filter(Array.isArray).map(p=>p.map(safeNum)):[];if('splitHr' in g)g.splitHr=Array.isArray(g.splitHr)?g.splitHr.map(safeNum):undefined;if(g.laps)g.laps=Array.isArray(g.laps)?g.laps.slice(0,200).filter(l=>l&&typeof l==='object').map(l=>({t:safeNum(l.t)||0,d:safeNum(l.d)||0,...(['wu','work','rest','cd'].includes(l.k)?{k:l.k}:{})})):undefined}
   if(o.hr){const h=o.hr;o.hr=h&&typeof h==='object'&&!Array.isArray(h)?{avg:safeNum(h.avg),max:safeNum(h.max),min:safeNum(h.min),s:Array.isArray(h.s)?h.s.filter(Array.isArray).map(p=>p.map(safeNum)):[]}:null}
-  if(o.strava)o.strava={id:String(safeNum(o.strava.id)||''),...(o.strava.imported?{imported:true}:{}),...(safeNum(o.strava.at)?{at:safeNum(o.strava.at)}:{})};if('hc' in o)o.hc=safeStr(o.hc,80).replace(/[^\w\-]/g,'');
+  if(o.strava)o.strava={id:String(safeNum(o.strava.id)||''),...(o.strava.imported?{imported:true}:{}),...(safeNum(o.strava.at)?{at:safeNum(o.strava.at)}:{}),...(o.strava.dev?{dev:safeStr(o.strava.dev,60)}:{}),...(safeNum(o.strava.ferroUp)?{ferroUp:String(safeNum(o.strava.ferroUp))}:{})};if('hc' in o)o.hc=safeStr(o.hc,80).replace(/[^\w\-]/g,'');
   if('pain' in o)o.pain=o.pain&&typeof o.pain==='object'?{lvl:o.pain.lvl==null?null:Math.max(0,Math.min(10,safeNum(o.pain.lvl)||0)),zone:safeStr(o.pain.zone,60),...(['l','r','b'].includes(o.pain.side)?{side:o.pain.side}:{})}:null;
   if('kcal' in o)o.kcal=safeNum(o.kcal);if('priv' in o)o.priv=o.priv===true;if('mood' in o)o.mood=o.mood==null?null:Math.max(1,Math.min(5,Math.round(safeNum(o.mood)||3)));return o}
 function cleanFolder(f){return f&&typeof f==='object'?{id:safeId(f.id,'f'),name:safeStr(f.name,80),order:safeNum(f.order)||0}:null}
