@@ -125,8 +125,10 @@ async function importHevyFile(file){
     if(!e){e={id:'c_'+uid(),name:exName,en:exName,muscle:'other',equip:'other',type:'wr',sec:[],custom:true,_seen:{w:0,r:0,t:0,d:0}};newEx.set(norm(exName),e)}
     if(e._seen){if(kg)e._seen.w++;if(reps)e._seen.r++;if(dur)e._seen.t++;if(km)e._seen.d++}
     const exKey=exName+'|'+(ci.ss>=0?r[ci.ss]:'')+'|'+(w.exercises.length&&w._last===exName?'':w.exercises.length);
-    let x=w._last===exName?w.exercises[w.exercises.length-1]:null;
-    if(!x){x={exId:e.id,notes:ci.notes>=0?r[ci.notes]||'':'',ss:ci.ss>=0&&r[ci.ss]!==''?+r[ci.ss]:null,sets:[]};w.exercises.push(x);w._last=exName}
+    const si=ci.si>=0?num(r[ci.si]):null;const ssv=ci.ss>=0&&r[ci.ss]!==''?+r[ci.ss]:null;
+    // el mateix exercici dues vegades seguides (p. ex. sèries soles i després en supersèrie) són dos blocs: set_index torna a 0
+    let x=w._last===exName&&!(si===0&&w.exercises[w.exercises.length-1].sets.length)&&w.exercises[w.exercises.length-1].ss===ssv?w.exercises[w.exercises.length-1]:null;
+    if(!x){x={exId:e.id,notes:ci.notes>=0?r[ci.notes]||'':'',ss:ssv,sets:[]};w.exercises.push(x);w._last=exName}
     const tp=(r[ci.type]||'normal').toLowerCase();
     const s={type:tp.startsWith('warm')?'w':tp.startsWith('fail')?'f':tp.startsWith('drop')?'d':'n'};
     if(kg!=null)s.w=round(kg,3);if(reps!=null)s.r=reps;if(dur!=null&&dur>0)s.t=dur;if(km!=null&&km>0)s.d=Math.round(km*1000);
@@ -139,6 +141,9 @@ async function importHevyFile(file){
     const n=norm(e.name);
     const guess=[['chest','bench|chest|fly|push up|pec'],['lats','pull|lat|chin'],['upper','row|face'],['shoulders','shoulder|lateral|overhead|press'],['biceps','curl'],['triceps','tricep|skull|dip'],['quads','squat|leg press|lunge|extension|step'],['hams','deadlift|leg curl|hamstring'],['glutes','glute|hip thrust|bridge'],['calves','calf'],['abs','crunch|plank|ab |abs|core|sit up|leg raise'],['cardio','run|bike|cycl|row(ing)? machine|walk|swim|elliptical|rope']];
     for(const [m,re] of guess)if(new RegExp(re).test(n)){e.muscle=m;break}});
+  // un exercici de repeticions que a Hevy es va fer per temps (p. ex. hollow rock 30 s): el bloc es marca "per temps"
+  byKey.forEach(w=>w.exercises.forEach(x=>{const e=S.ex.get(x.exId)||[...newEx.values()].find(n=>n.id===x.exId);if(!e||e.type!=='bw')return;
+    if(x.sets.length&&x.sets.every(s=>s.t&&!s.r))x.tmode='dur'}));
   const W=[...byKey.values()].map(w=>{delete w._ex;delete w._last;return w});
   const existing=new Set(S.workouts.map(w=>w.id));const existingStarts=new Set(S.workouts.map(w=>Math.round(w.start/60000)));
   const fresh=W.filter(w=>!existing.has(w.id)&&!existingStarts.has(Math.round(w.start/60000)));

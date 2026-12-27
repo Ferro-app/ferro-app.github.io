@@ -1,4 +1,4 @@
-const APP_VERSION='v163';
+const APP_VERSION='v164';
 // a l'APK d'Android (Capacitor) hi ha connectors natius: GPS en segon pla, inici de sessió amb Google
 const IS_APK=!!(window.Capacitor&&window.Capacitor.isNativePlatform&&window.Capacitor.isNativePlatform());
 /* veu: el WebView d'Android no parla (speechSynthesis no fa res), a l'APK es fa servir la veu del sistema */
@@ -281,6 +281,12 @@ function setPRs(s,t,R){
   else if(t==='dist'){if(s.d&&R.d&&s.d>R.d.v)out.push('distància')}
   return out;
 }
+/* rècords d'un exercici dins un entrenament: per a cada tipus, la sèrie que el bat de veritat (la millor de la sessió).
+   Abans es mostrava una sola sèrie amb tots els tipus (p. ex. "50 kg × 12 · pes" quan el pes màxim era la de 60 kg) */
+function exPRs(x,t,R){let Rr;try{Rr=JSON.parse(JSON.stringify(R))}catch(e){Rr=R}const by={};
+  x.sets.forEach(s=>{const p=setPRs(s,t,Rr);p.forEach(k=>by[k]=s);recAdd(Rr,{start:0,id:''},{sets:[s]},t)});
+  const kinds=Object.keys(by);if(!kinds.length)return null;const g=new Map();kinds.forEach(k=>{const s=by[k];if(!g.has(s))g.set(s,[]);g.get(s).push(k)});
+  return {kinds,txt:[...g].map(([s,ks])=>`${fmtSet(s,t)} · ${ks.join(', ')}`).join(' · ')}}
 /* músculs treballats (sèries efectives, secundaris compten 0.5) */
 function muscleSets(from,to=Infinity){
   const m={};
@@ -328,7 +334,7 @@ function autoRest(id){const e=exOf(id);if(e.cat==='mob')return 30;if(e.type==='d
 const restFixed=()=>S.settings.restAuto===false||(S.settings.restAuto==null&&S.settings.rest!==90);
 const restFor=x=>x.rest??((S.settings.exRest||{})[x.exId]??(isCardio(x.exId)?0:restFixed()?S.settings.rest:autoRest(x.exId)));
 function cleanTimer(t){if(!t||typeof t!=='object')return undefined;return {mode:t.mode==='int'?'int':'cd',rounds:Math.min(99,safeNum(t.rounds)||0),work:safeNum(t.work)||0,rest:safeNum(t.rest)||0,secs:safeNum(t.secs)||0}}
-function cleanBlock(x){const o={...x,exId:safeId(x&&x.exId,'c'),notes:safeStr(x&&x.notes),rest:safeNum(x&&x.rest),ss:x&&x.ss!=null?safeStr(x.ss,40).replace(/[^\w\-]/g,''):null,
+function cleanBlock(x){const o={...x,exId:safeId(x&&x.exId,'c'),notes:safeStr(x&&x.notes),rest:safeNum(x&&x.rest),ss:x&&x.ss!=null?(typeof x.ss==='number'&&isFinite(x.ss)?x.ss:safeStr(x.ss,40).replace(/[^\w\-]/g,'')):null,
   sets:Array.isArray(x&&x.sets)?x.sets.map(cleanSet):[]};
   // camps niats: només valors coneguts (dades que poden venir d'un enllaç o d'una còpia)
   if('timer' in o){const t=cleanTimer(o.timer);if(t)o.timer=t;else delete o.timer}

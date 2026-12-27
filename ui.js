@@ -104,7 +104,7 @@ function lineChart(pts,{fmt=v=>fmtN(v),xfmt=fDateS,h=190,bars=false,col,yfmt=nul
   return `<svg class="chart" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" data-ch="${id}" data-x0="${x0}" data-x1="${x1}" data-pl="${pl}" data-pr="${pr}" data-w="${W}">${g}${body}<line class="cur" y1="${pt}" y2="${H-pb}" stroke="var(--tx3)" stroke-dasharray="3 3" opacity="0"/></svg>
   <div class="tip" id="tip${id}">Màxim: <b>${fmt(best.y)}</b> · ${fDateS(best.x)}</div>`;
 }
-function fmtShort(v){const a=Math.abs(v);return a>=10000?Math.round(v/1000)+'k':a>=1000?(v/1000).toFixed(1)+'k':a>=100?Math.round(v):round(v,1)}
+function fmtShort(v){const a=Math.abs(v);return a>=10000?Math.round(v/1000)+'k':a>=1000?fmtN(v/1000,1)+'k':a>=100?Math.round(v):fmtN(v,1)} // coma decimal en català i castellà
 document.addEventListener('pointermove',chartTouch,{passive:true});
 document.addEventListener('pointerdown',chartTouch,{passive:true});
 function chartTouch(e){
@@ -250,8 +250,7 @@ function prAll(){const R=new Map(),T=[...S.workouts].sort((a,b)=>a.start-b.start
   while(i<T.length){let j=i;while(j<T.length&&T[j].start===T[i].start)j++;const grp=T.slice(i,j);
     for(const w of grp){if(_prCache.has(w.id))continue;const out=[];
       w.exercises.forEach(x=>{const r=R.get(x.exId);if(!r)return;const t=xType(x);
-        let best=null;x.sets.forEach(s=>{const p=setPRs(s,t,r.R);if(p.length&&(!best||p.length>best.p.length))best={s,p}});
-        if(best)out.push({exId:x.exId,at:w.start,wid:w.id,kinds:best.p,txt:`${fmtSet(best.s,t)} · ${best.p.join(', ')}`})});
+        const best=exPRs(x,t,r.R);if(best)out.push({exId:x.exId,at:w.start,wid:w.id,kinds:best.kinds,txt:best.txt})});
       _prCache.set(w.id,out)}
     for(const w of grp)w.exercises.forEach(x=>{let r=R.get(x.exId);if(!r){r={R:recNew()};R.set(x.exId,r)}recAdd(r.R,w,x,exOf(x.exId).type)});
     i=j}}
@@ -260,8 +259,7 @@ function workoutPRs(w){
   if(S.workouts.includes(w)&&S.workouts.length>30){prAll();if(_prCache.has(w.id))return _prCache.get(w.id)}
   const out=[];w.exercises.forEach(x=>{const t=xType(x);const R=records(x.exId,w.start,w.id);
     if(!exHistory(x.exId).some(h=>h.w.start<w.start))return; // primera vegada: no compta
-    let best=null;x.sets.forEach(s=>{const p=setPRs(s,t,R);if(p.length&&(!best||p.length>best.p.length))best={s,p}});
-    if(best)out.push({exId:x.exId,at:w.start,wid:w.id,kinds:best.p,txt:`${fmtSet(best.s,t)} · ${best.p.join(', ')}`})});
+    const best=exPRs(x,t,R);if(best)out.push({exId:x.exId,at:w.start,wid:w.id,kinds:best.kinds,txt:best.txt})});
   _prCache.set(w.id,out);return out;
 }
 function recentPRs(days){const from=Date.now()-days*DAY;return S.workouts.filter(w=>w.start>=from).flatMap(workoutPRs)}

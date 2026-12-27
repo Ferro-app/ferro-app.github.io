@@ -90,11 +90,12 @@ function genWorkout(o,seed=Math.random()){
   const ex=out.map(mk);
   // omple el temps que has triat: les sèries curtes (planxes, abdominals) duren molt menys que els 2 minuts estimats.
   // Temps d'una sèrie = treball (o ~3,5 s per repetició) + descans, i ~40 s per canviar d'exercici (Arnau, 19/12: 15 min en sortien 5)
-  const est=()=>ex.reduce((a,x)=>a+40+x.sets.reduce((b,z)=>b+(z.t||((z.r||10)+(z.r2||z.r||10))/2*3.5)+x.rest,0),0);
-  const target=work*60*0.9;let guard=0;
+  // mateix càlcul que routineMins (comprovat amb 40 entrenaments reals: error típic 13 %; l'anterior sobreestimava uns 20 min)
+  const est=()=>ex.reduce((a,x)=>a+x.sets.length*45+Math.max(0,x.sets.length-1)*x.rest+x.sets.reduce((b,z)=>b+(+z.t||0),0),0);
+  const target=work*60*0.95;let guard=0;
   while(est()<target&&guard++<30){let added=false;
     if(ex.length<9)for(const slot of plan.s){const r=pickFrom(slot);if(r){used.add(r.id);out.push(r);ex.push(mk(r));added=true;break}}
-    if(!added){const x=ex.filter(x=>x.sets.length<4).sort((a,b)=>a.sets.length-b.sets.length)[0];if(!x)break;x.sets.push({...x.sets[0]})}}
+    if(!added){const x=ex.filter(x=>x.sets.length<(o.min>=75?5:4)).sort((a,b)=>a.sets.length-b.sets.length)[0];if(!x)break;x.sets.push({...x.sets[0]})}}
   if(o.min>=30){const wu=['Jumping Jacks (Warm Up)',"World's Greatest Stretch"].map(tplExId).filter(Boolean);
     wu.reverse().forEach(id=>{const e=exOf(id);ex.unshift({exId:id,notes:'',rest:0,ss:null,timer:null,sets:[{type:'w',w:null,r:e.type==='dur'?null:5,t:e.type==='dur'?60:null,d:null}]})})}
   if(cardio==='end'){const C=(o.eq==='gym'?['Treadmill','Indoor Cycling','Rowing Machine','Elliptical Trainer','Stair Machine (Steps)']:['Run Interval','Brisk Walk','Jump Rope']).map(tplExId).filter(Boolean)

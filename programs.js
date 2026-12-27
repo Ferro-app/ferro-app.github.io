@@ -30,8 +30,10 @@ const PROGRAMS=[
   r:[{n:'Assegut A (manuelles)',x:[['Seated Overhead Press (Dumbbell)',3,'8-12',75],['Seated Lateral Raise (Dumbbell)',3,'10-15',60],['Hammer Curl (Dumbbell)',3,'10-12',60],['Seated Triceps Press',3,'10-12',60],['Seated Chair Spinal Twist',2,30,30],['Seated Calf Stretch',2,30,30]]},
      {n:'Assegut B (màquines)',x:[['Chest Press (Machine)',3,'8-12',90],['Lat Pulldown (Cable)',3,'8-12',90],['Seated Row (Machine)',3,'8-12',90],['Seated Shoulder Press (Machine)',2,'10-12',75],['Seated Chest Flys (Cable)',2,'12-15',60],['Seated Incline Curl (Dumbbell)',2,'10-12',60]]}]},
 ];
+/* noms de les rutines dels programes en l'idioma de l'app ("Setmana 2 · A", "5 km · setmana 3") */
+function progName(n){const T=window.t;return String(n).replace(/Natació/g,()=>T('Natació')).replace(/([Ss])etmana/g,(m,c)=>{const w=T('Setmana');return c==='s'?w.toLowerCase():w})}
 function progRoutine(p,t,folderId,i){
-  return {id:'r_'+uid(),name:t.n,folderId,order:S.routines.length+i,notes:t.d||'',exercises:t.x.map(([en,n,v,rest,pct])=>{const id=tplExId(en);if(!id)return null;const e=S.ex.get(id);
+  return {id:'r_'+uid(),name:progName(t.n),folderId,order:S.routines.length+i,notes:t.d||'',exercises:t.x.map(([en,n,v,rest,pct])=>{const id=tplExId(en);if(!id)return null;const e=S.ex.get(id);
     const set=()=>{const s={type:'n',w:null,r:null,t:null,d:null};if(e.type==='dur')s.t=v;else if(e.type==='dist')s.d=v;else if(typeof v==='string'&&v.includes('-')){const [a,b]=v.split('-');s.r=+a;s.r2=+b}else s.r=+v;if(pct)s.pct=pct;return s};
     return {exId:id,notes:pct?`${pct}% ${window.t('del teu 1RM. Si encara no en tens, tria un pes que et deixi 2-3 reps a la reserva.')}`:'',rest:rest??60,ss:null,timer:null,sets:Array.from({length:n},set)}}).filter(Boolean)};
 }
@@ -39,11 +41,11 @@ async function addProgram(i){
   const p=PROGRAMS[i];let f=S.folders.find(x=>x.name===p.n);
   if(!f){f={id:'f_'+uid(),name:p.n,order:S.folders.length};S.folders.push(f);await DB.put('folders',f)}
   const have=new Set(S.routines.filter(r=>r.folderId===f.id).map(r=>r.name));let k=0;
-  for(const t of p.r){if(have.has(t.n))continue;const r=progRoutine(p,t,f.id,k++);if(t===p.r[0]&&!r.notes)r.notes=p.d;S.routines.push(r);await DB.put('routines',r)}
+  for(const t of p.r){if(have.has(t.n)||have.has(progName(t.n)))continue;const r=progRoutine(p,t,f.id,k++);if(t===p.r[0]&&!r.notes)r.notes=p.d;S.routines.push(r);await DB.put('routines',r)}
   return k;
 }
 function programsHTML(){const has=p=>S.folders.some(f=>f.name===p.n);
   return PROGRAMS.map((p,i)=>{const ex=p.r[0].x.map(([en])=>{const id=tplExId(en);return id?exOf(id).name:''}).filter(Boolean);
     return `<div class="card" style="margin-bottom:10px"><div class="row"><span style="font-size:26px">${p.emo}</span><b class="grow">${esc(p.n)}</b><button class="btn sm ${has(p)?'':'pri'}" data-prog="${i}">${has(p)?'Afegit ✓':'Afegeix'}</button></div>
-    <p class="small muted" style="margin:6px 0">${esc(p.d)}</p><div class="small dim">${p.r.length} ${p.r.length===1?'rutina':'rutines'} · ${esc(p.r.map(r=>r.n).slice(0,4).join(' · '))}${p.r.length>4?' …':''}</div></div>`}).join('')}
+    <p class="small muted" style="margin:6px 0">${esc(p.d)}</p><div class="small dim"><span data-notr>${p.r.length} ${window.t(p.r.length===1?'rutina':'rutines')} · ${esc(p.r.map(r=>progName(r.n)).slice(0,4).join(' · '))}</span>${p.r.length>4?' …':''}</div></div>`}).join('')}
 function bindPrograms(L){L.body.addEventListener('click',async e=>{const b=e.target.closest('[data-prog]');if(!b)return;const n=await addProgram(+b.dataset.prog);b.textContent='Afegit ✓';b.classList.remove('pri');toast(n?'Programa afegit ✓ El tens a Rutines':'Ja el tenies');render(true)})}

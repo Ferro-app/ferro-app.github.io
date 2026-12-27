@@ -141,7 +141,7 @@ function gpsStartWatch(){
     G._accOk=G._accOk?G._accOk*0.9+p.acc*0.1:p.acc;
     p=gpsKalman(p);
     const last=G.tr[G.tr.length-1];const lt=G._lt||G.start;const dt=Math.max(0,Math.round((p.t-lt)/100)/10);
-    if(last){const d=hav({lat:last[0],lon:last[1]},p);if(d<Math.max(2,p.acc*0.3))return;if(p.spd!=null&&p.spd<0.4&&d<p.acc*1.5)return;if(dt>0&&d/dt>sportOf(G.sport).max)return;G.dist+=d}
+    if(last){const d=hav({lat:last[0],lon:last[1]},p);if(d<(p.spd!=null?Math.max(1,p.acc*0.15):Math.max(2,p.acc*0.3)))return; /* amb velocitat del GPS (parat = spd<0.4, a sota) el pas mínim és més curt: a les corbes es perdia ~1,5 % (cursa real del 18/12) */if(p.spd!=null&&p.spd<0.4&&d<p.acc*1.5)return;if(dt>0&&d/dt>sportOf(G.sport).max)return;G.dist+=d}
     G.tr.push([+p.lat.toFixed(6),+p.lon.toFixed(6),p.alt!=null?Math.round(p.alt):null,last?dt:0,G._resumed?1:0]);G._resumed=0;G._lt=p.t;
     gpsAnnounce();gpsSave();gpsRender(true)},
   e=>{if(e.code===1&&!e.quiet)toast('Cal permís d\'ubicació per fer servir el GPS');else if(e.code===2&&!G._warned){G._warned=1;toast('GPS sense senyal. Surt a l\'exterior.')}gpsRender()});

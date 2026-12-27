@@ -573,7 +573,9 @@ function lastSameCompare(w){const prev=S.workouts.find(o=>o.id!==w.id&&!o.gps&&o
 /* exercici per exercici: la millor sèrie d'avui contra la de l'última vegada (pes o repeticions) */
 function exCompare(w,prev){const best=x=>{let b=null;(x.sets||[]).forEach(s=>{if(!isWork(s)||s.done===false)return;const w0=+s.w||0,r=+s.r||0;if(!r&&!w0)return;const e=w0?e1rm(w0,r||1):r;if(!b||e>b.e)b={e,w:w0,r}});return b};
   const up=[],down=[];
-  w.exercises.forEach(x=>{if(isCardio(x.exId)||x.wu)return;const y=prev.exercises.find(z=>z.exId===x.exId);if(!y)return;const A=best(x),B=best(y);if(!A||!B)return;
+  // el mateix exercici en dos blocs (p. ex. sèries soles i després en supersèrie) surt una sola vegada, amb la millor sèrie
+  const all=(o,id)=>({sets:o.exercises.filter(z=>z.exId===id&&!z.wu).flatMap(z=>z.sets||[])});const seen=new Set();
+  w.exercises.forEach(x=>{if(isCardio(x.exId)||x.wu||seen.has(x.exId))return;seen.add(x.exId);if(!prev.exercises.some(z=>z.exId===x.exId))return;const A=best(all(w,x.exId)),B=best(all(prev,x.exId));if(!A||!B)return;
     const nm=esc(exOf(x.exId).name);let txt='';
     if(A.w&&B.w&&A.w!==B.w)txt=`${fW(B.w)} → <b>${fW(A.w)}</b>`;else if(A.r!==B.r)txt=`${B.r} → <b>${A.r}</b> ${t('reps')}${A.w?' · '+fW(A.w):''}`;
     if(!txt)return;(A.e>B.e*1.001?up:A.e<B.e*.999?down:[]).push(`<div class="row" style="gap:6px;margin-top:4px"><span style="color:${A.e>B.e?'var(--ok)':'var(--tx3)'}">${A.e>B.e?'▲':'▼'}</span><span class="grow ell">${nm}</span><span>${txt}</span></div>`)});
