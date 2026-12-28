@@ -218,6 +218,8 @@ async function hourly(env, base) {
       if (!qt && h >= 19 && nd.likeQ && nd.likeQ.n > 0) { const [title, body] = T.likes(nd.likeQ.n); if (p.likes) await push(env, uid, nd, { title, body, tag: 'likes' }); upd.likeQ = { n: 0 }; }
       const mail = nd.mail || {}; const sent = nd.mailed || {}; const em = typeof nd.email === 'string' && /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(nd.email) ? nd.email : '';
       if (em && env.BREVO_KEY) {
+        // es marca com a enviat ABANS d'enviar: si el Worker s'atura a mig camí (límits del pla gratuït), millor perdre un correu que enviar-lo cada hora
+        const claim = async () => { await fsPatch(env, 'notif/' + uid, { mailed: sent }); nd.mailed = JSON.parse(JSON.stringify(sent)); };
         const hi = `<p style="margin:0 0 14px">${esc(L.hi(String(nd.name || '').split(' ')[0]))}</p>`; const dg = nd.dg || {};
         // resum setmanal: dilluns a partir de les 8 h
         const mon = new Date(ln); mon.setUTCDate(ln.getUTCDate() - ((ln.getUTCDay() + 6) % 7)); const thisWk = ymd(mon);
@@ -225,20 +227,20 @@ async function hourly(env, base) {
         if (mail.week && ln.getUTCDay() === 1 && h >= 8 && sent.wk !== thisWk) {
           const s = dg.wk === ymd(prevMon) ? dg.w || {} : { n: 0 };
           const inner = hi + (s.n ? statsHtml(L, s, dg.unit) : `<p>${esc(L.none)}</p>`) + `<p style="font-size:14px;color:#444;margin:14px 0 0">${esc(L.streak(dg.streak || 0))} · ${esc(L.goal(dg.goal || 2))}</p>`;
-          const off = await unsubUrl(env, base, uid, 'week'); if (await sendMail(env, em, L.wk, mailHtml(L, L.wk, inner, off, await unsubUrl(env, base, uid, 'all')), off)) sent.wk = thisWk;
+          sent.wk = thisWk; await claim(); const off = await unsubUrl(env, base, uid, 'week'); await sendMail(env, em, L.wk, mailHtml(L, L.wk, inner, off, await unsubUrl(env, base, uid, 'all')), off);
         }
         // resum del mes: el dia 1 a partir de les 9 h
         const pm = new Date(Date.UTC(ln.getUTCFullYear(), ln.getUTCMonth() - 1, 1)); const pmKey = pm.toISOString().slice(0, 7);
         if (mail.month && ln.getUTCDate() === 1 && h >= 9 && sent.mo !== pmKey) {
           const s = dg.mo === pmKey ? dg.m || {} : { n: 0 };
           const inner = hi + (s.n ? statsHtml(L, s, dg.unit) : `<p>${esc(L.none)}</p>`);
-          const off = await unsubUrl(env, base, uid, 'month'); if (await sendMail(env, em, L.mo, mailHtml(L, L.mo, inner, off, await unsubUrl(env, base, uid, 'all')), off)) sent.mo = pmKey;
+          sent.mo = pmKey; await claim(); const off = await unsubUrl(env, base, uid, 'month'); await sendMail(env, em, L.mo, mailHtml(L, L.mo, inner, off, await unsubUrl(env, base, uid, 'all')), off);
         }
         // sol·licituds pendents si fa 3 dies que no obre l'app (com a molt un cop per setmana)
         if (mail.req && h >= 10 && h < 21 && Date.now() - (nd.seen || 0) > 3 * 864e5 && Date.now() - (sent.req || 0) > 7 * 864e5) {
           const rq = (await fsWhere(env, 'requests', 'to', uid)).filter(r => okId(r.from));
           if (rq.length) { const inner = hi + `<p>${esc(L.reqs)}</p><ul>${rq.slice(0, 10).map(r => `<li>${esc(String(r.fromName || '?').slice(0, 40))}</li>`).join('')}</ul>`;
-            const off = await unsubUrl(env, base, uid, 'req'); if (await sendMail(env, em, L.req, mailHtml(L, L.req, inner, off, await unsubUrl(env, base, uid, 'all')), off)) sent.req = Date.now(); }
+            sent.req = Date.now(); await claim(); const off = await unsubUrl(env, base, uid, 'req'); await sendMail(env, em, L.req, mailHtml(L, L.req, inner, off, await unsubUrl(env, base, uid, 'all')), off); }
         }
         if (JSON.stringify(sent) !== JSON.stringify(nd.mailed || {})) upd.mailed = sent;
       }
