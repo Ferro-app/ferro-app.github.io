@@ -227,10 +227,19 @@ function gpsCard(w){const g=w.gps,sp=sportOf(g.sport);
    l'altitud del GPS del mòbil al bosc o sota la pluja pot errar desenes de metres i infla el desnivell.
    S'envien punts cada ~40 m del recorregut (sense hora ni cap dada teva) i es guarda el perfil. */
 const _demTried=new Set();
+/* El mapa d'elevació (cel·les de ~90 m) fa dents de serra en camins de vall o de vessant: abans de sumar, mediana de 3 punts i mitjana de 5 (~200 m).
+   Comprovat amb el trail del 18/12: rellotge +353 m al mateix tram; mapa sense suavitzar +560, suavitzat +347. */
+function demSmooth(al){const n=al.length,m=al.map((_,i)=>{const a=al.slice(Math.max(0,i-1),i+2).sort((x,y)=>x-y);return a[a.length>>1]});
+  return m.map((_,i)=>{let s=0,k=0;for(let j=Math.max(0,i-2);j<=Math.min(n-1,i+2);j++){s+=m[j];k++}return s/k})}
+function demGain(al){let up=0,down=0,ref=al[0];for(const a of al){const dh=a-ref;if(dh>3){up+=dh;ref=a}else if(dh<-3){down-=dh;ref=a}}return {up:Math.round(up),down:Math.round(down)}}
 function demKeepWatch(g){g.up=g.upGps;g.down=g.downGps>0?g.downGps:(g.dem.up>0?Math.round(g.dem.down*g.up/g.dem.up):g.dem.down)}
 async function demFix(w,force){const g0=w&&w.gps;
   // activitats importades abans de la v139: tornar-hi el desnivell del rellotge
   if(g0&&w.src==='strava'&&g0.dem&&g0.upGps!=null&&g0.up!==g0.upGps){demKeepWatch(g0);DB.put('workouts',w).catch(()=>{});invalidate&&invalidate();return true}
+  // gravades abans de la v166: el desnivell del mapa sumava les dents de serra (fins al doble)
+  if(g0&&g0.dem&&!g0.dem.v&&Array.isArray(g0.dem.pts)&&g0.dem.pts.length>4){const sm=demSmooth(g0.dem.pts.map(p=>p[1]));const G=demGain(sm);
+    g0.dem={pts:g0.dem.pts.map((p,i)=>[p[0],Math.round(sm[i])]),up:G.up,down:G.down,v:2};if(w.src==='strava'&&g0.upGps!=null)demKeepWatch(g0);else if(!g0.baro){g0.up=G.up;g0.down=G.down}
+    DB.put('workouts',w).catch(()=>{});invalidate&&invalidate();return true}
 const g=w&&w.gps;if(!g||g.baro||!g.tr||g.tr.length<10||(g.dem&&!force)||S.settings.dem===false||_demTried.has(w.id)||['treadmill','swimpool','spin','elliptical','rowerg'].includes(g.sport))return false;
   _demTried.add(w.id);const k=+g.scale||1;const pts=[];let d=0,next=0;const tr=g.tr;
   for(let i=0;i<tr.length;i++){if(i>0&&!tr[i][4])d+=hav({lat:tr[i-1][0],lon:tr[i-1][1]},{lat:tr[i][0],lon:tr[i][1]})*k;
@@ -239,9 +248,9 @@ const g=w&&w.gps;if(!g||g.baro||!g.tr||g.tr.length<10||(g.dem&&!force)||S.settin
   try{const al=[];for(let i=0;i<pts.length;i+=100){const c=pts.slice(i,i+100);
       const r=await fetch(`https://api.open-meteo.com/v1/elevation?latitude=${c.map(p=>p[1]).join(',')}&longitude=${c.map(p=>p[2]).join(',')}`);if(!r.ok)return false;
       const j=await r.json();if(!j||!Array.isArray(j.elevation)||j.elevation.length!==c.length||j.elevation.some(v=>typeof v!=="number"||!isFinite(v)))return false;al.push(...j.elevation)}
-    // pujada i baixada amb una mica d'histèresi (3 m) perquè el soroll del model no sumi
-    let up=0,down=0,ref=al[0];for(const a of al){const dh=a-ref;if(dh>3){up+=dh;ref=a}else if(dh<-3){down-=dh;ref=a}}
-    g.dem={pts:pts.map((p,i)=>[p[0],Math.round(al[i])]),up:Math.round(up),down:Math.round(down)};
+    // suavitzat i pujada/baixada amb una mica d'histèresi (3 m) perquè el soroll del model no sumi
+    const sm=demSmooth(al),G=demGain(sm);
+    g.dem={pts:pts.map((p,i)=>[p[0],Math.round(sm[i])]),up:G.up,down:G.down,v:2};
     if(g.upGps==null){g.upGps=g.up;g.downGps=g.down}
     // del rellotge (Strava): el seu desnivell és de baròmetre i és millor; el mapa només serveix per a la gràfica i la baixada que no ve d'Strava
     if(w.src==='strava')demKeepWatch(g);else{g.up=g.dem.up;g.down=g.dem.down}
