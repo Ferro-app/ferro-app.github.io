@@ -87,8 +87,9 @@ const ACT={startMenu:()=>startMenu(),
   newFolder:async()=>{const n=await promptSheet('Nova carpeta','','Ex: Bloc d\'hivern','Crea');if(!n)return;const f={id:'f_'+uid(),name:n,order:S.folders.length};S.folders.push(f);await DB.put('folders',f);render(true)},
   toggleFolder:(el,ev)=>{if(ev.target.closest('[data-a="folderMenu"]'))return;S.ui.closedF=S.ui.closedF||{};S.ui.closedF[el.dataset.id]=!S.ui.closedF[el.dataset.id];render(true)},
   folderMenu:async el=>{const f=S.folders.find(x=>x.id===el.dataset.id);const i=S.folders.indexOf(f);
-    const v=await menuSheet(esc(f.name),[{label:'Fes-ne un programa de setmanes',icon:'calc',v:'prog'},{label:'Canvia el nom',icon:'edit',v:'ren'},i>0?{label:'Mou amunt',icon:'up',v:'up'}:null,i<S.folders.length-1?{label:'Mou avall',icon:'down',v:'down'}:null,{label:'Elimina la carpeta',icon:'trash',v:'del',bad:true}]);
+    const v=await menuSheet(esc(f.name),[{label:'Fes-ne un programa de setmanes',icon:'calc',v:'prog'},S.settings.coachOn&&!f.id.startsWith('f_co_')?{label:window.t('Assigna-la a alumnes'),icon:'users',v:'asg'}:null,{label:'Canvia el nom',icon:'edit',v:'ren'},i>0?{label:'Mou amunt',icon:'up',v:'up'}:null,i<S.folders.length-1?{label:'Mou avall',icon:'down',v:'down'}:null,{label:'Elimina la carpeta',icon:'trash',v:'del',bad:true}]);
     if(v==='prog'){programForm(f.id);return}
+    if(v==='asg'){const L=S.routines.filter(r=>r.folderId===f.id).map(r=>r.id);if(L.length)coachAssignFlow(L,null);else toast(window.t('Aquesta carpeta és buida'));return}
     if(v==='ren'){const n=await promptSheet('Nom de la carpeta',f.name);if(n){f.name=n;await DB.put('folders',f)}}
     else if(v==='up'||v==='down'){S.folders.splice(i,1);S.folders.splice(v==='up'?i-1:i+1,0,f);S.folders.forEach((x,k)=>x.order=k);await DB.putMany('folders',S.folders)}
     else if(v==='del'){if(!await confirmSheet('Eliminar la carpeta?','Les rutines de dins no s\'esborren: passen a "Sense carpeta".','Elimina',true))return;
@@ -96,7 +97,8 @@ const ACT={startMenu:()=>startMenu(),
     render(true)},
   routineMenu:async el=>{const r=S.routines.find(x=>x.id===el.dataset.id);
     const v=await menuSheet(esc(r.name),[{label:'Comença',icon:'play',v:'go'},{label:'Edita',icon:'edit',v:'edit'},{label:'Duplica',icon:'copy',v:'dup'},{label:'Programa-la',icon:'clock',v:'cal'},S.folders.length?{label:'Mou a una carpeta',icon:'folder',v:'move'}:null,
-      {label:'Mou amunt',icon:'up',v:'up'},{label:'Mou avall',icon:'down',v:'down'},{label:'Comparteix amb enllaç o QR',icon:'share',v:'share'},{label:'Elimina',icon:'trash',v:'del',bad:true}]);
+      {label:'Mou amunt',icon:'up',v:'up'},{label:'Mou avall',icon:'down',v:'down'},{label:'Comparteix amb enllaç o QR',icon:'share',v:'share'},S.settings.coachOn&&!r.coach?{label:window.t('Assigna a alumnes'),icon:'users',v:'asg'}:null,{label:'Elimina',icon:'trash',v:'del',bad:true}]);
+    if(v==='asg')coachAssignFlow([r.id],null);
     if(v==='go')startWorkout({kind:'routine',r});
     else if(v==='edit')openRoutineEditor(r);
     else if(v==='cal')calAdd(r);
@@ -174,6 +176,7 @@ document.addEventListener('click',async e=>{
   try{gpsBoot();}catch(e){logErr(e.message,e.stack)}
   try{stravaCheckReturn();}catch(e){logErr(e.message,e.stack)}
   if(typeof socialBoot==='function')socialBoot();
+  if(typeof coachBoot==='function')coachBoot();
   const qa=new URLSearchParams(location.search).get('a');if(qa){history.replaceState(null,'',location.pathname);if(qa==='empty')setTimeout(()=>startWorkout(null),300);else if(qa==='timer')setTimeout(timerTool,300);else if(qa==='routines')goTab('routines')}
   if(S.active){S.active.exercises.forEach(x=>{if(!x._prev)x._prev=lastSets(x.exId,S.active.id)});
     // el descans que corria abans de tancar o recarregar l'app continua

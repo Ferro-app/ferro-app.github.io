@@ -137,6 +137,44 @@ service cloud.firestore {
         && request.resource.data.pts is list && request.resource.data.pts.size() <= 300
         && str(request.resource.data.name, 40) && request.resource.data.end is bool;
     }
+    // Mode entrenador: el codi d'invitació només es pot llegir d'un en un (mai llistar)
+    match /coachInv/{code} {
+      allow get: if signed();
+      allow list: if false;
+      allow create: if signed() && code.size() == 8 && request.resource.data.keys().hasOnly(['coach','name','at'])
+        && request.resource.data.coach == me() && str(request.resource.data.name, 40);
+      allow delete: if signed() && resource.data.coach == me();
+      allow update: if false;
+    }
+    // L'alumne s'afegeix ell mateix amb un codi vàlid de l'entrenador; l'entrenador el pot llistar i treure
+    match /coaches/{c}/students/{s} {
+      function stuOk(d) { return d.keys().hasOnly(['name','photo','since','code','last','wk','wks','goal','notes','pain'])
+        && str(d.name, 40) && photoOk(d.get('photo', '')) && d.get('notes', false) is bool && d.get('pain', false) is bool
+        && num(d.get('wk', 0), 50) && num(d.get('goal', 3), 14) && num(d.get('last', 0), 4000000000000) && num(d.get('wks', 0), 4000000000000); }
+      function linked() { return exists(/databases/$(db)/documents/coaches/$(c)/students/$(s)); }
+      allow read: if signed() && (me() == c || me() == s);
+      allow create: if signed() && me() == s && s != c && stuOk(request.resource.data)
+        && get(/databases/$(db)/documents/coachInv/$(request.resource.data.code)).data.coach == c;
+      allow update: if signed() && me() == s && stuOk(request.resource.data) && request.resource.data.code == resource.data.code;
+      allow delete: if signed() && (me() == c || me() == s);
+      // rutines que l'entrenador assigna a l'alumne
+      match /assign/{rid} {
+        allow read: if signed() && (me() == c || me() == s);
+        allow create, update: if signed() && me() == c && linked()
+          && request.resource.data.keys().hasOnly(['r','ex','name','folder','at'])
+          && str(request.resource.data.r, 100000) && str(request.resource.data.get('ex', ''), 40000)
+          && str(request.resource.data.name, 120) && str(request.resource.data.get('folder', ''), 80);
+        allow delete: if signed() && me() == c;
+      }
+      // entrenaments que l'alumne comparteix amb l'entrenador
+      match /w/{wid} {
+        allow read: if signed() && (me() == c || me() == s);
+        allow create, update: if signed() && me() == s && linked()
+          && request.resource.data.keys().hasOnly(['d','start','at']) && str(request.resource.data.d, 450000)
+          && request.resource.data.start is int;
+        allow delete: if signed() && (me() == c || me() == s);
+      }
+    }
     match /requests/{rid} {
       allow read: if signed() && (resource.data.from == me() || resource.data.to == me());
       allow create: if signed() && request.resource.data.from == me() && rid == me() + '_' + request.resource.data.to
