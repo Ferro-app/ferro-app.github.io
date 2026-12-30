@@ -42,11 +42,19 @@ async function hcImport(){
 async function hcHr(H,w){try{const r=await H.readSamples({dataType:'heartRate',startDate:new Date(w.start).toISOString(),endDate:new Date(w.end).toISOString(),limit:5000});
   const arr=(r.samples||[]).map(x=>[Math.round((Date.parse(x.startDate)-w.start)/1000),Math.round(+x.value)]).filter(x=>x[1]>30&&x[1]<240&&x[0]>=0).sort((a,b)=>a[0]-b[0]);
   const h=typeof hrSummary==='function'?hrSummary(arr):null;if(h)w.hr=h}catch(e){}}
+const HC_SRC=[[/google\.android\.apps\.fitness/,'Google Fit'],[/shealth|samsung/i,'Samsung Health'],[/garmin/i,'Garmin'],[/fitbit/i,'Fitbit'],[/coros/i,'COROS'],[/polar/i,'Polar'],
+  [/suunto/i,'Suunto'],[/xiaomi|mi\.health|wearable/i,'Mi Fitness'],[/zepp|huami|amazfit/i,'Zepp'],[/huawei/i,'Huawei Health'],[/strava/i,'Strava'],[/withings/i,'Withings'],[/oura/i,'Oura'],[/wahoo/i,'Wahoo']];
+// nom bonic de l'app d'origen, mai el nom del paquet d'Android
+function hcSrcName(raw){for(const [re,n] of HC_SRC)if(re.test(raw))return n;return ''}
+function hcAutoWalk(raw,sport,a){return /google\.android\.apps\.fitness/.test(raw)&&sport==='walk'||sport==='walk'&&!(+a.totalDistance>0)}
 function hcToWorkout(a){
   const start=Date.parse(a.startDate),end=Date.parse(a.endDate);if(!start||!end||end<=start)return null;
   const el=Math.round((end-start)/1000),mv=Math.round(+a.duration||el);const strength=HC_STRENGTH.has(a.workoutType);
   const sport=HC_MAP[a.workoutType]||'custom';const sp=typeof sportOf==='function'?sportOf(sport):{name:'Activitat'};if(strength)sp.name='Força';else if(sport==='custom')sp.name='Activitat';
-  const src=String(a.sourceName||a.sourceId||'').replace(/^com\.|\.android$/g,'').slice(0,40);
+  const raw=String(a.sourceName||a.sourceId||'');
+  // caminades que el mòbil detecta sol (Google Fit, i qualsevol caminada sense distància): no són entrenaments
+  if(hcAutoWalk(raw,sport,a))return null;
+  const src=hcSrcName(raw);
   const id=String(a.platformId||(a.workoutType+'_'+start)).replace(/[^A-Za-z0-9_-]/g,'').slice(0,80);
   const w={id:'hc_'+id,hc:id,name:t(sp.name)+(src?' · '+src:''),start,end,notes:'',routineId:null,exercises:[],src:'hc',
     gps:{sport,dist:Math.round(+a.totalDistance||0),moving:mv,elapsed:el,up:0,down:0,tr:[]}};
@@ -64,3 +72,15 @@ async function hcAuto(){const H=HC();if(!IS_APK||!H||!S.settings.hcLast)return;
     if(nw.length){await DB.putMany('workouts',nw);S.workouts.push(...nw);S.workouts.sort((a,b)=>b.start-a.start);invalidate();render(true);if(typeof gearCheck==='function')gearCheck();if(typeof remindSync==='function')remindSync();
       toast(`⌚ ${nw.length} ${nw.length===1?t('activitat nova del rellotge'):t('activitats noves del rellotge')}`)}}catch(e){}}
 setTimeout(()=>{if(typeof S!=='undefined'&&S.settings)hcAuto()},8000);
+
+/* neteja (v168): treu les caminades automàtiques de Google Fit que ja s'havien importat, i que no tornin */
+async function hcCleanAuto(){if(S.settings.hcClean1)return;
+  const bad=S.workouts.filter(w=>w.src==='hc'&&w.gps&&w.gps.sport==='walk'&&/google\.android\.apps\.fitness|· google|fitness$/.test(w.name||'')&&!(w.exercises||[]).length&&!w.notes);
+  const fix=S.workouts.filter(w=>w.src==='hc'&&/ · [a-z]+(\.[a-z0-9]+)+$/i.test(w.name||'')&&!bad.includes(w));
+  if(bad.length){S.settings.gone=[...(S.settings.gone||[]),...bad.map(w=>'hc:'+w.hc)].slice(-300);
+    for(const w of bad)await DB.del('workouts',w.id);S.workouts=S.workouts.filter(w=>!bad.includes(w))}
+  for(const w of fix){w.name=w.name.replace(/ · [a-z]+(\.[a-z0-9]+)+$/i,'');await DB.put('workouts',w)}
+  S.settings.hcClean1=Date.now();await saveSettings();
+  if(bad.length||fix.length){invalidate();render(true)}
+  if(bad.length)toast(t('Caminades automàtiques de Google Fit esborrades')+': '+bad.length)}
+setTimeout(()=>{if(typeof S!=='undefined'&&S.settings&&S.workouts)hcCleanAuto().catch(e=>logErr('hcClean: '+e.message))},5000);
