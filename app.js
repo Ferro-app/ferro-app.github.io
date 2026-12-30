@@ -177,6 +177,7 @@ document.addEventListener('click',async e=>{
   try{stravaCheckReturn();}catch(e){logErr(e.message,e.stack)}
   if(typeof socialBoot==='function')socialBoot();
   if(typeof coachBoot==='function')coachBoot();
+  if(typeof tvBoot==='function')tvBoot();
   const qa=new URLSearchParams(location.search).get('a');if(qa){history.replaceState(null,'',location.pathname);if(qa==='empty')setTimeout(()=>startWorkout(null),300);else if(qa==='timer')setTimeout(timerTool,300);else if(qa==='routines')goTab('routines')}
   if(S.active){S.active.exercises.forEach(x=>{if(!x._prev)x._prev=lastSets(x.exId,S.active.id)});
     // el descans que corria abans de tancar o recarregar l'app continua

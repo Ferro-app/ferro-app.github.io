@@ -313,7 +313,7 @@ function renderWorkoutBody(){
     ${w.routineNotes?`<div class="card small muted" style="margin:0 0 12px">📝 ${esc(w.routineNotes)}</div>`:''}
     <div id="wked">${editorHTML(w,'live')}</div>
     ${!w.exercises.length?`<div class="empty"><div class="big">🏋️</div>Afegeix el primer exercici per començar</div>`:''}
-    <div class="wk-actions"><button class="btn pri block" data-a="wkAddEx">${ic('plus')} Afegeix exercici</button>
+    <div class="wk-actions"><button class="btn pri block" data-a="wkAddEx">${ic('plus')} Afegeix exercici</button>${typeof tvBtn==='function'?tvBtn():''}
     <button class="btn bad block" data-a="wkDiscard">Descarta l'entrenament</button></div>`;
   b.scrollTop=st;
   const ctx=liveCtx();bindEditor($('#wked'),w,'live',(soft)=>{saveActiveSoon();updateWkSum()});updateWkSum();

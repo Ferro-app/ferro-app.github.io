@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="ca"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src https://firestore.googleapis.com https://*.googleapis.com">
+<meta name="robots" content="noindex"><meta name="theme-color" content="#0d0d10">
+<title>Ferro · Tele</title><link rel="icon" href="favicon.png">
+<style>
+*{box-sizing:border-box}html,body{margin:0;height:100%;overflow:hidden;background:#0d0d10;color:#f4f4f6;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;cursor:default}
+:root{--ac:#ff6b2c;--ok:#2fc46b;--dim:#9a9aa6;--card:#1a1a20}
+.scr{position:absolute;inset:0;display:none}.scr.on{display:flex}
+.logo{font-weight:900;letter-spacing:.12em;color:var(--ac)}
+/* emparellament */
+#pair{flex-direction:column;align-items:center;justify-content:center;gap:2.2vw;text-align:center;padding:4vw}
+#pair .logo{font-size:5vw}#pair h1{font-size:2.6vw;margin:0;font-weight:600;max-width:70vw;line-height:1.35}
+#pair .row{display:flex;align-items:center;gap:5vw}
+#code{font-size:11vw;font-weight:900;letter-spacing:.14em;font-variant-numeric:tabular-nums;background:var(--card);border-radius:2vw;padding:1vw 3vw}
+#qr{width:20vw;height:20vw;background:#fff;border-radius:1.5vw;padding:1vw}#qr svg{width:100%;height:100%;display:block}
+#pair p{color:var(--dim);font-size:1.6vw;margin:0}#pair button{font:inherit;font-size:1.4vw;color:var(--dim);background:none;border:1px solid #333;border-radius:99px;padding:.6vw 1.6vw;cursor:pointer}
+/* espera i final */
+#wait,#end{flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:2vw}
+#wait .logo,#end .logo{font-size:3vw}#wait h1{font-size:4vw;margin:0}#wait p{font-size:2vw;color:var(--dim);margin:0}
+#end h1{font-size:5vw;margin:0}#end .stats{display:flex;gap:5vw}#end .stats div{font-size:1.8vw;color:var(--dim)}#end .stats b{display:block;font-size:5vw;color:#fff}
+/* entrenament */
+#wk{flex-direction:column;padding:2.2vw 3vw 2vw}
+.top{display:flex;align-items:center;gap:2.4vw;font-size:2vw}.top .logo{font-size:1.6vw}.top .nm{flex:1;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.top .el{font-variant-numeric:tabular-nums;font-weight:700}.top .hr{color:#ff4d6d;font-weight:800;font-variant-numeric:tabular-nums}
+.bar{height:.7vw;background:#26262e;border-radius:1vw;margin:1.3vw 0 2vw;overflow:hidden}.bar i{display:block;height:100%;background:var(--ac);border-radius:1vw;transition:width .6s}
+.main{flex:1;display:flex;gap:3.5vw;min-height:0}
+.pic{width:36vw;flex:none;background:#fff;border-radius:1.6vw;display:flex;align-items:center;justify-content:center;overflow:hidden}.pic img{width:100%;height:100%;object-fit:contain}
+.pic.no{background:var(--card);font-size:12vw}
+.info{flex:1;display:flex;flex-direction:column;justify-content:center;min-width:0}
+.exn{font-size:4.4vw;font-weight:800;line-height:1.08;margin:0 0 1.2vw}
+.setn{font-size:2.4vw;font-weight:700;color:var(--ac);text-transform:uppercase;letter-spacing:.06em}
+.tgt{font-size:8vw;font-weight:900;line-height:1.05;margin:.6vw 0 1vw;font-variant-numeric:tabular-nums}
+.prev{font-size:2vw;color:var(--dim)}
+.chips{display:flex;flex-wrap:wrap;gap:.8vw;margin-top:2vw}.chips span{font-size:1.5vw;padding:.5vw 1.1vw;border-radius:99px;background:#26262e;color:var(--dim);font-variant-numeric:tabular-nums}
+.chips .d{background:rgba(47,196,107,.18);color:var(--ok)}.chips .c{background:var(--ac);color:#fff;font-weight:700}.chips .w{font-style:italic}
+.nxt{margin-top:1.8vw;font-size:2vw;color:var(--dim);display:flex;gap:1vw;align-items:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.nxt b{color:#fff}
+/* descans i temporitzador */
+#ov{position:absolute;inset:0;background:rgba(13,13,16,.97);display:none;flex-direction:column;align-items:center;justify-content:center;gap:1vw;text-align:center}
+#ov.on{display:flex}#ov .lbl{font-size:3vw;font-weight:800;letter-spacing:.2em;color:var(--ac);text-transform:uppercase}
+#ov .big{font-size:22vw;font-weight:900;line-height:1;font-variant-numeric:tabular-nums}#ov.hot .big{color:#ff4d6d;animation:pulse 1s infinite}
+#ov .pb{width:60vw;height:1vw;background:#26262e;border-radius:1vw;overflow:hidden}#ov .pb i{display:block;height:100%;background:var(--ac)}
+#ov .sub{font-size:2.4vw;color:var(--dim);max-width:80vw;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#ov .sub b{color:#fff}
+@keyframes pulse{50%{transform:scale(1.04)}}
+#go{position:absolute;inset:0;display:none;align-items:center;justify-content:center;background:var(--ok);font-size:14vw;font-weight:900}#go.on{display:flex}
+#pr{position:absolute;left:50%;top:3vw;transform:translateX(-50%);background:linear-gradient(90deg,#ffc83d,#ff6b2c);color:#1a1000;font-size:2.6vw;font-weight:800;padding:1.2vw 3vw;border-radius:99px;display:none;white-space:nowrap;max-width:90vw;overflow:hidden;text-overflow:ellipsis;box-shadow:0 1vw 4vw rgba(255,107,44,.4)}#pr.on{display:block}
+canvas.cf{position:absolute;inset:0;pointer-events:none;width:100%;height:100%}
+#net{position:absolute;right:1.5vw;bottom:1vw;font-size:1.2vw;color:#666}
+</style></head>
+<body>
+<div id="pair" class="scr on"><div class="logo">FERRO</div><h1 id="pt"></h1><div class="row"><div id="code">······</div><div id="qr"></div></div><p id="ph"></p><button id="newc"></button></div>
+<div id="wait" class="scr"><div class="logo">FERRO</div><h1>✓ <span id="wt"></span></h1><p id="wp"></p></div>
+<div id="wk" class="scr"></div>
+<div id="end" class="scr"></div>
+<div id="ov"></div><div id="go"></div><div id="pr"></div><div id="net"></div>
+<script src="qrcode.js"></script><script src="tv-fb.js"></script><script src="tvview.js"></script>
+</body></html>
