@@ -178,13 +178,13 @@ async function unsubUrl(env, base, uid, k) { const s = b64u(await crypto.subtle.
 const MT = {
   ca: { wk: 'La teva setmana a Ferro', mo: 'El teu mes a Ferro', req: 'Tens sol·licituds d\'amistat a Ferro', hi: n => n ? `Hola, ${n}!` : 'Hola!',
     tr: 'entrenaments', time: 'temps', vol: 'volum', km: 'km', prs: 'rècords', streak: n => `Ratxa: ${n} setmanes seguides`, goal: g => `Objectiu: ${g} per setmana`,
-    none: 'Aquesta setmana no has registrat cap entrenament. Una sessió curta ja compta!', open: 'Obre Ferro', reqs: 'Volen ser amics teus:', off: 'Donar-me de baixa d\'aquests correus', offAll: 'de tots els correus' },
+    none: 'Aquesta setmana no has registrat cap entrenament. Una sessió curta ja compta!', noneMo: 'Aquest mes no has registrat cap entrenament. Una sessió curta ja compta!', open: 'Obre Ferro', reqs: 'Volen ser amics teus:', off: 'Donar-me de baixa d\'aquests correus', offAll: 'de tots els correus' },
   es: { wk: 'Tu semana en Ferro', mo: 'Tu mes en Ferro', req: 'Tienes solicitudes de amistad en Ferro', hi: n => n ? `¡Hola, ${n}!` : '¡Hola!',
     tr: 'entrenamientos', time: 'tiempo', vol: 'volumen', km: 'km', prs: 'récords', streak: n => `Racha: ${n} semanas seguidas`, goal: g => `Objetivo: ${g} por semana`,
-    none: 'Esta semana no has registrado ningún entrenamiento. ¡Una sesión corta ya cuenta!', open: 'Abrir Ferro', reqs: 'Quieren ser tus amigos:', off: 'Darme de baja de estos correos', offAll: 'de todos los correos' },
+    none: 'Esta semana no has registrado ningún entrenamiento. ¡Una sesión corta ya cuenta!', noneMo: 'Este mes no has registrado ningún entrenamiento. ¡Una sesión corta ya cuenta!', open: 'Abrir Ferro', reqs: 'Quieren ser tus amigos:', off: 'Darme de baja de estos correos', offAll: 'de todos los correos' },
   en: { wk: 'Your week on Ferro', mo: 'Your month on Ferro', req: 'You have friend requests on Ferro', hi: n => n ? `Hi ${n}!` : 'Hi!',
     tr: 'workouts', time: 'time', vol: 'volume', km: 'km', prs: 'records', streak: n => `Streak: ${n} weeks in a row`, goal: g => `Goal: ${g} per week`,
-    none: 'You didn\'t log any workouts this week. A short session still counts!', open: 'Open Ferro', reqs: 'They want to be your friends:', off: 'Unsubscribe from these emails', offAll: 'from all emails' },
+    none: 'You didn\'t log any workouts this week. A short session still counts!', noneMo: 'You didn\'t log any workouts this month. A short session still counts!', open: 'Open Ferro', reqs: 'They want to be your friends:', off: 'Unsubscribe from these emails', offAll: 'from all emails' },
 };
 function mailHtml(L, title, inner, offUrl, offAllUrl) {
   return `<!DOCTYPE html><html><body style="margin:0;background:#f3f3f5;font-family:Arial,Helvetica,sans-serif;color:#15161a"><div style="max-width:520px;margin:0 auto;padding:24px 16px">
@@ -224,16 +224,22 @@ async function hourly(env, base) {
         // resum setmanal: dilluns a partir de les 8 h
         const mon = new Date(ln); mon.setUTCDate(ln.getUTCDate() - ((ln.getUTCDay() + 6) % 7)); const thisWk = ymd(mon);
         const prevMon = new Date(mon); prevMon.setUTCDate(mon.getUTCDate() - 7);
-        if (mail.week && ln.getUTCDay() === 1 && h >= 8 && sent.wk !== thisWk) {
-          const s = dg.wk === ymd(prevMon) ? dg.w || {} : { n: 0 };
+        // dades del període que s'acaba: el resum «anterior» o el «en curs» que l'app va enviar abans que s'acabés.
+        // Si no n'hi ha cap i l'app s'ha obert durant el període, s'espera (millor no enviar-lo que dir que no has entrenat)
+        const toEpoch = d => d.getTime() - (nd.tz || 0) * 60000;
+        const pick = (k, a, b, c, d2, from) => dg[a] === k ? dg[b] || { n: 0 } : dg[c] === k ? dg[d2] || { n: 0 } : (nd.seen || 0) < from ? { n: 0 } : null;
+        const sW = mail.week && ln.getUTCDay() === 1 && h >= 8 && sent.wk !== thisWk ? pick(ymd(prevMon), 'wk', 'w', 'cw', 'c', toEpoch(prevMon)) : null;
+        if (sW) {
+          const s = sW;
           const inner = hi + (s.n ? statsHtml(L, s, dg.unit) : `<p>${esc(L.none)}</p>`) + `<p style="font-size:14px;color:#444;margin:14px 0 0">${esc(L.streak(dg.streak || 0))} · ${esc(L.goal(dg.goal || 2))}</p>`;
           sent.wk = thisWk; await claim(); const off = await unsubUrl(env, base, uid, 'week'); await sendMail(env, em, L.wk, mailHtml(L, L.wk, inner, off, await unsubUrl(env, base, uid, 'all')), off);
         }
         // resum del mes: el dia 1 a partir de les 9 h
         const pm = new Date(Date.UTC(ln.getUTCFullYear(), ln.getUTCMonth() - 1, 1)); const pmKey = pm.toISOString().slice(0, 7);
-        if (mail.month && ln.getUTCDate() === 1 && h >= 9 && sent.mo !== pmKey) {
-          const s = dg.mo === pmKey ? dg.m || {} : { n: 0 };
-          const inner = hi + (s.n ? statsHtml(L, s, dg.unit) : `<p>${esc(L.none)}</p>`);
+        const sM = mail.month && ln.getUTCDate() === 1 && h >= 9 && sent.mo !== pmKey ? pick(pmKey, 'mo', 'm', 'cm', 'cmm', toEpoch(pm)) : null;
+        if (sM) {
+          const s = sM;
+          const inner = hi + (s.n ? statsHtml(L, s, dg.unit) : `<p>${esc(L.noneMo)}</p>`);
           sent.mo = pmKey; await claim(); const off = await unsubUrl(env, base, uid, 'month'); await sendMail(env, em, L.mo, mailHtml(L, L.mo, inner, off, await unsubUrl(env, base, uid, 'all')), off);
         }
         // sol·licituds pendents si fa 3 dies que no obre l'app (com a molt un cop per setmana)

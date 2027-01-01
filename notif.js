@@ -72,7 +72,7 @@ function ntDigest(){const DAYm=864e5;
     return {n:L.length,min:Math.round(min),vol:Math.round(vol),km:Math.round(km*10)/10,prs}};
   const ws=typeof weekStreakInfo==='function'?weekStreakInfo():null;
   const key=x=>{const z=new Date(x);return z.getFullYear()+'-'+String(z.getMonth()+1).padStart(2,'0')+'-'+String(z.getDate()).padStart(2,'0')};
-  return {wk:key(pw),w:sum(pw,wk0),mo:key(pm).slice(0,7),m:sum(pm,m0),streak:ws?ws.n||0:0,goal:S.settings.weekGoal||2,unit:S.settings.unit||'kg'}}
+  return {wk:key(pw),w:sum(pw,wk0),mo:key(pm).slice(0,7),m:sum(pm,m0),cw:key(wk0),c:sum(wk0,Date.now()+1),cm:key(m0).slice(0,7),cmm:sum(m0,Date.now()+1),at:Date.now(),streak:ws?ws.n||0:0,goal:S.settings.weekGoal||2,unit:S.settings.unit||'kg'}}
 
 /* --- desa preferències, tokens i resum al núvol (només si has entrat amb Google) --- */
 let _ntBusy=false;
